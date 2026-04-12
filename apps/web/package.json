@@ -1,0 +1,15 @@
+{
+  "name": "@romserve/app-web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm exec vite",
+    "build": "pnpm exec vite build",
+    "preview": "pnpm exec vite preview"
+  },
+  "dependencies": {
+    "@romserve/ui": "workspace:*",
+    "@romserve/server": "workspace:*"
+  }
+}

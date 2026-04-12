@@ -1,0 +1,23 @@
+language: "typescript"
+type: "library"
+tags:
+  - "ui"
+
+tasks:
+  storybook:
+    command: "storybook dev -p 6006"
+    options:
+      persistent: true
+      runInCI: false
+      cache: false
+
+  storybook:build:
+    command: "storybook build"
+    inputs:
+      - "src/**/*"
+      - ".storybook/**/*"
+    outputs:
+      - "storybook-static/"
+    options:
+      cache: true
+      runInCI: true

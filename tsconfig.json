@@ -1,0 +1,19 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/events" },
+    { "path": "packages/core" },
+    { "path": "packages/catalog" },
+    { "path": "packages/library" },
+    { "path": "packages/collections" },
+    { "path": "packages/targets" },
+    { "path": "packages/saves" },
+    { "path": "packages/firmware" },
+    { "path": "packages/server" },
+    { "path": "packages/ui" },
+    { "path": "apps/web" },
+    { "path": "apps/cli" },
+    { "path": "apps/remote" },
+    { "path": "apps/player" }
+  ]
+}

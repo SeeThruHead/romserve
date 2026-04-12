@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["bun"]
+  },
+  "include": ["src"],
+  "references": [
+    { "path": "../events" },
+    { "path": "../core" },
+    { "path": "../catalog" },
+    { "path": "../library" },
+    { "path": "../collections" },
+    { "path": "../targets" },
+    { "path": "../saves" },
+    { "path": "../firmware" }
+  ]
+}

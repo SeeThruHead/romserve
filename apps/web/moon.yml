@@ -1,0 +1,27 @@
+language: "typescript"
+type: "application"
+dependsOn:
+  - "ui"
+  - "server"
+
+tasks:
+  dev:
+    command: "vite"
+    options:
+      persistent: true
+      runInCI: false
+      cache: false
+
+  build:
+    command: "vite build"
+    inputs:
+      - "src/**/*"
+      - "index.html"
+      - "vite.config.*"
+    outputs:
+      - "dist/"
+    deps:
+      - "^:typecheck"
+    options:
+      cache: true
+      runInCI: true

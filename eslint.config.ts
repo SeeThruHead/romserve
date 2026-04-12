@@ -1,0 +1,148 @@
+import boundaries from "eslint-plugin-boundaries"
+import importPlugin from "eslint-plugin-import-x"
+import tseslint from "typescript-eslint"
+
+// ---------------------------------------------------------------------------
+// ESLint handles ONLY architectural boundary enforcement.
+// All code quality, TypeScript, and import hygiene rules are in oxlint
+// (see .oxlintrc.json) — it's 50-100x faster for those.
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Domain packages that must NOT import from each other directly.
+// Communication is via the events package only.
+// ---------------------------------------------------------------------------
+const domainPackages = [
+  "core",
+  "catalog",
+  "library",
+  "collections",
+  "targets",
+  "saves",
+  "firmware"
+]
+
+// ---------------------------------------------------------------------------
+// UI layer hierarchy: mantine → base → composite → layout → app
+// Each layer can only import from the layer directly below it.
+// ---------------------------------------------------------------------------
+const uiLayers = [
+  { name: "token", pattern: "packages/ui/src/tokens/*" },
+  { name: "base", pattern: "packages/ui/src/base/*" },
+  { name: "composite", pattern: "packages/ui/src/composite/*" },
+  { name: "layout", pattern: "packages/ui/src/layouts/*" },
+  { name: "app", pattern: "apps/**/src/**" }
+]
+
+export default tseslint.config(
+  // ---------------------------------------------------------------------------
+  // Architectural boundary rules (ESLint-only — oxlint can't do these)
+  // ---------------------------------------------------------------------------
+  {
+    languageOptions: {
+      parser: tseslint.parser
+    },
+    plugins: {
+      "import-x": importPlugin,
+      boundaries
+    },
+    settings: {
+      "boundaries/elements": [
+        ...domainPackages.map((name) => ({
+          type: `domain-${name}`,
+          pattern: `packages/${name}/**`
+        })),
+        { type: "events", pattern: "packages/events/**" },
+        { type: "server", pattern: "packages/server/**" },
+        ...uiLayers.map((layer) => ({
+          type: `ui-${layer.name}`,
+          pattern: layer.pattern
+        })),
+        { type: "app-web", pattern: "apps/web/**" },
+        { type: "app-remote", pattern: "apps/remote/**" },
+        { type: "app-player", pattern: "apps/player/**" },
+        { type: "app-cli", pattern: "apps/cli/**" }
+      ]
+    },
+    rules: {
+      // ------------------------------------------------------------------
+      // RULE 1: Domain isolation
+      // Domains cannot import from other domains. Only from events package.
+      // ------------------------------------------------------------------
+      "boundaries/element-types": [
+        "error",
+        {
+          default: "allow",
+          rules: domainPackages.flatMap((source) =>
+            domainPackages
+              .filter((target) => target !== source)
+              .map((target) => ({
+                from: [`domain-${source}`],
+                disallow: [`domain-${target}`],
+                message:
+                  `Domain "${source}" cannot import from domain "${target}". Use the events package for cross-domain communication.`
+              }))
+          )
+        }
+      ],
+
+      // ------------------------------------------------------------------
+      // RULE 2: No raw Mantine imports outside base layer
+      // Only packages/ui/src/base/** and tokens/** may import @mantine/*
+      // ------------------------------------------------------------------
+      "import-x/no-restricted-paths": [
+        "error",
+        {
+          zones: [
+            {
+              target: "./packages/ui/src/composite/**",
+              from: "./node_modules/@mantine/**",
+              message: "Composite components must use base components, not raw Mantine imports."
+            },
+            {
+              target: "./packages/ui/src/layouts/**",
+              from: "./node_modules/@mantine/**",
+              message: "Layouts must use composite/base components, not raw Mantine imports."
+            },
+            {
+              target: "./apps/**",
+              from: "./node_modules/@mantine/**",
+              message: "App code must use the design system (ui package), not raw Mantine imports."
+            }
+          ]
+        }
+      ],
+
+      // ------------------------------------------------------------------
+      // RULE 3: No inline styles (use design tokens)
+      // ------------------------------------------------------------------
+      "no-restricted-syntax": [
+        "warn",
+        {
+          selector: "JSXAttribute[name.name='style']",
+          message: "Avoid inline styles. Use design tokens via the token system."
+        }
+      ]
+    }
+  },
+  // ---------------------------------------------------------------------------
+  // Allow @mantine imports in base components and token files
+  // ---------------------------------------------------------------------------
+  {
+    files: ["packages/ui/src/base/**/*.{ts,tsx}", "packages/ui/src/tokens/**/*.{ts,tsx}"],
+    rules: {
+      "import-x/no-restricted-paths": "off"
+    }
+  },
+  // ---------------------------------------------------------------------------
+  // Ignore non-source files
+  // ---------------------------------------------------------------------------
+  {
+    ignores: [
+      "docs/**",
+      "node_modules/**",
+      "dist/**",
+      "*.config.*"
+    ]
+  }
+)

@@ -1,0 +1,11 @@
+language: "typescript"
+type: "library"
+dependsOn:
+  - "events"
+  - "core"
+  - "catalog"
+  - "library"
+  - "collections"
+  - "targets"
+  - "saves"
+  - "firmware"

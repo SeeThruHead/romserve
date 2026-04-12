@@ -1,0 +1,45 @@
+{
+  "name": "romserve",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "pnpm exec oxlint packages apps && pnpm exec eslint .",
+    "lint:fix": "pnpm exec oxlint packages apps --fix && pnpm exec eslint . --fix",
+    "typecheck": "pnpm exec tsc --noEmit",
+    "format": "pnpm exec dprint fmt",
+    "format:check": "pnpm exec dprint check",
+    "env:typegen": "pnpm exec varlock typegen",
+    "check": "pnpm run typecheck && pnpm run lint && pnpm run format:check"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@storybook/addon-vitest": "^10.3.5",
+    "@storybook/react-vite": "^10.3.5",
+    "@storybook/test": "^8.6.15",
+    "@types/bun": "latest",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "dprint": "^0.54.0",
+    "eslint": "^10.2.0",
+    "eslint-plugin-boundaries": "^6.0.2",
+    "eslint-plugin-import-x": "^4.16.2",
+    "jiti": "^2.6.1",
+    "oxlint": "^1.59.0",
+    "storybook": "^10.3.5",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.58.1",
+    "varlock": "^0.7.4",
+    "vite": "^8.0.8",
+    "vitest": "^4.1.4"
+  },
+  "dependencies": {
+    "@effect/atom-react": "4.0.0-beta.47",
+    "@mantine/core": "^9.0.1",
+    "@mantine/hooks": "^9.0.1",
+    "@tanstack/react-router": "^1.168.18",
+    "effect": "4.0.0-beta.47",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5"
+  }
+}
