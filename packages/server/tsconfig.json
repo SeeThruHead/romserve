@@ -1,17 +1,38 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["bun"]
+    "types": [
+      "bun"
+    ],
+    "outDir": "../../.moon/cache/types/packages/server"
   },
-  "include": ["src"],
+  "include": [
+    "src"
+  ],
   "references": [
-    { "path": "../events" },
-    { "path": "../core" },
-    { "path": "../catalog" },
-    { "path": "../library" },
-    { "path": "../collections" },
-    { "path": "../targets" },
-    { "path": "../saves" },
-    { "path": "../firmware" }
+    {
+      "path": "../catalog"
+    },
+    {
+      "path": "../collections"
+    },
+    {
+      "path": "../core"
+    },
+    {
+      "path": "../events"
+    },
+    {
+      "path": "../firmware"
+    },
+    {
+      "path": "../library"
+    },
+    {
+      "path": "../saves"
+    },
+    {
+      "path": "../targets"
+    }
   ]
 }

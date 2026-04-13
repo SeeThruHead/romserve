@@ -1,5 +1,9 @@
 # https://moonrepo.dev/docs/config/workspace
 
+projects:
+  - "packages/*"
+  - "apps/*"
+
 vcs:
   defaultBranch: "main"
 

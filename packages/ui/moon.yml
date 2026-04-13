@@ -1,5 +1,7 @@
 language: "typescript"
-type: "library"
+toolchains:
+  default: "node"
+stack: "backend"
 tags:
   - "ui"
 
@@ -11,7 +13,7 @@ tasks:
       runInCI: false
       cache: false
 
-  storybook:build:
+  storybook-build:
     command: "storybook build"
     inputs:
       - "src/**/*"

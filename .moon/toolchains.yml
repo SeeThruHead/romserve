@@ -1,5 +1,9 @@
 # https://moonrepo.dev/docs/config/toolchain
 
+javascript: {}
+
+node: {}
+
 typescript:
   syncProjectReferences: true
   routeOutDirToCache: true

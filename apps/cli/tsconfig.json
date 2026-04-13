@@ -1,10 +1,18 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["bun"]
+    "noEmit": true,
+    "types": [
+      "bun"
+    ],
+    "outDir": "../../.moon/cache/types/apps/cli"
   },
-  "include": ["src"],
+  "include": [
+    "src"
+  ],
   "references": [
-    { "path": "../../packages/server" }
+    {
+      "path": "../../packages/server"
+    }
   ]
 }

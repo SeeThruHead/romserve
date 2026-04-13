@@ -1,4 +1,6 @@
 language: "typescript"
-type: "application"
+toolchains:
+  default: "node"
+stack: "frontend"
 dependsOn:
   - "server"

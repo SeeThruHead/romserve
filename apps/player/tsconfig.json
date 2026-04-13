@@ -1,8 +1,18 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src"],
+  "compilerOptions": {
+    "noEmit": true,
+    "outDir": "../../.moon/cache/types/apps/player"
+  },
+  "include": [
+    "src"
+  ],
   "references": [
-    { "path": "../../packages/ui" },
-    { "path": "../../packages/server" }
+    {
+      "path": "../../packages/server"
+    },
+    {
+      "path": "../../packages/ui"
+    }
   ]
 }

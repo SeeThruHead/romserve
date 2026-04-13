@@ -1,0 +1,69 @@
+# Inherited tasks — every node project gets these.
+# A package can override any task in its own moon.yml if needed.
+# https://moonrepo.dev/docs/config/tasks
+
+fileGroups:
+  sources:
+    - "src/**/*"
+  tests:
+    - "src/**/*.test.ts"
+    - "src/**/*.test.tsx"
+  fixtures:
+    - "test/**/*"
+  configs:
+    - "tsconfig.json"
+    - "package.json"
+
+tasks:
+  typecheck:
+    command: "tsc --build"
+    inputs:
+      - "group://sources"
+      - "group://configs"
+      - "/tsconfig.base.json"
+    deps:
+      - "^:typecheck"
+    options:
+      cache: true
+      runInCI: true
+
+  lint:
+    command: "oxlint src"
+    inputs:
+      - "group://sources"
+      - "/.oxlintrc.json"
+    options:
+      cache: true
+      runInCI: true
+
+  lint-boundaries:
+    command: "eslint src"
+    inputs:
+      - "group://sources"
+      - "/eslint.config.ts"
+    options:
+      cache: true
+      runInCI: true
+
+  format-check:
+    command: "dprint check"
+    inputs:
+      - "group://sources"
+      - "group://configs"
+      - "/dprint.json"
+    options:
+      cache: true
+      runInCI: true
+
+  test:
+    command: "vitest run"
+    inputs:
+      - "group://sources"
+      - "group://tests"
+      - "group://fixtures"
+      - "group://configs"
+    deps:
+      - "~:typecheck"
+    options:
+      cache: true
+      runInCI: true

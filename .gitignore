@@ -29,6 +29,7 @@ env.d.ts
 .eslintcache
 .cache
 *.tsbuildinfo
+.moon/cache
 
 # IntelliJ based IDEs
 .idea

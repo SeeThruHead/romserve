@@ -5,7 +5,7 @@
   "scripts": {
     "lint": "pnpm exec oxlint packages apps && pnpm exec eslint .",
     "lint:fix": "pnpm exec oxlint packages apps --fix && pnpm exec eslint . --fix",
-    "typecheck": "pnpm exec tsc --noEmit",
+    "typecheck": "pnpm exec tsc --build",
     "format": "pnpm exec dprint fmt",
     "format:check": "pnpm exec dprint check",
     "env:typegen": "pnpm exec varlock typegen",
@@ -35,10 +35,13 @@
   },
   "dependencies": {
     "@effect/atom-react": "4.0.0-beta.47",
+    "@fast-check/vitest": "^0.4.0",
     "@mantine/core": "^9.0.1",
     "@mantine/hooks": "^9.0.1",
     "@tanstack/react-router": "^1.168.18",
     "effect": "4.0.0-beta.47",
+    "fast-check": "^4.6.0",
+    "fast-xml-parser": "^5.5.11",
     "react": "^19.2.5",
     "react-dom": "^19.2.5"
   }
