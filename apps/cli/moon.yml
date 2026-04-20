@@ -4,3 +4,4 @@ toolchains:
 stack: "frontend"
 dependsOn:
   - "server"
+  - "workflows"

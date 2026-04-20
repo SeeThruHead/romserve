@@ -10,6 +10,7 @@
     "@effect/platform-bun": "catalog:",
     "@romserve/catalog": "workspace:*",
     "@romserve/core": "workspace:*",
+    "@romserve/workflows": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

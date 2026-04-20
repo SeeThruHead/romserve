@@ -141,6 +141,9 @@ importers:
       '@romserve/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@romserve/workflows':
+        specifier: workspace:*
+        version: link:../../packages/workflows
       effect:
         specifier: 'catalog:'
         version: 4.0.0-beta.50
