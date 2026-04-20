@@ -1,6 +1,6 @@
 ---
 id: cli-1ob1
-status: open
+status: closed
 deps: [cli-45ju, cli-sgyf]
 links: []
 created: 2026-04-18T19:12:58Z
