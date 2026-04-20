@@ -1,6 +1,6 @@
 ---
 id: cli-vhxs
-status: open
+status: closed
 deps: [cli-u4vh, cli-16x6]
 links: []
 created: 2026-04-18T19:12:32Z
