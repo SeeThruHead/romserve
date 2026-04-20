@@ -1,0 +1,7 @@
+language: "typescript"
+toolchains:
+  default: "node"
+stack: "backend"
+dependsOn:
+  - "catalog"
+  - "core"

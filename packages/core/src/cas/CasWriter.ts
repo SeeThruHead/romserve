@@ -32,18 +32,26 @@ export type CasWriteResult = {
   readonly skipped: boolean
 }
 
+export type CasWriteItem = {
+  readonly sourcePath: string
+  readonly sha1: Sha1
+}
+
 export class CasWriter extends Context.Service<CasWriter, {
   readonly write: (
     input: CasWriteInput,
   ) => Effect.Effect<CasWriteResult, CasVerifyError | CasIoError>
+  readonly writeAll: (
+    items: ReadonlyArray<CasWriteItem>,
+  ) => Effect.Effect<ReadonlyArray<CasWriteResult>, CasVerifyError | CasIoError>
 }>()("core/CasWriter") {
   static layer(config: { readonly storeRoot: string }): Layer.Layer<CasWriter> {
     return Layer.succeed(CasWriter, make(config))
   }
 }
 
-const make = ({ storeRoot }: { readonly storeRoot: string }): CasWriter["Service"] => ({
-  write: ({ source, expectedSha1 }) => {
+const make = ({ storeRoot }: { readonly storeRoot: string }): CasWriter["Service"] => {
+  const write = ({ source, expectedSha1 }: CasWriteInput) => {
     const shardDir = path.join(storeRoot, expectedSha1.slice(0, 2))
     const target = path.join(shardDir, expectedSha1)
 
@@ -89,8 +97,17 @@ const make = ({ storeRoot }: { readonly storeRoot: string }): CasWriter["Service
 
       return { path: target, skipped: false }
     })
-  },
-})
+  }
+
+  const writeAll: CasWriter["Service"]["writeAll"] = (items) =>
+    Effect.forEach(
+      items,
+      (item) => write({ source: item.sourcePath, expectedSha1: item.sha1 }),
+      { concurrency: 4 },
+    )
+
+  return { write, writeAll }
+}
 
 const copyAndHash = async (source: string, tempPath: string): Promise<string> => {
   const hash = createHash("sha1")

@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": [
+    "src"
+  ],
+  "references": [
+    {
+      "path": "../catalog"
+    },
+    {
+      "path": "../core"
+    }
+  ],
+  "compilerOptions": {
+    "outDir": "../../.moon/cache/types/packages/workflows"
+  }
+}

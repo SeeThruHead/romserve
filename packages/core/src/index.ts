@@ -11,6 +11,7 @@ export {
   CasWriter,
   Sha1,
   type CasWriteInput,
+  type CasWriteItem,
   type CasWriteResult,
 } from "./cas/CasWriter.ts"
 export { Hasher, HasherError, HasherLive, type FileHashes } from "./hasher/hasher.ts"

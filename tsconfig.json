@@ -2,19 +2,50 @@
   "extends": "./tsconfig.base.json",
   "files": [],
   "references": [
-    { "path": "packages/events" },
-    { "path": "packages/core" },
-    { "path": "packages/catalog" },
-    { "path": "packages/collections" },
-    { "path": "packages/firmware" },
-    { "path": "packages/library" },
-    { "path": "packages/saves" },
-    { "path": "packages/targets" },
-    { "path": "packages/server" },
-    { "path": "packages/ui" },
-    { "path": "apps/web" },
-    { "path": "apps/player" },
-    { "path": "apps/remote" },
-    { "path": "apps/cli" }
+    {
+      "path": "apps/cli"
+    },
+    {
+      "path": "apps/player"
+    },
+    {
+      "path": "apps/remote"
+    },
+    {
+      "path": "apps/web"
+    },
+    {
+      "path": "packages/catalog"
+    },
+    {
+      "path": "packages/collections"
+    },
+    {
+      "path": "packages/core"
+    },
+    {
+      "path": "packages/events"
+    },
+    {
+      "path": "packages/firmware"
+    },
+    {
+      "path": "packages/library"
+    },
+    {
+      "path": "packages/saves"
+    },
+    {
+      "path": "packages/server"
+    },
+    {
+      "path": "packages/targets"
+    },
+    {
+      "path": "packages/ui"
+    },
+    {
+      "path": "packages/workflows"
+    }
   ]
 }
