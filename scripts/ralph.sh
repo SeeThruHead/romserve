@@ -96,8 +96,23 @@ Hard rules:
 PROMPT
 )
 
+# Pick the first non-epic ready ticket. Epics track children and should never
+# be closed by ralph — they'll auto-resolve when their children close.
+next_ticket() {
+  local id
+  while IFS= read -r line; do
+    id=$(echo "$line" | awk '{print $1}')
+    [[ -z "$id" ]] && continue
+    if grep -q "^type: epic" ".tickets/$id.md" 2>/dev/null; then
+      continue
+    fi
+    echo "$id"
+    return 0
+  done < <(tk ready 2>/dev/null)
+}
+
 for ((iter = 1; iter <= MAX_ITERS; iter++)); do
-  NEXT=$(tk ready 2>/dev/null | head -n1 | awk '{print $1}' || true)
+  NEXT=$(next_ticket)
 
   if [[ -z "$NEXT" ]]; then
     echo ""
@@ -115,7 +130,7 @@ for ((iter = 1; iter <= MAX_ITERS; iter++)); do
     exit 2
   fi
 
-  AFTER=$(tk ready 2>/dev/null | head -n1 | awk '{print $1}' || true)
+  AFTER=$(next_ticket)
   if [[ "$AFTER" == "$NEXT" ]]; then
     echo "ralph: $NEXT still at top of queue — agent made no progress. Halting." >&2
     exit 2
