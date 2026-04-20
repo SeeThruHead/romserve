@@ -136,6 +136,14 @@ for ((iter = 1; iter <= MAX_ITERS; iter++)); do
     exit 2
   fi
 
+  # `tk close` mutates .tickets/<id>.md after the agent's commit. That's
+  # ralph's bookkeeping, not agent work — auto-commit it so the next iteration
+  # starts clean.
+  if ! git diff --quiet -- .tickets/ || ! git diff --cached --quiet -- .tickets/; then
+    git add .tickets/
+    git commit -m "[$NEXT] tk close bookkeeping" >/dev/null
+  fi
+
   if ! git diff --quiet || ! git diff --cached --quiet; then
     echo "ralph: agent left uncommitted changes after $NEXT. Halting for review." >&2
     exit 3
