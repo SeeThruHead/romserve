@@ -1,6 +1,6 @@
 ---
 id: cli-sgyf
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-04-18T19:12:58Z
