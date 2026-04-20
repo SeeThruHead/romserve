@@ -1,0 +1,129 @@
+import { Effect, Layer, Option } from "effect"
+import { describe, expect, test } from "vitest"
+import type { Sha1, TagString } from "../schema/primitives.ts"
+import type { ImportReview } from "../schema/rows.ts"
+import * as CatalogSql from "../sql/client.ts"
+import * as CatalogMigrator from "../sql/migrator.ts"
+import { ImportReviewRepository } from "./ImportReviewRepository.ts"
+
+const TestLayer = ImportReviewRepository.Default.pipe(
+  Layer.provideMerge(CatalogMigrator.layer),
+  Layer.provideMerge(CatalogSql.memory),
+)
+
+const sha1A = "a".repeat(40) as Sha1
+const sha1B = "b".repeat(40) as Sha1
+
+const insertA: Omit<ImportReview, "id"> = {
+  sha1: sha1A,
+  sourcePath: "/roms/hacks/kaizo.sfc",
+  proposedSystem: "snes",
+  proposedTags: ["source:romhack" as TagString, "quality:bad-dump" as TagString],
+  discoveredAt: "2026-04-18T12:00:00Z",
+}
+
+const insertEmptyTags: Omit<ImportReview, "id"> = {
+  sha1: sha1B,
+  sourcePath: "/roms/mystery.bin",
+  proposedSystem: null,
+  proposedTags: [],
+  discoveredAt: "2026-04-18T12:05:00Z",
+}
+
+describe("ImportReviewRepository", () => {
+  test("insert returns the row with a positive integer id and the submitted fields", async () => {
+    const row = await Effect.runPromise(
+      Effect.gen(function*() {
+        const repo = yield* ImportReviewRepository
+        return yield* repo.insert(insertA)
+      }).pipe(Effect.provide(TestLayer)),
+    )
+
+    expect(Number.isInteger(row.id)).toBe(true)
+    expect(row.id).toBeGreaterThan(0)
+    expect(row).toMatchObject(insertA)
+  })
+
+  test("insert + findBySha1 round-trips including proposedTags", async () => {
+    const [inserted, found] = await Effect.runPromise(
+      Effect.gen(function*() {
+        const repo = yield* ImportReviewRepository
+        const inserted = yield* repo.insert(insertA)
+        const found = yield* repo.findBySha1(sha1A)
+        return [inserted, found] as const
+      }).pipe(Effect.provide(TestLayer)),
+    )
+
+    expect(Option.isSome(found)).toBe(true)
+    if (Option.isSome(found)) {
+      expect(found.value).toEqual(inserted)
+      expect(found.value.proposedTags).toEqual(insertA.proposedTags)
+    }
+  })
+
+  test("insert + findBySourcePath returns the same row", async () => {
+    const [inserted, found] = await Effect.runPromise(
+      Effect.gen(function*() {
+        const repo = yield* ImportReviewRepository
+        const inserted = yield* repo.insert(insertA)
+        const found = yield* repo.findBySourcePath(insertA.sourcePath)
+        return [inserted, found] as const
+      }).pipe(Effect.provide(TestLayer)),
+    )
+
+    expect(Option.isSome(found)).toBe(true)
+    if (Option.isSome(found)) {
+      expect(found.value).toEqual(inserted)
+    }
+  })
+
+  test("deleteBySha1 removes the row; subsequent findBySha1 is Option.none", async () => {
+    const result = await Effect.runPromise(
+      Effect.gen(function*() {
+        const repo = yield* ImportReviewRepository
+        yield* repo.insert(insertA)
+        yield* repo.deleteBySha1(sha1A)
+        return yield* repo.findBySha1(sha1A)
+      }).pipe(Effect.provide(TestLayer)),
+    )
+
+    expect(result).toEqual(Option.none())
+  })
+
+  test("proposedTags with [] round-trips to []", async () => {
+    const found = await Effect.runPromise(
+      Effect.gen(function*() {
+        const repo = yield* ImportReviewRepository
+        yield* repo.insert(insertEmptyTags)
+        return yield* repo.findBySha1(sha1B)
+      }).pipe(Effect.provide(TestLayer)),
+    )
+
+    expect(Option.isSome(found)).toBe(true)
+    if (Option.isSome(found)) {
+      expect(found.value.proposedTags).toEqual([])
+    }
+  })
+
+  test("insert rejects malformed sha1 before hitting SQL", async () => {
+    const exit = await Effect.runPromiseExit(
+      Effect.gen(function*() {
+        const repo = yield* ImportReviewRepository
+        yield* repo.insert({ ...insertA, sha1: "not-a-sha1" as Sha1 })
+      }).pipe(Effect.provide(TestLayer)),
+    )
+
+    expect(exit._tag).toBe("Failure")
+  })
+
+  test("insert rejects a tag without a namespace before hitting SQL", async () => {
+    const exit = await Effect.runPromiseExit(
+      Effect.gen(function*() {
+        const repo = yield* ImportReviewRepository
+        yield* repo.insert({ ...insertA, proposedTags: ["no-colon" as TagString] })
+      }).pipe(Effect.provide(TestLayer)),
+    )
+
+    expect(exit._tag).toBe("Failure")
+  })
+})
