@@ -1,6 +1,6 @@
 ---
 id: cli-45ju
-status: open
+status: closed
 deps: [cli-kwb2, cli-0euv, cli-vhxs, cli-yhzy, cli-1bs9]
 links: []
 created: 2026-04-18T19:12:58Z
