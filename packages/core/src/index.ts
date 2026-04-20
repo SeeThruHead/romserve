@@ -5,6 +5,14 @@ export type ContentAdded = DomainEvent & {
   readonly hash: string
 }
 
+export {
+  CasIoError,
+  CasVerifyError,
+  CasWriter,
+  Sha1,
+  type CasWriteInput,
+  type CasWriteResult,
+} from "./cas/CasWriter.ts"
 export { Hasher, HasherError, HasherLive, type FileHashes } from "./hasher/hasher.ts"
 export {
   DatFileSchema,
