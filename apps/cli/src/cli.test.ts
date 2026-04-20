@@ -1,7 +1,49 @@
 import { describe, test, expect } from "vitest"
+import { Effect } from "effect"
+import { resolve } from "node:path"
+import { DatCatalogLive } from "@romserve/catalog"
+import { HasherLive } from "@romserve/core"
+import { dryRunImport, renderPlan } from "./commands/import.ts"
 
-describe("cli", () => {
-  test("module exists", () => {
-    expect(true).toBe(true)
+const fixtures = resolve(import.meta.dirname, "../test/fixtures")
+const romsDir = resolve(fixtures, "roms")
+const catalogDir = resolve(fixtures, "catalog/dats")
+
+describe("dry-run import", () => {
+  test("classifies a matched and an unknown file", async () => {
+    const plan = await Effect.runPromise(
+      dryRunImport(romsDir).pipe(
+        Effect.provide(DatCatalogLive(catalogDir)),
+        Effect.provide(HasherLive),
+      ),
+    )
+    expect(plan).toHaveLength(2)
+    const byName = new Map(plan.map((p) => [p.filename, p]))
+    const hello = byName.get("hello.txt")!
+    expect(hello.status).toBe("MATCHED")
+    expect(hello.sha1).toBe("22596363b3de40b06f981fb85d82312e8c0ed511")
+    expect(hello.system).toBe("Test System")
+    expect(hello.canonicalName).toBe("hello.bin")
+    expect(hello.casPath).toBe(
+      "store/22/22596363b3de40b06f981fb85d82312e8c0ed511",
+    )
+    const unknown = byName.get("unknown.bin")!
+    expect(unknown.status).toBe("UNKNOWN")
+    expect(unknown.system).toBeUndefined()
+  })
+
+  test("renderPlan returns a non-empty multi-line table", async () => {
+    const plan = await Effect.runPromise(
+      dryRunImport(romsDir).pipe(
+        Effect.provide(DatCatalogLive(catalogDir)),
+        Effect.provide(HasherLive),
+      ),
+    )
+    const text = renderPlan(plan)
+    const lines = text.split("\n").filter((l) => l.length > 0)
+    expect(lines.length).toBeGreaterThanOrEqual(3)
+    expect(text).toContain("hello.txt")
+    expect(text).toContain("MATCHED")
+    expect(text).toContain("UNKNOWN")
   })
 })

@@ -7,6 +7,14 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@romserve/events": "workspace:*"
+    "@romserve/events": "workspace:*",
+    "effect": "catalog:",
+    "fast-xml-parser": "catalog:"
+  },
+  "devDependencies": {
+    "@fast-check/vitest": "catalog:",
+    "@types/bun": "catalog:",
+    "fast-check": "catalog:",
+    "vitest": "catalog:"
   }
 }

@@ -8,15 +8,18 @@ Radarr/Sonarr for retro games. Self-hosted web app that manages your entire retr
 2. [Core Concepts](#2-core-concepts) — Store, Library, Smart Collections, Targets
 3. [Features](#3-features) — ROM management, curation, multi-device, saves, plugins
 4. [Technical Stack](#4-technical-stack) — Effect v4, Bun, React, Mantine, Vite
-5. [Architecture](#5-architecture) — Modular monolith, outbox pattern, domain boundaries
+5. [Architecture](#5-architecture) — Modular monolith, orchestrators, domain boundaries
 6. [API & Integration](#6-api--integration) — HttpApi, OpenAPI, CLI, SDK
 7. [Frontend](#7-frontend) — SPA, Atom, design system, 3-layer components
 8. [Testing](#8-testing) — Vitest, Storybook-as-tests
 9. [Data Model](#9-data-model) — SQLite schema, content store layout
-10. [Device Profiles](#10-device-profiles) — 15+ supported devices
-11. [Landscape & Decisions](#11-landscape--decisions) — Competitors, framework choices
-12. [Design Phase](#12-design-phase) — Week 1 plan
-13. [Not Building Yet](#13-not-building-yet)
+10. [Target Profiles](#10-target-profiles) — declarative user-editable profiles
+11. [DAT Strategy](#11-dat-strategy) — canonical bundle, conflict handling
+12. [Effect-First Policy](#12-effect-first-policy) — Schema everywhere, Services everywhere
+13. [Package Convention](#13-package-convention) — per-package README as public API
+14. [Landscape & Decisions](#14-landscape--decisions) — Competitors, framework choices
+15. [Design Phase](#15-design-phase) — Week 1 plan
+16. [Not Building Yet](#16-not-building-yet)
 
 ---
 
@@ -29,6 +32,7 @@ You have 15+ devices that play retro games. Each has different folder layouts, d
 ### Philosophy
 
 - **Radarr/Sonarr model**: You say "I want this game." RomServe finds it, downloads it, organizes it, and delivers it to all your devices. The user never needs to know about DAT files, No-Intro, Redump, or any of the ROM management ecosystem.
+- **Devices fade into the background**: Pick up any device, hit sync, play. You never think about which device has which ROM, which one has your latest save, or what format it needs. ROMs, saves, box art, artwork — all handled seamlessly underneath.
 - **Modular targets**: Support people who only use MiSTer, or only Android, or only Analog Pocket. Everything is optional.
 - **Accessible**: Someone who just wants to search for a game, add it, and have it show up on their one device — that should work. No 350TB NAS required.
 - **Single deployable**: One Docker container to your homelab.
@@ -48,7 +52,7 @@ Store (all ROMs, deduped by hash)
 
 ### Store
 
-Content-addressable ROM store. Single copy of every ROM, stored by hash. One canonical format per system (uncompressed ROM for carts, CHD for CD). Deduped on import. The Store is the source of truth.
+Content-addressable store, SHA1-sharded (`store/ab/abcdef...`). **CAS is the only storage model** — for ROMs *and* saves. Every blob (ROM, save file, save state) is addressed by its hash. No duplication. No per-system directories on disk. The filesystem layout users see on their devices is a **projection** generated at delivery time (symlinks or copies into a target's layout). The Store is the source of truth; everything else is a view.
 
 ### Library
 
@@ -106,33 +110,66 @@ A Target is a device or destination. Each Target has:
 
 The foundation — everything else depends on it.
 
-- **Content-addressable store**: SHA1 hashing, dedup, one canonical format per system
-- **Import**: Point at a directory of ROMs → hashed, cataloged, deduped, moved into store
+- **Content-addressable store**: SHA1-sharded blob store. ROMs and saves share one CAS. SQLite tables distinguish blob kinds.
+- **Import**: Point at a directory → files hashed into the CAS, matched against DATs, sorted into two buckets (matched / unmatched — see below). Matched files go straight into the catalog; unmatched files land in a review queue with inferred tag proposals so the user can confirm, edit, or tag from scratch.
 - **Search & Add**: Search your catalog, or search via external Indexer plugin
 - **Catalog**: SQLite with full game metadata — system, region, languages, year, genres, ratings
-- **System compatibility matrix**: Each ROM knows which devices can play it
-- **ROM hacks**: Won't match known hashes, tagged as hack/homebrew in DB, stored alongside regular ROMs
+- **System compatibility matrix**: Each ROM knows which targets can deliver it (derived from target profiles, not hardcoded)
+- **Browse by system**: The web app ships a file-browser view that projects the flat CAS into per-system, per-region views — the browser *is* the user-facing filesystem. Users never see the sharded layout.
+- **Multi-file games**: disc sets (cue+bin+sub) are either stored as CHD, or stored as individual blobs with a rewritten cue sheet generated at delivery time.
+
+#### Import flow: matched / unmatched
+
+DAT coverage excludes hacks, translations, most homebrew, bad dumps, prototypes, and anything post-release. Real-world libraries are ~30% unmatched on systems like SNES (542 / 1677 unmatched in one test import, nearly all legitimately outside no-intro's scope). "Match or reject" throws away too much; "match or silently accept" means unmatched files become untagged blobs you can't find again. We split the middle.
+
+Every file lands in one of two buckets:
+
+1. **Matched.** SHA1 hits a DAT row. System, region, language, revision, canonical title — all known. File moves into the CAS; a `rom` row is created with `game_id` set and DAT-derived tags attached.
+
+2. **Unmatched (review queue).** No DAT match. The file is hashed into the CAS eagerly — we read the bytes to hash them anyway, and storage is cheap. A review queue entry is created with the source path and a (possibly empty) set of proposed tags from context inference: parent folder, filename patterns, no-intro naming conventions. Examples: `4 - HACKS & TRANSLATIONS/Kaizo/…` → `source:romhack`, filenames ending `[b]` → `quality:bad-dump`, `homebrew` folder → `source:homebrew`. When inference has nothing to offer (bare SHA1, unnamed folder, ambiguous filename), the proposed set is empty and the user fills it in from scratch. No `rom` row is created until the user confirms. Confirmations become training data for the inference rules.
+
+#### Tags
+
+Tags are first-class and namespace-prefixed to keep the vocabulary self-documenting:
+
+- `source:*` — `source:no-intro`, `source:redump`, `source:romhack`, `source:homebrew`, `source:translation`, `source:prototype`
+- `region:*`, `lang:*`, `revision:*` — on matched ROMs, derived from the DAT; on unmatched, user- or inference-supplied
+- `quality:*` — `quality:bad-dump`, `quality:verified`, `quality:overdump`
+- `genre:*`, `franchise:*`, `composer:*` — game-level, usually from external metadata
+- `collection:*` — user-defined groupings (`collection:favorites`, `collection:to-play`)
+
+Tags split across two tables: `rom_tags` (per-blob: region, language, source, quality) and `game_tags` (per-game concept: genre, franchise, era). Smart Collections query against both.
 
 #### Indexer Plugin (Downloading is External)
 
 **RomServe itself does not download ROMs.** This is intentional for legal reasons.
 
-Downloading is handled by a separate **Indexer plugin** in its own repo (GitLab/Codeberg, not GitHub). The Indexer implements a plugin API:
+Downloading is handled by a separate **Indexer plugin** in its own repo (GitLab/Codeberg, not GitHub). It works like **SABnzbd to Radarr/Sonarr**: the Indexer fetches files to a shared complete-dir on disk; RomServe post-processes what lands there.
 
 ```
 Plugin API:
-  search(query, system) → [{ title, region, size, source_id }]
-  download(source_id, dest_path) → status
-  available_systems() → [{ system, rom_count }]
-  audit(system, existing_hashes) → [{ missing_title, source_id }]
+  fetch(descriptor)         → job_id | not_available
+  status(job_id)            → queued | downloading(progress) | complete(path) | failed
+  (optional) webhook to RomServe on state change
+
+  descriptor: { system, title, region, revision?, filename? }
 ```
 
-The Indexer handles: archive.org integration, 1G1R selection (No-Intro/Redump), DAT file management, bulk downloads, English + playable Japanese filtering.
+Flow:
 
-From the user's perspective it's seamless — search in the web UI, game appears. But the core project has zero downloading code.
+1. User's smart queries define what ROMs they want to serve.
+2. RomServe diffs the want-list against the CAS → list of **missing ROMs** (expected SHA1 known from DAT data).
+3. RomServe calls `fetch(descriptor)` for each missing ROM. The Indexer queues the download, writes to the shared complete-dir when finished.
+4. RomServe learns the download is complete — either via webhook from the Indexer, or by polling `status(job_id)`, or by watching the complete-dir directly. Whichever is simplest for the Indexer implementer; we support all three.
+5. RomServe imports the finished file: hash it, match against DATs, verify the hash matches the expected SHA1, move into the CAS, update the catalog. Mismatch = reject, don't import.
+
+The Indexer knows nothing about hashes as identity — it takes a human descriptor and produces a file on disk. Verification is RomServe's job (it's hashing for CAS anyway). The Indexer also knows nothing about smart queries, targets, regions, languages, DATs, or selection. All of that lives in RomServe.
+
+From the user's perspective it's seamless — add a game, it appears. But the core project has zero downloading code.
 
 ### 3.2 Game Curation & Discovery
 
+- **Canonical identity**: a ROM's identity is its **SHA1 hash**. A "game" is just a grouping over hashes (Link to the Past USA, Europe, and Japan are all the same game). The grouping lives in our `games` table; external metadata sources (IGDB, MobyGames, DAT parent/clone data) populate display names, box art, and genre for that row but are **not the identity**. If IGDB disappears tomorrow, nothing breaks — we still have hashes and game groupings. **DAT header names and No-Intro internal labels are not user-facing**; they're matching plumbing only.
 - **Thumbs up / down**: Promotes to or removes from library
 - **Ratings**: Auto-fetched from IGDB/MobyGames on import
 - **Metadata + box art**: Library view with poster cards like Sonarr/Radarr
@@ -141,17 +178,43 @@ From the user's perspective it's seamless — search in the web UI, game appears
 
 ### 3.3 Multi-Device Serving
 
-Every device gets games in its own format and directory layout. See [Device Profiles](#10-device-profiles) for the full list.
+Every device gets games in its own format and directory layout. See [Target Profiles](#10-target-profiles) for how delivery is configured.
 
-### 3.4 SyncThing Integration
+#### Filenames are per-target, not DAT-derived
+
+Each target profile declares a `filenameTemplate` (e.g. `{title}.{ext}`). Nothing ROMs are named on disk comes from No-Intro's internal labels. To keep things simple we'll likely converge on **one filename scheme across all targets** per user, unless a specific device requires something different.
+
+#### Rename-in-lockstep invariant
+
+Saves reference games by `game_id`, not by filename. When a canonical name changes — user edit, metadata refresh, scheme change — the next sync re-lays the ROM *and* its save files under the new name together, so emulators that look up `Zelda.srm` next to `Zelda.sfc` keep working. If a ROM file's name changes on a device, its save file's name changes in the same sync.
+
+An open question for build time: do we **lock the filename per (target, game) after first delivery** to prevent any drift? Simpler, but means metadata corrections don't propagate. Decide during build.
+
+### 3.4 Sync: Two Protocols
+
+Sync has two very different problems. ROMs are append-only and read-only on devices (no conflict possible). Saves are write-heavy, must preserve history, and can diverge across devices. One protocol cannot serve both.
+
+#### ROMs: SyncThing
 
 Manage SyncThing, don't replace it:
 
-- Point SyncThing at the real ROM/save directories
-- RomServe manages `.stignore` files per device
-- Each device's ignore list = the inverse of its Smart Collection
-- Adding/removing a game = updating the ignore list → SyncThing handles the rest
-- No file duplication on the server
+- SyncThing syncs the projected per-target ROM tree (symlinks / hard links into the CAS)
+- RomServe manages `.stignore` per device — ignore list = inverse of the device's Smart Collection
+- Devices are **read-only** for ROMs: no write-back, no conflict
+- No file duplication on the server — SyncThing sees projections, real blobs live in the CAS
+
+SyncThing is the wrong tool for saves: silent last-write-wins destroys history. For saves we run our own protocol.
+
+#### Saves: User-Initiated RomServe Sync Client
+
+Saves sync through a dedicated RomServe client, **user-initiated** — not a background daemon.
+
+- **User-initiated**: the device has a sync button. "What's on this disk right now? Upload it." No background process — iOS and Android make reliable background sync too painful.
+- **Hash on push, not on idle**: the client hashes files only when the user clicks sync. No constant scanning.
+- **Every upload preserves the file**: each save file (save RAM, save state, auto-save) is hashed and stored in the CAS. A new row is added to the `saves` table recording which game, which device it came from, what slot name it had, when it was written on-device, and when it was uploaded. Byte-identical uploads dedup naturally — same hash, no new blob.
+- **Nothing is ever deleted or overwritten on the server.** The history is the backup.
+- **Pull**: syncing to a device lays down the latest files RomServe knows about for that device.
+- **No backup job, no "current vs. backup" split.** Every save ever seen is in the store; the most recent one per (game, device, slot) is what a device receives on pull.
 
 ### 3.5 SD Card Management
 
@@ -165,11 +228,40 @@ Manage SyncThing, don't replace it:
 
 ### 3.6 Save Game Syncing
 
-- SRM files sync between MiSTer and RetroArch devices
-- Save states sync where formats are compatible
-- Automatic incremental backups — never lose a save
-- UI to browse save history: "revert all devices to this save state for this game"
-- Conflict resolution UI: two devices diverged, pick which save to keep
+The goal: **devices fade into the background**. Turn on any device, hit sync, play. Your saves are there. You never think about which device has what.
+
+#### The model
+
+Save files — save RAM, save states, auto-save — are just files. Every time a device uploads one, we record which game it came from, which device, what slot name it had on that device, its on-device timestamp, and a pointer to the blob in the CAS. Rows are never mutated or deleted; that's how we get safety and history without a separate backup system.
+
+#### Game-centric, not device-centric
+
+The UI is organized around **games**. Open "Link to the Past" → see every save that exists for it. Click a slot → see every version ever uploaded for that slot, across every device. The device is a column, not the subject.
+
+#### Recency wins on sync
+
+The detail that matters most to users is **when a save was created**, not what number it has. Sync uses recency:
+
+- On pull, a device receives the most recent save per slot for its games.
+- Slot numbers on the device can be **renumbered** so save states appear in chronological order for RetroArch/MiSTer to display them sensibly. The number is a display artifact; the time is the truth.
+- Offered as an option — some users will want their numbers preserved.
+
+We are not going to over-rely on auto-save as a lineage thread. Users turn it off; RetroArch misorders new save states after a load; it's not a reliable signal.
+
+#### Conflicts
+
+When two devices were both offline and both wrote to a slot, we keep both versions (CAS makes this free) and surface the conflict in the UI for the user to resolve. This is the same problem every cloud save system has; we'll handle it the same way — keep everything, let the user pick.
+
+#### Possible modes (decide later)
+
+- **Incremental** (default): every save state kept, renumbered on delivery
+- **Single-slot / Steam Cloud style**: one current save per game synced everywhere, older versions still in history for recovery
+
+We'll shake out which of these to ship, and the exact sync UX, as we build. **The focus now is the CAS** — once blobs and the `saves` history table exist, the rest is UI and sync policy on top.
+
+#### SRM ↔ RetroArch mapping
+
+Battery saves for the same game live at different filenames on MiSTer vs. RetroArch. The catalog maps them to a canonical slot per system, so a save written on one restores correctly on the other.
 
 ### 3.7 Browser Play
 
@@ -229,54 +321,96 @@ Play a game as though it just came out:
 
 ### Modular Monolith
 
-Domains are isolated and communicate exclusively via an **event bus**. No domain may import from or directly call another domain.
+Domains are isolated packages. **No domain imports from or directly calls another domain.** Each exposes a public Service interface (Effect Schema + Service definition); consumers see only that.
 
-- **Testability**: Each domain tested in isolation
-- **Replaceability**: Swap out any domain without touching others
-- **Future-proofing**: Any domain can be extracted into a separate service later
-- **Clear boundaries**: Forces clean API design between domains
+- **Testability**: Each domain tested in isolation with mock layers
+- **Replaceability**: Swap any domain's implementation without touching consumers
+- **Future-proofing**: Any domain can be extracted into a separate process later — only its Service implementation moves (see "Future extraction" below)
+- **Clear boundaries**: Services + Schema force explicit, typed contracts between domains
 
 ### Domain Boundaries
 
-| Domain          | Owns                                       | Publishes                           | Subscribes To                |
-| --------------- | ------------------------------------------ | ----------------------------------- | ---------------------------- |
-| **Store**       | ROM blobs, hashes, dedup                   | RomImported, RomDeleted             | —                            |
-| **Catalog**     | Game metadata, ratings, system info        | GameCataloged                       | RomImported                  |
-| **Library**     | User collection, play status, favorites    | GameAdded, StatusChanged, GameRated | GameCataloged                |
-| **Collections** | Smart collection definitions, query engine | CollectionUpdated                   | LibraryEvents, CatalogEvents |
-| **Targets**     | Device profiles, delivery, sync            | SyncRequested, SyncCompleted        | CollectionUpdated            |
-| **Saves**       | Save files, backups, conflict resolution   | SaveDetected, SaveConflict          | TargetEvents                 |
-| **Firmware**    | Firmware sources, versions, deployment     | FirmwareUpdated                     | —                            |
+Each row is a package with a public Service (Effect Service + Schema-typed methods). Internals (repositories, queries, SQL) are private.
 
-### Server-Side Events: Outbox + PubSub
+| Domain          | Owns                                          | Public Service                                                      |
+| --------------- | --------------------------------------------- | ------------------------------------------------------------------- |
+| **Store**       | CAS blobs, sharded writes, SHA1 verification  | `CasWriter`, `CasReader`                                            |
+| **Catalog**     | Games, roms, tags, DAT data                   | `GameCatalog` (commands), `GameBrowser` (reads), `SystemCatalog`    |
+| **Library**     | User collection, play status, favorites       | `Library`                                                           |
+| **Collections** | Smart collection definitions, resolver        | `SmartCollectionEngine`                                             |
+| **Targets**     | Device profiles, delivery, sync orchestration | `TargetRegistry`, `TargetSync`                                      |
+| **Saves**       | Save files, history, conflict resolution      | `SaveStore`, `SaveSync`                                             |
+| **Firmware**    | Firmware sources, versions, deployment        | `FirmwareCatalog`, `FirmwareDeploy`                                 |
 
-Domain events use the **outbox pattern**: events are written to a SQLite outbox table as part of the domain transaction, then a drain process publishes to Effect PubSub.
+### Coordination: Orchestrator, Not Event Bus
 
+Cross-domain flows are composed by **top-level orchestrators** — Effect pipelines that call domain Services in sequence. There is no event bus, no outbox, no PubSub. The flow is the code:
+
+```ts
+// packages/workflows/ImportFlow.ts
+const importDirectory = (path: string) => Effect.gen(function*() {
+  const files      = yield* Scanner.list(path)
+  const hashed     = yield* Hasher.hashAll(files)
+  const classified = yield* DatMatcher.classify(hashed)    // Matched | Unmatched
+  yield* CasWriter.writeAll(classified)
+  yield* GameCatalog.persistImport(classified)
+}).pipe(sql.withTransaction)
 ```
-Domain action (e.g., rate a game)
-  → BEGIN transaction
-  → UPDATE user_library SET rating = ...
-  → INSERT INTO outbox (event_type, payload, created_at)
-  → COMMIT
 
-Drain process (Effect fiber, runs continuously):
-  → Poll outbox for unprocessed events
-  → Publish each to PubSub
-  → Mark as processed (or delete)
-  → On startup: replay any unprocessed events from last crash
-```
+**Why orchestrator over events**, given our actual flows (import, add game, sync target, save upload) are all linear and user-initiated:
 
-Today this is one process — the drain fiber reads SQLite and publishes to in-memory PubSub. If we later extract a domain into its own service, the drain publishes to NATS/Redis Streams instead. Domain subscriber code doesn't change — only the bus adapter moves.
+- Flow is one pipeline to read, not N subscribers to trace
+- Errors propagate through Effect's error channel; retry policy is one combinator away
+- Atomicity across domains is a `sql.withTransaction` wrap — all domain repositories share the same `SqlClient`
+- Testing a workflow is composing its Layer and invoking one function
+- No replay, no dead-letter queues, no eventual-consistency debugging
 
-Typed domain events defined with Effect Schema:
+**Domain isolation is preserved:** domains still do not import each other. Only orchestrators import from multiple domains. The orchestrator package is the single coupling point — by design.
 
-```
-StoreEvents:    RomImported, RomDeleted
-LibraryEvents:  GameAdded, GameRated, StatusChanged
-CollectionEvents: CollectionUpdated
-TargetEvents:   SyncRequested, SyncCompleted
-SaveEvents:     SaveDetected, SaveConflict
-```
+Orchestrators live in `packages/workflows/`. Single-domain operations stay inside that domain's Service and are not orchestrators.
+
+### Coordination Primitive: Isomorphism, Not Restraint
+
+A common "modular monolith" framing restrains available coupling — no shared transactions between domains, eventual consistency internally, thin interfaces that mimic RPC — on the theory that pre-paying the distribution cost buys optionality. We take a different trade.
+
+**Our rule: use the strongest local coordination primitive available (transactions), but keep the *shape* of coordination isomorphic to what a distributed version would need.** The orchestrator is the first-class concept, not the transaction. `sql.withTransaction` is today's implementation; a saga or workflow engine is a possible future one. The call graph above it does not change.
+
+Put another way: a cross-domain flow always has a coordination owner — something that holds the state of "which step are we on, what's been done, what needs undoing on failure." Distributed systems make this owner explicit because they have to (no shared transaction to implicitly own it). A single-DB app can let the database transaction own it — same role, stronger primitive, no ceremony.
+
+**What we preserve now, regardless of whether we ever distribute:**
+
+- Services only call their own repositories + other Services. No reaching across domains into another's tables.
+- Domain Services are Schema-typed at their boundaries — already RPC-compatible.
+- Orchestrators live in `packages/workflows/` and are the only code that touches multiple domains.
+- Activities invoked from an orchestrator are idempotent by contract (upsert, not blind insert; sha1-keyed writes, not autoincrement).
+
+**What we do not pre-pay:**
+
+- Compensating transactions
+- Outbox / event log
+- Eventual-consistency reasoning internal to a flow
+- Workflow engine infrastructure
+
+**The discipline is enforced by package boundaries, not by giving up transactions.** Transactions are a superpower that can quietly hide cross-domain reach-ins — if an import workflow started querying `user_library` directly because "it's just SQL," the shape would rot silently and a future extraction would turn painful. The rule "services only talk to their own repos + other Services" is what makes the shape survive a technology swap; the transaction is the implementation we use while we're one process.
+
+**When the transaction stops being adequate** — writes span systems that cannot share a DB transaction (DB + external HTTP + message bus), long-running processes span requests, or replay/audit of orchestration becomes a requirement — we swap the coordination primitive for a saga, outbox, or workflow engine. The call graph, activity boundaries, and idempotency guarantees do not change. That swap is localized to the orchestrator package.
+
+This is the inversion: typical modular-monolith thinking restrains the present to prepare for the future. We take full advantage of the present and keep the shape *isomorphic* to the future. Pragmatism with an escape hatch, rather than eternal anticipation of a split that may never come.
+
+### Future extraction
+
+When a domain grows out of the monolith — its own DB, its own process, separate deploy — the extraction is mechanical:
+
+1. The domain's Service interface is already Effect-native and Schema-typed. Keep it.
+2. Replace the in-process Layer with `@effect/rpc` client/server. Local call becomes a typed RPC. Effect handles serialization (Schema is already on the wire).
+3. Orchestrators don't change — they still call `GameCatalog.persistImport(...)`. Only the Layer they're provided changes.
+
+**Events and outbox come back only if and when we need them:**
+- Cross-process fan-out (one trigger, N consumers, independent failure domains)
+- Durable queueing for external IO that can fail (sending a webhook, running an external scraper)
+- Reactive workflows that genuinely can't be phrased as orchestrated pipelines
+
+Until then, building that infrastructure is speculative ceremony.
 
 ### Monorepo Structure
 
@@ -290,7 +424,7 @@ romserve/
     targets/       # device profiles, delivery methods, sync
     saves/         # save file management, backup, conflict resolution
     firmware/      # firmware checking and deployment
-    events/        # event bus, typed events, domain contracts
+    workflows/     # top-level orchestrators composing domain Services
     ui/            # design system: tokens + 3-layer component architecture
     server/        # HttpApi handlers, WebSocket, serves static frontend
   apps/
@@ -479,11 +613,19 @@ apps/web/             → Storybook (full pages, integration)
 apps/remote/          → Storybook (remote control UI)
 ```
 
-- Write stories with `play` functions containing assertions (`@storybook/test`)
+- Write stories with `play` functions containing assertions (`storybook/test`)
 - `@storybook/addon-vitest` transforms stories into Vitest tests
 - Run `vitest` → stories execute as tests (render + play function assertions)
 - One file = visual documentation + interactive demo + test
 - Pure components: props in, JSX out, no implicit dependencies
+
+**Hard constraints (non-negotiable):**
+
+- **No separate UI component test files.** If a component needs coverage, write a story with a `play` function. `*.test.ts(x)` files under UI packages are forbidden.
+- **Strict pnpm compliance.** Stories-as-tests must run with `hoist=false`, `shamefully-hoist=false`, and `ignore-scripts=true`. No transitive-dep leakage — every runtime/test dep (`vitest`, `@vitest/browser`, `@vitest/browser-playwright`, `playwright`, `storybook`, `@storybook/addon-vitest`, `@storybook/react-vite`, `vite`) is declared explicitly in each UI package's `devDependencies` via `catalog:` refs.
+- **Single-version policy across the monorepo.** All versions live in `pnpm-workspace.yaml`'s `catalog:` block. Root `package.json` additionally declares `pnpm.overrides` (pinned exact versions) for `vite`, `vitest`, `react`, `react-dom`, `storybook`, and `@vitejs/plugin-react` so transitive resolutions can never drift.
+- **Incomplete upstream manifests are patched, not hoisted.** When an upstream package imports something it doesn't declare (e.g. `storybook` dynamically loading `@storybook/react-vite`, or `@mantine/hooks` importing from `react-dom` without listing it as a peer), the fix is a `packageExtensions` entry in `pnpm-workspace.yaml`. Never use `public-hoist-pattern` or `shamefully-hoist` as a workaround.
+- **Post-install scripts stay disabled.** Browser binaries (Playwright chromium) are installed explicitly via `pnpm exec playwright install chromium`, not via `ignore-scripts=false`. Document this as a one-time step; CI runs it as an explicit Moon task.
 
 ---
 
@@ -492,36 +634,64 @@ apps/remote/          → Storybook (remote control UI)
 ### SQLite Schema
 
 ```sql
--- Content store
+-- Content store. A row per distinct ROM blob in the CAS.
+-- game_id groups regional/revision variants under one game concept.
+-- Region, language, revision, source, quality, etc. live in rom_tags.
 roms (
   sha1 TEXT PRIMARY KEY,
-  filename TEXT,        -- No-Intro canonical name
-  system TEXT,
-  title TEXT,           -- parsed from filename
-  region TEXT,
-  languages TEXT,
-  revision TEXT,
+  game_id INTEGER REFERENCES games(id),   -- null for unmatched (review queue) and orphan homebrew
+  system TEXT NOT NULL,                   -- canonical system slug
+  source_path TEXT NOT NULL,              -- full path at first-import time; first-writer-wins, audit/inference trail
+  display_name_override TEXT,             -- user-supplied name for unmatched ROMs, or overrides the game's title for this blob
+  part TEXT,                              -- "disc-1", "side-a", null for single-blob games
   size_bytes INTEGER,
-  format TEXT            -- nes, sfc, chd, md, etc.
+  format TEXT                             -- nes, sfc, chd, md, etc.
 )
 
--- Deduplicated game identity
+-- Per-blob tags. Region, language, revision, source, quality.
+-- Namespace-prefixed (`region:usa`, `source:romhack`, `quality:bad-dump`).
+rom_tags (
+  sha1 TEXT REFERENCES roms(sha1) ON DELETE CASCADE,
+  tag TEXT NOT NULL,
+  origin TEXT,                            -- "dat" | "inference" | "user"
+  PRIMARY KEY (sha1, tag)
+)
+
+-- Games. One row per game concept (Link to the Past, not Link to the Past USA).
+-- Holds display metadata and user state; variants live in `roms`.
+-- Genre, franchise, composer, era live in game_tags.
 games (
   id INTEGER PRIMARY KEY,
-  title TEXT,            -- canonical
+  title TEXT,            -- canonical display title
   system TEXT,
   year INTEGER,
-  genres TEXT,           -- JSON array
   rating_igdb REAL,
   rating_moby REAL,
   rating_user INTEGER    -- thumbs up=10, down=0, null=unrated
 )
+-- Note: there is no "best ROM" column. Picking one ROM per game is a
+-- smart-query concern (region/language preferences, size budget, target
+-- compatibility) and the answer varies per user and per target.
 
--- Which ROMs are versions of which game
-game_roms (
-  game_id INTEGER REFERENCES games(id),
-  rom_sha1 TEXT REFERENCES roms(sha1),
-  is_best BOOLEAN        -- the 1G1R pick
+-- Per-game-concept tags. Genre, franchise, composer, era, user collections.
+game_tags (
+  game_id INTEGER REFERENCES games(id) ON DELETE CASCADE,
+  tag TEXT NOT NULL,
+  origin TEXT,                            -- "igdb" | "moby" | "user"
+  PRIMARY KEY (game_id, tag)
+)
+
+-- Review queue: unmatched files awaiting user confirmation or manual tagging.
+-- Review queue: unmatched files awaiting user confirmation or manual tagging.
+-- Every entry has a sha1 (eager CAS — we hashed and stored the blob). The
+-- proposed_tags set may be empty if context inference had nothing to suggest.
+import_review (
+  id INTEGER PRIMARY KEY,
+  sha1 TEXT NOT NULL,
+  source_path TEXT NOT NULL,
+  proposed_system TEXT,
+  proposed_tags TEXT,                     -- JSON array of tag strings (may be [])
+  discovered_at TEXT
 )
 
 -- User's personal collection
@@ -558,48 +728,59 @@ target_systems (
   system TEXT
 )
 
--- Save files
+-- Save files. One row per upload. Rows are never updated or deleted —
+-- that's how we get history and safety without a separate backup system.
+-- "Current save for this device + slot" is just the most recent row.
 saves (
   id INTEGER PRIMARY KEY,
   game_id INTEGER REFERENCES games(id),
   device_id INTEGER,
-  type TEXT,             -- srm, save_state, auto_save
-  sha1 TEXT,
-  timestamp TEXT,
+  kind TEXT,             -- save_ram | save_state | auto_save
+  slot TEXT,             -- filename on the device: "001", "auto", "Pre-Kefka"
+  sha1 TEXT,             -- pointer to the blob in the CAS
+  file_created_at TEXT,  -- on-device mtime (when the user actually wrote the file)
+  uploaded_at TEXT,
   size_bytes INTEGER
 )
 
--- Event outbox for domain events
-outbox (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  event_type TEXT,
-  payload TEXT,          -- JSON
-  created_at TEXT,
-  processed_at TEXT      -- NULL until drained
-)
-
--- Built-in device profiles (not user-editable)
-device_profiles (
+-- Target profiles: declarative documents describing how to deliver to a device.
+-- Ships with seed profiles (MiSTer, Pocket, Batocera, Knulli, Cannoli, etc.)
+-- but users can add/edit/clone their own. Not hardcoded in source.
+target_profiles (
   id TEXT PRIMARY KEY,
   name TEXT,
-  dir_layout TEXT,
-  supported_systems TEXT,  -- JSON
-  supported_formats TEXT,  -- JSON per system
-  firmware_sources TEXT    -- JSON
+  source TEXT,           -- "builtin" | "user"
+  document TEXT,         -- full profile as JSON (system map, templates, delivery, firmware)
+  updated_at TEXT
+)
+
+-- DAT catalog: ships with No-Intro + Redump bundle, refreshable.
+dats (
+  id INTEGER PRIMARY KEY,
+  source TEXT,           -- "no-intro" | "redump" | "user"
+  system TEXT,
+  name TEXT,             -- DAT header name
+  version TEXT,
+  file_sha1 TEXT,        -- hash of the DAT file itself
+  imported_at TEXT
 )
 ```
 
 ### Content Store Layout
 
+**One CAS for everything.** ROM blobs and save blobs share the same sharded store. SQLite tables (`roms`, `saves`, etc.) tell you what kind of blob each hash is.
+
 ```
 $ROMSERVE_DATA/
   store/
-    ab/cd/abcdef1234567890...    # ROM blobs by SHA1
-  catalog.db                      # SQLite
-  saves/
-    current/                      # active saves (what gets synced)
-    backups/                      # incremental save history
+    ab/abcdef1234567890...        # every blob by SHA1 — ROMs, save states, save RAM, all of it
+  catalog.db                      # SQLite (catalog, library, saves)
+  dats/                           # shipped + user DAT files
 ```
+
+The single-level shard (first two hex chars of the SHA1 → 256 subdirs) is purely a filesystem-performance measure so no one directory ends up with hundreds of thousands of files. Lookup is O(1) — we have the hash, so we compute the path directly. Git uses the same scheme and handles huge repos with it.
+
+There is no "current vs. backup" tree. The most recent `saves` row per `(game, device, kind, slot)` is what a device receives on pull. Older rows stay queryable for the Save State Browser. The projected per-target views (what SyncThing sees, what users browse) are generated from the catalog at delivery time, not stored as separate files.
 
 ### Sane Defaults
 
@@ -612,29 +793,165 @@ The user should never need to understand DAT files, No-Intro, or Redump:
 
 ---
 
-## 10. Device Profiles
+## 10. Target Profiles
 
-| Device                       | Delivery                     | Directory Layout             |
-| ---------------------------- | ---------------------------- | ---------------------------- |
-| MiSTer FPGA                  | SMB/CIFS (symlinks)          | `/games/NES/`, `/games/PSX/` |
-| RetroArch (Linux/Steam Deck) | SMB (symlinks)               | RetroArch standard           |
-| Android handhelds            | SyncThing (ignore list mgmt) | RetroArch standard           |
-| Analog Pocket                | SD card management           | `/Assets/nes/common/`        |
-| SD2SNES / FXPak Pro          | SD card management           | Flat per system              |
-| SuperNT (jailbreak)          | SD card management           | Analogue format              |
-| Mega SG (jailbreak)          | SD card management           | Analogue format              |
-| N64 EverDrive / SummerCart   | SD card management           | Flat                         |
-| GBA / GB EverDrive           | SD card management           | Flat                         |
-| Sega Saturn ODE (Saru)       | SD card management           | Device-specific              |
-| Dreamcast GDMU               | SD card management           | GDI layout                   |
-| Mega SD                      | SD card management           | Device-specific              |
-| Wii                          | Hard drive                   | USB Loader format            |
-| Batocera / ReplayOS          | SMB or local                 | Batocera layout              |
-| Browser                      | RetroArch WASM               | Streamed from server         |
+Target profiles are **user-editable declarative documents**, not a hardcoded device matrix in source. Users add, clone, and edit profiles for their own devices — RomServe ships seed profiles as data that can be overridden.
+
+### Why declarative
+
+There are too many devices, distros, and layouts to cover exhaustively in code: Cannoli, Knulli, Batocera, MiSTer FPGA, Analog Pocket, EmulationStation Desktop Edition, ROCKNIX, MuOS, AmberELEC, every flavor of handheld. The target landscape changes faster than we can ship releases. If a user wants to support a device we've never heard of, they write a profile — no pull request, no waiting for us.
+
+### Profile document shape
+
+A profile is one JSON/YAML document covering everything needed to deliver content to a device:
+
+```
+{
+  id: "analog-pocket",
+  name: "Analog Pocket",
+  delivery: "sd_card",              # sd_card | syncthing | smb | symlink | browser | copy
+  systemAliases: {                  # canonical system → this device's slug
+    "nes": "nes", "snes": "snes", "gb": "gb", ...
+  },
+  systems: {
+    "nes": {
+      folderTemplate: "/Assets/nes/common/",
+      filenameTemplate: "{title}.{ext}",
+      allowedFormats: ["nes"],
+      convertFrom: { "unf": "nes", "fds": null },    # null = skip
+      saves: {
+        folderTemplate: "/Saves/nes/",
+        filenameTemplate: "{title}.sav",
+        stateTemplate: "{title}.state{slot}"
+      }
+    },
+    ...
+  },
+  firmware: {
+    source: "analogue_pocket_github",
+    layout: "openfpga_cores"
+  }
+}
+```
+
+Key points:
+
+- **System aliases** normalize the messy real-world naming (`snes` vs `SuperNintendo` vs `Super Nintendo Entertainment System`) to RomServe's canonical systems
+- **Templates** use `{title}`, `{region}`, `{ext}`, `{slot}` placeholders — the delivery engine renders paths at sync time
+- **Format conversion** is declared (e.g. `cue+bin → chd`) and runs on the server; devices receive exactly what the profile requests
+- **Saves paths live in the profile too** — bidirectional, because the sync client reads saves from the same paths it wrote them to
+- **Delivery method** tells RomServe whether to produce symlinks, a SyncThing-visible projection, an SD card image, or stream over the browser
+
+### Editing
+
+A visual profile editor (form-driven, with live preview of what paths a given game would resolve to) is the goal. JSON/YAML editing remains a power-user escape hatch — and profiles are exportable/shareable as files, so communities can pass around profiles for niche devices.
+
+### Compatibility matrix
+
+Derived, not declared. For each game, RomServe walks every enabled target profile and asks "can this profile deliver this game?" The answer produces the "which devices can play this?" matrix without any central device registry.
 
 ---
 
-## 11. Landscape & Decisions
+## 11. DAT Strategy
+
+DAT files are the metadata backbone — SHA1/CRC32/MD5 triples that identify ROMs — but **users should never see them**.
+
+### Ship the canonical bundle
+
+RomServe ships with a curated set of **No-Intro** (cartridge-based systems) and **Redump** (optical-media systems) DATs, pulled from the libretro-database mirror. This bundle lives in `packages/catalog/dats/` and covers 95%+ of the ROMs anyone will have.
+
+- **No-Intro**: NES, SNES, GB, GBC, GBA, N64, Genesis, Master System, PC Engine, Neo Geo Pocket, Virtual Boy, Atari 2600/5200/7800, Lynx, WonderSwan, and more
+- **Redump**: PS1, PS2, PS3, Dreamcast, Saturn, GameCube, Wii, Xbox, Xbox 360, PC Engine CD, MegaCD, Neo Geo CD
+
+The bundle is refreshed periodically (both at release time and optionally at runtime via background update).
+
+### SHA1 is authoritative
+
+Matching uses SHA1. CRC32 and MD5 are stored for cross-referencing and hash-agility but are not the primary key. On DAT load we detect CRC32 collisions across DATs and surface them, because CRC32 isn't collision-free at scale.
+
+### User-invisible
+
+Users never see a DAT file. "Headered vs unheadered" doesn't matter — if a user has both, both are stored. Smart queries pick the user's preferred variant. The DAT system is plumbing that makes "point at a folder" and "what system does this ROM belong to" work reliably.
+
+### Escape hatches
+
+- **Add custom DAT**: power users can drop additional DAT files (e.g., custom translation patches, ROM hack sets) alongside the shipped bundle
+- **Remove DAT**: disable a shipped DAT if it's causing problems
+- **Export DAT**: export the current library as a No-Intro-compatible DAT file
+
+### What can go wrong (and how we handle it)
+
+- **Same ROM in multiple DATs**: harmless — same SHA1, so same blob in the CAS. We just pick the first match for display name.
+- **Same filename, different SHA1**: different ROMs (e.g., two revisions). CAS handles it naturally — two blobs, one catalog entry each.
+- **Unknown ROM**: no DAT match. The blob is hashed into the CAS eagerly and a review queue entry is created with proposed tags from context inference (folder path, filename patterns). When inference yields nothing, the proposal set is empty and the user tags from scratch. No `rom` row until the user confirms. See §3.1 Import flow.
+
+---
+
+## 12. Effect-First Policy
+
+This project is **Effect-first** everywhere Effect can reach. Not "use Effect for async, TS for everything else" — Effect Schema and Effect Services are the default way we express types and modules.
+
+### Schema everywhere
+
+Every type that crosses a module boundary, represents a domain entity, or touches IO is defined with **Effect Schema**. Not plain TS interfaces. Not Zod. Not hand-rolled type guards.
+
+Rationale:
+
+- **Serializable**: Schema types round-trip to JSON for free — HttpApi, SQLite, and RPC boundaries all use the same definitions.
+- **Refinable**: `Schema.String.pipe(Schema.pattern(...))` beats `string` with a comment.
+- **Testable**: Schema types compose with `@fast-check/vitest` for property-based tests.
+- **HttpApi integration**: Schema *is* the API contract — OpenAPI falls out automatically.
+
+Plain TS types are allowed only for internal helpers that never escape a module (e.g., a local tuple type inside one function).
+
+### Services everywhere
+
+Every module that has observable behavior — including **pure-function modules** — is wrapped as an **Effect Service** and provided through the layer graph.
+
+Why wrap a pure function as a service? **Swappability.** The DAT parser is a pure function today. Tomorrow we want to swap in a faster streaming parser, or a mock for tests, or a WASM implementation. Services in the dependency map = one line to swap. Bare functions = refactor every call site.
+
+The rule: if a module will ever have more than one implementation (prod, test, mock, alternate), it's a Service. In practice that's most of them, so we default to Service.
+
+### What this means in practice
+
+- DAT parser → Service (even though `parseDat(xml) -> DatFile` is pure)
+- DatIndex → Service (in-memory today, could be SQLite-backed tomorrow)
+- Hasher → Service (Bun `file.hash()` today, streaming WebCrypto tomorrow)
+- Catalog, Library, Collections, Targets, Saves — all Services, all composed via Layer
+- Test suites provide mock layers; prod provides real layers; nothing else changes
+
+---
+
+## 13. Package Convention
+
+### One README per package, public API documented there
+
+Every package in `packages/*` has a `README.md` that is the **canonical documentation of its public API**. If it's not in the README, it's not public. Internal helpers stay un-exported and undocumented.
+
+### No inline TSDoc
+
+Source files do not carry TSDoc-style block comments for public APIs (`/** ... */` with `@param`, `@returns`, `@example`, etc.). They bloat the source, rot silently, and duplicate what better lives in the README.
+
+What stays in source:
+
+- Short one-line comments for non-obvious invariants
+- Effect Schema definitions (which are self-documenting)
+- Well-named identifiers
+
+What moves to README:
+
+- The package's purpose
+- The exported Services and their interfaces
+- Usage examples
+- Any gotchas or non-obvious behavior
+
+### Format
+
+Each package README follows the same skeleton: one-line description, what it owns, public Services (with their method signatures), Schema types, events published/subscribed, usage example, notes on non-obvious behavior.
+
+---
+
+## 14. Landscape & Decisions
 
 ### Competitors
 
@@ -658,7 +975,8 @@ The user should never need to understand DAT files, No-Intro, or Redump:
 | SSR              | None                  | Homelab SPA, no SEO needed. No Next.js, no Waku.                     |
 | GraphQL          | No                    | SDL/resolver maintenance overhead not worth it                       |
 | Downloading      | External plugin       | Legal separation. Core app on GitHub, indexer on GitLab/Codeberg.    |
-| Event bus        | Outbox table + PubSub | Durable + fast. Designed for future service extraction.              |
+| Cross-domain coordination | Top-level orchestrators | Explicit Effect pipelines over domain Services. No event bus until one is actually needed. |
+| Future extraction | `@effect/rpc` swap    | Service interfaces are Schema-typed; local Layer → RPC Layer, orchestrators unchanged. |
 | Test runner      | Vitest only           | Single runner for server + client + Storybook stories                |
 
 ### Legal Architecture
@@ -669,18 +987,20 @@ The user should never need to understand DAT files, No-Intro, or Redump:
 
 ---
 
-## 12. Design Phase
+## 15. Design Phase
 
 Week 1 — no code, just design:
 
-- [ ] Finalize SQLite schema / data model
-- [ ] Define all device profiles (directory layouts, formats, firmware sources)
+- [ ] Finalize SQLite schema / data model (incl. `saves` history table)
+- [ ] Design Target Profile document schema (systems, templates, delivery, saves)
+- [ ] Ship seed target profiles for 5–10 canonical devices
+- [ ] Verify libretro-database DAT bundle in `packages/catalog/dats/`
 - [ ] Map out full HttpApi surface
-- [ ] Design React UI (wireframes / mockups)
+- [ ] Design React UI (wireframes / mockups), including CAS file-browser view
 - [ ] Prototype Smart Collection query language
 - [ ] Design token system and base component API
-- [ ] Figure out SyncThing ignore list management
-- [ ] Figure out save sync strategy (SRM mapping MiSTer ↔ RetroArch)
+- [ ] Figure out SyncThing `.stignore` management for ROM projections
+- [ ] Sketch save sync UX (game-centric browser, recency-based delivery, renumbering option, conflict UI) — details shake out during build
 - [ ] Set up monorepo (Moon + Effect + Bun + Vite + Storybook)
 - [ ] Set up linting to enforce architectural rules
 - [ ] Research: IGDB API for ratings
@@ -688,9 +1008,10 @@ Week 1 — no code, just design:
 
 ---
 
-## 13. Not Building Yet
+## 16. Not Building Yet
 
 - On-the-fly format conversion via FUSE (too CPU intensive)
 - Our own SyncThing replacement (leverage SyncThing)
 - FUSE virtual filesystem (symlinks + ignore lists work)
+- Event bus / outbox / PubSub — orchestrators cover every flow we have. Revisit when extracting a domain to its own process, when we add durable external IO that can fail independently (webhooks, external scrapers), or when a genuine fan-out pattern appears.
 - Multiple stored formats per system (one canonical format that works everywhere)

@@ -7,13 +7,17 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@romserve/events": "workspace:*",
-    "@romserve/core": "workspace:*",
     "@romserve/catalog": "workspace:*",
-    "@romserve/library": "workspace:*",
     "@romserve/collections": "workspace:*",
-    "@romserve/targets": "workspace:*",
+    "@romserve/core": "workspace:*",
+    "@romserve/events": "workspace:*",
+    "@romserve/firmware": "workspace:*",
+    "@romserve/library": "workspace:*",
     "@romserve/saves": "workspace:*",
-    "@romserve/firmware": "workspace:*"
+    "@romserve/targets": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "vitest": "catalog:"
   }
 }

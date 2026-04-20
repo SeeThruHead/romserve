@@ -12,6 +12,12 @@
   ],
   "references": [
     {
+      "path": "../../packages/catalog"
+    },
+    {
+      "path": "../../packages/core"
+    },
+    {
       "path": "../../packages/server"
     }
   ]

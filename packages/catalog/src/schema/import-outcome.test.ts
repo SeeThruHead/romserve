@@ -1,0 +1,77 @@
+import { Schema } from "effect"
+import { describe, expect, test } from "vitest"
+import { ImportOutcome, Matched, Unmatched } from "./import-outcome.ts"
+import type { Sha1 } from "./primitives.ts"
+
+const sha1 = "a".repeat(40) as Sha1
+
+describe("ImportOutcome", () => {
+  test("decodes a Matched outcome", () => {
+    const m = {
+      _tag: "Matched" as const,
+      sha1,
+      gameId: 42,
+      system: "snes" as const,
+      sourcePath: "/roms/zelda.sfc",
+      tags: ["region:usa" as const, "source:no-intro" as const],
+    }
+    expect(Schema.decodeUnknownSync(ImportOutcome)(m)).toEqual(m)
+  })
+
+  test("decodes an Unmatched outcome with proposed tags", () => {
+    const u = {
+      _tag: "Unmatched" as const,
+      sha1,
+      sourcePath: "/roms/hacks/kaizo.sfc",
+      proposedSystem: "snes" as const,
+      proposedTags: ["source:romhack" as const],
+    }
+    expect(Schema.decodeUnknownSync(ImportOutcome)(u)).toEqual(u)
+  })
+
+  test("decodes an Unmatched outcome with no inference (empty proposals)", () => {
+    const u = {
+      _tag: "Unmatched" as const,
+      sha1,
+      sourcePath: "/roms/mystery.bin",
+      proposedSystem: null,
+      proposedTags: [],
+    }
+    expect(Schema.decodeUnknownSync(ImportOutcome)(u)).toEqual(u)
+  })
+
+  test("Matched without gameId is rejected", () => {
+    expect(() =>
+      Schema.decodeUnknownSync(Matched)({
+        _tag: "Matched",
+        sha1,
+        system: "snes",
+        sourcePath: "/x",
+        tags: [],
+      })
+    ).toThrow()
+  })
+
+  test("Unmatched always has a sha1 (eager CAS)", () => {
+    const u: Unmatched = {
+      _tag: "Unmatched",
+      sha1,
+      sourcePath: "/x",
+      proposedSystem: null,
+      proposedTags: [],
+    }
+    expect(u.sha1).toBe(sha1)
+  })
+
+  test("Unmatched._tag must be the literal 'Unmatched'", () => {
+    expect(() =>
+      Schema.decodeUnknownSync(Unmatched)({
+        _tag: "Matched",
+        sha1,
+        sourcePath: "/x",
+        proposedSystem: null,
+        proposedTags: [],
+      })
+    ).toThrow()
+  })
+})

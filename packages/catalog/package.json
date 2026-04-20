@@ -7,6 +7,15 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@romserve/events": "workspace:*"
+    "@effect/sql-sqlite-bun": "catalog:",
+    "@romserve/core": "workspace:*",
+    "@romserve/events": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@fast-check/vitest": "catalog:",
+    "@types/bun": "catalog:",
+    "fast-check": "catalog:",
+    "vitest": "catalog:"
   }
 }

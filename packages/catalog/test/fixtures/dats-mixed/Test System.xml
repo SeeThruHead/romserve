@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<datafile>
+  <header>
+    <name>Test System</name>
+    <description>Test System (XML)</description>
+    <version>2026-04-01</version>
+  </header>
+  <game name="Test Game (World)">
+    <description>Test Game (World)</description>
+    <rom name="Test Game (World).bin" size="512" crc="11111111" md5="22222222222222222222222222222222" sha1="3333333333333333333333333333333333333333"/>
+  </game>
+</datafile>

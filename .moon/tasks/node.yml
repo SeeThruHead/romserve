@@ -56,7 +56,7 @@ tasks:
       runInCI: true
 
   test:
-    command: "vitest run"
+    command: "bun x --bun vitest run"
     inputs:
       - "group://sources"
       - "group://tests"

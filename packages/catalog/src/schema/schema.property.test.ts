@@ -1,0 +1,109 @@
+import { test as fcTest } from "@fast-check/vitest"
+import { Schema } from "effect"
+import fc from "fast-check"
+import { describe, expect } from "vitest"
+import { ImportOutcome, Matched, Unmatched } from "./import-outcome.ts"
+import { GameId, Sha1, SystemSlug, TagString } from "./primitives.ts"
+import { Game, GameTag, ImportReview, Rom, RomTag } from "./rows.ts"
+
+const sha1Arb = fc.stringMatching(/^[a-f0-9]{40}$/)
+const gameIdArb = fc.integer({ min: 1, max: 1_000_000 })
+const systemSlugArb = fc.constantFrom("nes", "snes", "gb", "gbc", "gba", "genesis")
+const tagArb = fc.tuple(
+  fc.stringMatching(/^[a-z]+$/).filter((s) => s.length > 0),
+  fc.stringMatching(/^[a-z0-9_-]+$/).filter((s) => s.length > 0),
+).map(([ns, v]) => `${ns}:${v}`)
+const originArb = fc.constantFrom("dat", "inference", "user", "igdb", "moby")
+
+const roundTrip = <A, I>(schema: Schema.Codec<A, I>, value: I) => {
+  const decoded = Schema.decodeUnknownSync(schema)(value)
+  const encoded = Schema.encodeUnknownSync(schema)(decoded)
+  expect(encoded).toEqual(value)
+}
+
+describe("primitive round-trips", () => {
+  fcTest.prop([sha1Arb])("Sha1", (v) => roundTrip(Sha1, v))
+  fcTest.prop([gameIdArb])("GameId", (v) => roundTrip(GameId, v))
+  fcTest.prop([systemSlugArb])("SystemSlug", (v) => roundTrip(SystemSlug, v))
+  fcTest.prop([tagArb])("TagString", (v) => roundTrip(TagString, v))
+})
+
+const romArb = fc.record({
+  sha1: sha1Arb,
+  gameId: fc.option(gameIdArb, { nil: null }),
+  system: systemSlugArb,
+  sourcePath: fc.string({ minLength: 1, maxLength: 100 }),
+  displayNameOverride: fc.option(fc.string({ maxLength: 80 }), { nil: null }),
+  part: fc.option(fc.string({ maxLength: 20 }), { nil: null }),
+  sizeBytes: fc.integer({ min: 0, max: 2 ** 32 }),
+  format: fc.constantFrom("nes", "sfc", "gb", "gbc", "gba", "md", "chd"),
+})
+
+const gameArb = fc.record({
+  id: gameIdArb,
+  title: fc.option(fc.string({ maxLength: 80 }), { nil: null }),
+  system: fc.option(systemSlugArb, { nil: null }),
+  year: fc.option(fc.integer({ min: 1970, max: 2030 }), { nil: null }),
+  ratingIgdb: fc.option(fc.double({ min: 0, max: 10, noNaN: true }), { nil: null }),
+  ratingMoby: fc.option(fc.double({ min: 0, max: 10, noNaN: true }), { nil: null }),
+  ratingUser: fc.option(fc.integer({ min: 0, max: 10 }), { nil: null }),
+})
+
+const romTagArb = fc.record({
+  sha1: sha1Arb,
+  tag: tagArb,
+  origin: fc.option(originArb, { nil: null }),
+})
+
+const gameTagArb = fc.record({
+  gameId: gameIdArb,
+  tag: tagArb,
+  origin: fc.option(originArb, { nil: null }),
+})
+
+const importReviewArb = fc.record({
+  id: fc.integer({ min: 1, max: 1_000_000 }),
+  sha1: sha1Arb,
+  sourcePath: fc.string({ minLength: 1, maxLength: 100 }),
+  proposedSystem: fc.option(systemSlugArb, { nil: null }),
+  proposedTags: fc.array(tagArb, { maxLength: 10 }),
+  discoveredAt: fc.date({
+    min: new Date("2000-01-01"),
+    max: new Date("2100-01-01"),
+    noInvalidDate: true,
+  }).map((d) => d.toISOString()),
+})
+
+describe("row round-trips", () => {
+  fcTest.prop([romArb])("Rom", (v) => roundTrip(Rom, v))
+  fcTest.prop([gameArb])("Game", (v) => roundTrip(Game, v))
+  fcTest.prop([romTagArb])("RomTag", (v) => roundTrip(RomTag, v))
+  fcTest.prop([gameTagArb])("GameTag", (v) => roundTrip(GameTag, v))
+  fcTest.prop([importReviewArb])("ImportReview", (v) => roundTrip(ImportReview, v))
+})
+
+const matchedArb = fc.record({
+  _tag: fc.constant("Matched" as const),
+  sha1: sha1Arb,
+  gameId: gameIdArb,
+  system: systemSlugArb,
+  sourcePath: fc.string({ minLength: 1, maxLength: 100 }),
+  tags: fc.array(tagArb, { maxLength: 10 }),
+})
+
+const unmatchedArb = fc.record({
+  _tag: fc.constant("Unmatched" as const),
+  sha1: sha1Arb,
+  sourcePath: fc.string({ minLength: 1, maxLength: 100 }),
+  proposedSystem: fc.option(systemSlugArb, { nil: null }),
+  proposedTags: fc.array(tagArb, { maxLength: 10 }),
+})
+
+describe("ImportOutcome round-trips", () => {
+  fcTest.prop([matchedArb])("Matched", (v) => roundTrip(Matched, v))
+  fcTest.prop([unmatchedArb])("Unmatched", (v) => roundTrip(Unmatched, v))
+  fcTest.prop([fc.oneof(matchedArb, unmatchedArb)])(
+    "ImportOutcome union",
+    (v) => roundTrip(ImportOutcome, v),
+  )
+})

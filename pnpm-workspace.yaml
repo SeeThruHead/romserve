@@ -1,3 +1,60 @@
 packages:
   - "packages/*"
   - "apps/*"
+
+# Single-version policy: every package declares deps as `catalog:` so pnpm
+# enforces one resolved version across the entire monorepo. Bump versions
+# here and here only.
+catalog:
+  "@effect/atom-react": 4.0.0-beta.50
+  "@effect/platform-bun": 4.0.0-beta.50
+  "@effect/sql-sqlite-bun": 4.0.0-beta.50
+  "@eslint/js": ^10.0.1
+  "@fast-check/vitest": ^0.4.0
+  "@mantine/core": ^9.0.1
+  "@mantine/hooks": ^9.0.1
+  "@storybook/addon-vitest": ^10.3.5
+  "@storybook/react-vite": ^10.3.5
+  "@tanstack/react-router": ^1.168.18
+  "@types/bun": latest
+  "@types/react": ^19.2.14
+  "@types/react-dom": ^19.2.3
+  "@vitejs/plugin-react": ^5.2.0
+  "@vitest/browser": ^4.1.4
+  "@vitest/browser-playwright": ^4.1.4
+  dprint: ^0.54.0
+  effect: 4.0.0-beta.50
+  eslint: ^10.2.0
+  eslint-plugin-boundaries: ^6.0.2
+  eslint-plugin-import-x: ^4.16.2
+  fast-check: ^4.6.0
+  fast-xml-parser: ^5.5.11
+  jiti: ^2.6.1
+  oxlint: ^1.59.0
+  playwright: ^1.50.0
+  react: ^19.2.5
+  react-dom: ^19.2.5
+  storybook: ^10.3.5
+  typescript: ^5.9.3
+  typescript-eslint: ^8.58.1
+  varlock: ^0.7.4
+  vite: ^7.3.2
+  vitest: ^4.1.4
+
+# packageExtensions: patch incomplete upstream manifests so that strict
+# pnpm resolution works without hoisting. Storybook's runtime loader does
+# `require("@storybook/react-vite")` etc. from its own install location,
+# but doesn't declare those packages in its own manifest. We declare them
+# here so pnpm symlinks them into storybook's node_modules.
+packageExtensions:
+  storybook:
+    dependencies:
+      "@storybook/addon-vitest": "*"
+      "@storybook/react": "*"
+      "@storybook/react-vite": "*"
+  # @mantine/hooks imports flushSync from "react-dom" but only lists react
+  # as a peer. Patch the manifest so pnpm symlinks react-dom into its
+  # node_modules — fixes esbuild dep scan under strict isolation.
+  "@mantine/hooks":
+    peerDependencies:
+      react-dom: ^19.2.0

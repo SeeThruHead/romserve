@@ -6,6 +6,19 @@ tags:
   - "ui"
 
 tasks:
+  test:
+    script: "vitest run"
+    inputs:
+      - "@group(sources)"
+      - "@group(tests)"
+      - "@group(fixtures)"
+      - "@group(configs)"
+    deps:
+      - "~:typecheck"
+    options:
+      cache: true
+      runInCI: true
+
   storybook:
     command: "storybook dev -p 6006"
     options:

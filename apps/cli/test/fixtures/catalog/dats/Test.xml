@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<datafile>
+  <header>
+    <name>Test System</name>
+    <description>Test System</description>
+    <version>2026-04-18</version>
+  </header>
+  <game name="Hello World (World)">
+    <description>Hello World (World)</description>
+    <rom name="hello.bin" size="12" crc="af083b2d" md5="6f5902ac237024bdd0c176cb93063dc4" sha1="22596363b3de40b06f981fb85d82312e8c0ed511"/>
+  </game>
+</datafile>
