@@ -126,6 +126,35 @@ export default tseslint.config(
     }
   },
   // ---------------------------------------------------------------------------
+  // RULE 4: No imperative loops — this is a functional codebase.
+  // Lives here rather than in oxlint only because oxlint does not implement
+  // no-restricted-syntax. Scoped to .ts so the .tsx inline-style rule above
+  // keeps its own configuration of this rule.
+  // ---------------------------------------------------------------------------
+  {
+    files: ["**/*.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "ForStatement",
+          message:
+            "Imperative loops are not used in this codebase. Use map/filter/reduce/flatMap, Effect.forEach/Effect.reduce, a Stream, or a Queue."
+        },
+        {
+          selector: "ForOfStatement",
+          message:
+            "Imperative loops are not used in this codebase — for...of counts. Use map/filter/reduce/flatMap, Effect.forEach/Effect.reduce, a Stream, or a Queue."
+        },
+        {
+          selector: "ForInStatement",
+          message:
+            "Imperative loops are not used in this codebase — for...in counts. Use Object.entries/keys/values with array methods."
+        }
+      ]
+    }
+  },
+  // ---------------------------------------------------------------------------
   // Allow @mantine imports in base components and token files
   // ---------------------------------------------------------------------------
   {
@@ -142,6 +171,7 @@ export default tseslint.config(
       "docs/**",
       "node_modules/**",
       "dist/**",
+      "env.d.ts",
       "*.config.*"
     ]
   }

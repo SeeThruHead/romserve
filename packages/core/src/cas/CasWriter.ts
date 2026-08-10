@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto"
 import { createReadStream, createWriteStream } from "node:fs"
 import * as fs from "node:fs/promises"
 import * as path from "node:path"
+import { Transform } from "node:stream"
 import { pipeline } from "node:stream/promises"
 
 export const Sha1 = Schema.String
@@ -123,18 +124,14 @@ const make = ({ storeRoot }: { readonly storeRoot: string }): CasWriter["Service
 
 const copyAndHash = async (source: string, tempPath: string): Promise<string> => {
   const hash = createHash("sha1")
-  const read = createReadStream(source)
-  const write = createWriteStream(tempPath)
-  await pipeline(
-    read,
-    async function*(chunks) {
-      for await (const chunk of chunks) {
-        const buf = typeof chunk === "string" ? Buffer.from(chunk) : (chunk as Buffer)
-        hash.update(buf)
-        yield buf
-      }
-    },
-    write
-  )
+  const tap = new Transform({
+    transform(chunk, _encoding, done) {
+      const buf = typeof chunk === "string" ? Buffer.from(chunk) : (chunk as Buffer)
+      hash.update(buf)
+      done(null, buf)
+    }
+  })
+
+  await pipeline(createReadStream(source), tap, createWriteStream(tempPath))
   return hash.digest("hex")
 }
