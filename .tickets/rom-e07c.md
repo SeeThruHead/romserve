@@ -47,6 +47,6 @@ Collision detection lives here rather than in the writer if it can be done at re
   fixes it and is what a user would expect.
 - **Spaces and hyphens are left alone** — both are legal on FAT32; only
   `< > : " / \ | ? *` are replaced, plus trailing dots and reserved device names.
-- **Collisions are reported here *and* in the writer.** Render-time detection can
+- **Collisions are reported here _and_ in the writer.** Render-time detection can
   name the offending game titles, which the writer cannot (it only has hashes),
   but the writer keeps its own check because it is a public API in its own right.

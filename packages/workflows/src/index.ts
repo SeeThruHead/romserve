@@ -6,3 +6,4 @@ export {
   ImportScanError
 } from "./ImportFlow.ts"
 export * from "./renderSpecs.ts"
+export * from "./SyncCollectionFlow.ts"

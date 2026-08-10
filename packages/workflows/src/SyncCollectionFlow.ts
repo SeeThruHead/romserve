@@ -1,0 +1,50 @@
+import type { CollectionId } from "@romserve/collections"
+import { SmartCollectionEngine, SmartCollectionRepository } from "@romserve/collections"
+import type { ProjectionReport } from "@romserve/targets"
+import { ProjectionWriter } from "@romserve/targets"
+import { Data, Effect, Option } from "effect"
+import type { RenderCollision, SkippedCandidate } from "./renderSpecs.ts"
+import { renderSpecs } from "./renderSpecs.ts"
+
+export class CollectionMissing extends Data.TaggedError("CollectionMissing")<{
+  readonly id: CollectionId
+}> {
+  override get message(): string {
+    return `collection ${this.id} does not exist`
+  }
+}
+
+export type SyncOutcome = {
+  readonly collectionId: CollectionId
+  readonly path: string
+  readonly resolved: number
+  readonly report: ProjectionReport
+  readonly skipped: ReadonlyArray<SkippedCandidate>
+  readonly collisions: ReadonlyArray<RenderCollision>
+}
+
+export const syncCollection = (id: CollectionId) =>
+  Effect.gen(function*() {
+    const repository = yield* SmartCollectionRepository
+    const engine = yield* SmartCollectionEngine
+    const writer = yield* ProjectionWriter
+
+    const found = yield* repository.findById(id)
+    const collection = yield* Option.match(found, {
+      onNone: () => Effect.fail(new CollectionMissing({ id })),
+      onSome: (row) => Effect.succeed(row)
+    })
+
+    const candidates = yield* engine.resolve(id)
+    const { collisions, skipped, specs } = renderSpecs(candidates, collection.layout)
+    const report = yield* writer.reconcile(collection.path, specs)
+
+    return {
+      collectionId: id,
+      path: collection.path,
+      resolved: candidates.length,
+      report,
+      skipped,
+      collisions
+    } satisfies SyncOutcome
+  })

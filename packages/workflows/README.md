@@ -1,0 +1,45 @@
+# @romserve/workflows
+
+Top-level orchestrators. The only package permitted to touch more than one
+domain — every other package talks solely to its own repositories and Services.
+
+## Flows
+
+### `ImportFlow`
+
+`importDirectory(path)` — scan, hash, DAT-classify, write to the CAS, persist.
+
+### `SyncCollectionFlow`
+
+```
+syncCollection (id: CollectionId) => Effect<SyncOutcome, ...>
+```
+
+Resolve a collection, render its layout, write the projection:
+
+```
+SmartCollectionRepository.findById
+  → SmartCollectionEngine.resolve      (which games)
+    → renderSpecs                      (what bytes go where)
+      → ProjectionWriter.reconcile     (put them there)
+```
+
+`SmartCollectionEngine` never learns what a symlink is; `ProjectionWriter` never
+learns what a rating is. This flow is the single coupling point, by design.
+
+**There is no branch on `materialization` anywhere in the flow.** The mode
+selects which `ProjectionWriter` Layer is provided when the flow is constructed.
+The test suite proves this by running one test body twice, changing only the
+Layer — if the abstraction leaked, the shared body could not pass for both.
+
+`SyncOutcome` carries the projection report plus the render-time `skipped` and
+`collisions` lists, so a caller can surface "these games did not make it" without
+the sync itself failing.
+
+## Helpers
+
+### `renderSpecs`
+
+`(candidates, layout) => { specs, skipped, collisions }` — pure, no IO. It lives
+here rather than in `targets` because it bridges a `Layout` (collections) and a
+`LinkSpec` (targets), which only an orchestrator may do.
