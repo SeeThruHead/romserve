@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-5pf8
 tags: [targets]
 ---
+
 # CopyProjection layer + on-disk manifest
 
 ProjectionWriter implementation that copies real files out of the CAS onto removable media. Same interface as SymlinkProjection, very different cost model. VISION §2, §3.5.
@@ -32,4 +33,3 @@ Size budget must be checked BEFORE writing, not discovered at ENOSPC.
 - Exceeding size_budget_bytes fails before any bytes are written, with a report of what did not fit
 - Removing a game deletes the real file and its manifest entry
 - Interrupted copy leaves no half-written file claimed as complete in the manifest (write temp, fsync, rename, then record)
-

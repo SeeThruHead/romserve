@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-5pf8
 tags: [targets]
 ---
+
 # renderSpecs: filename templating + collision detection
 
 Turn a resolved game list plus a collection's LAYOUT into the LinkSpec[] the writer consumes. The seam between selection and delivery: query answers which games, layout answers what bytes go where.
@@ -32,4 +33,3 @@ Collision detection lives here rather than in the writer if it can be done at re
 - FAT32-illegal characters sanitized when the profile requires it
 - Collisions detected and surfaced with both offending games named
 - Pure function, no IO — fully unit testable
-

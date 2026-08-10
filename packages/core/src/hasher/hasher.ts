@@ -65,11 +65,11 @@ const hashFile = (path: string): Effect.Effect<FileHashes, HasherError> =>
           resolve({
             sha1: sha1.digest("hex"),
             md5: md5.digest("hex"),
-            crc32: crc.toString(16).padStart(8, "0"),
+            crc32: crc.toString(16).padStart(8, "0")
           })
         })
       }),
-    catch: (cause) => new HasherError({ path, cause }),
+    catch: (cause) => new HasherError({ path, cause })
   })
 
 export const HasherLive: Layer.Layer<Hasher> = Layer.succeed(Hasher, { hashFile })

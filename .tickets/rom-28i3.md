@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-5pf8
 tags: [collections]
 ---
+
 # SmartCollectionEngine: query resolution
 
 Resolve a query into a concrete, ordered game list. `packages/collections` is currently a stub. VISION §2.

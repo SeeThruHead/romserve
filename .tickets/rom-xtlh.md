@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-5pf8
 tags: [workflows]
 ---
+
 # SyncTargetFlow orchestrator
 
 Top-level orchestrator composing collection resolution, spec rendering, and projection writing. The only code that touches all three domains. VISION §5.
@@ -18,12 +19,12 @@ Top-level orchestrator composing collection resolution, spec rendering, and proj
 
 packages/workflows/src/SyncTargetFlow.ts, patterned after the existing ImportFlow:
 
-  const syncCollection = (collectionId) => Effect.gen(function*() {
-    const coll   = yield* SmartCollections.get(collectionId)
-    const games  = yield* SmartCollectionEngine.resolve(coll.query, coll.seed)
-    const specs  = yield* renderSpecs(games, coll.layout)
-    return yield* ProjectionWriter.reconcile(coll.path, specs)
-  })
+const syncCollection = (collectionId) => Effect.gen(function*() {
+const coll = yield* SmartCollections.get(collectionId)
+const games = yield* SmartCollectionEngine.resolve(coll.query, coll.seed)
+const specs = yield* renderSpecs(games, coll.layout)
+return yield* ProjectionWriter.reconcile(coll.path, specs)
+})
 
 The materialization mode is NOT a branch in this function. It selects which ProjectionWriter Layer is provided when the flow is constructed. There should be no if-statement on materialization anywhere in the flow.
 
@@ -38,4 +39,3 @@ Emit progress over the report for the WebSocket UI.
 - Re-running is a no-op (reconcile reports all unchanged)
 - Failure in any stage propagates as a typed error; partial projection failures come back in the report instead
 - moon run workflows:typecheck workflows:test green
-

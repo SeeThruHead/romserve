@@ -1,10 +1,8 @@
-import { test, expect, describe } from "vitest"
-import { test as fcTest } from "@fast-check/vitest"
-import fc from "fast-check"
 import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
-import { parseDat, type DatFile, type DatGame } from "./parse.ts"
+import { describe, expect, test } from "vitest"
 import { DatIndex } from "./index.ts"
+import { type DatFile, parseDat } from "./parse.ts"
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -12,8 +10,7 @@ import { DatIndex } from "./index.ts"
 
 const fixturesDir = resolve(import.meta.dirname, "../../test/fixtures/dats")
 
-const loadFixture = (name: string): Promise<string> =>
-  readFile(resolve(fixturesDir, name), "utf-8")
+const loadFixture = (name: string): Promise<string> => readFile(resolve(fixturesDir, name), "utf-8")
 
 const nesFixture = async (): Promise<DatFile> =>
   parseDat(await loadFixture("Nintendo - Nintendo Entertainment System.xml"))
@@ -44,7 +41,7 @@ describe("DatIndex", () => {
     test("empty DatFile produces empty index", () => {
       const dat: DatFile = {
         header: { name: "Empty", description: "Empty", version: "1" },
-        games: [],
+        games: []
       }
       const index = DatIndex.from(dat)
       expect(index.size).toBe(0)
@@ -153,7 +150,7 @@ describe("DatIndex", () => {
       const dat = await nesFixture()
       const index = DatIndex.from(dat)
       expect(index.systems).toEqual([
-        "Nintendo - Nintendo Entertainment System",
+        "Nintendo - Nintendo Entertainment System"
       ])
     })
 

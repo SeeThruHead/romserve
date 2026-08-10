@@ -1,8 +1,8 @@
-import { describe, test, expect } from "vitest"
-import { Effect } from "effect"
-import { resolve } from "node:path"
 import { DatCatalogLive } from "@romserve/catalog"
 import { HasherLive } from "@romserve/core"
+import { Effect } from "effect"
+import { resolve } from "node:path"
+import { describe, expect, test } from "vitest"
 import { dryRunImport, renderPlan } from "./commands/import.ts"
 
 const fixtures = resolve(import.meta.dirname, "../test/fixtures")
@@ -14,8 +14,8 @@ describe("dry-run import", () => {
     const plan = await Effect.runPromise(
       dryRunImport(romsDir).pipe(
         Effect.provide(DatCatalogLive(catalogDir)),
-        Effect.provide(HasherLive),
-      ),
+        Effect.provide(HasherLive)
+      )
     )
     expect(plan).toHaveLength(2)
     const byName = new Map(plan.map((p) => [p.filename, p]))
@@ -25,7 +25,7 @@ describe("dry-run import", () => {
     expect(hello.system).toBe("Test System")
     expect(hello.canonicalName).toBe("hello.bin")
     expect(hello.casPath).toBe(
-      "store/22/22596363b3de40b06f981fb85d82312e8c0ed511",
+      "store/22/22596363b3de40b06f981fb85d82312e8c0ed511"
     )
     const unknown = byName.get("unknown.bin")!
     expect(unknown.status).toBe("UNKNOWN")
@@ -36,8 +36,8 @@ describe("dry-run import", () => {
     const plan = await Effect.runPromise(
       dryRunImport(romsDir).pipe(
         Effect.provide(DatCatalogLive(catalogDir)),
-        Effect.provide(HasherLive),
-      ),
+        Effect.provide(HasherLive)
+      )
     )
     const text = renderPlan(plan)
     const lines = text.split("\n").filter((l) => l.length > 0)

@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: cli-1jxp
 tags: [catalog, repository]
 ---
+
 # GameRepository
 
 Internal Effect Service at `packages/catalog/src/repository/GameRepository.ts`. Single-table write primitive for the `games` table.

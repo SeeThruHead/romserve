@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-5pf8
 tags: [targets]
 ---
+
 # SymlinkProjection layer (virtual targets)
 
 ProjectionWriter implementation that writes per-file symlinks into the CAS. The fast path. VISION §2.
@@ -35,4 +36,3 @@ Measured baseline on Linux: ~155k symlinks/sec (200k in 1.3s). A full rebuild of
 - Stale entries not in desired are removed
 - Perf test (tagged, not in default run): 200k links under 5s on Linux
 - Never follows or clobbers a real file it did not create — a regular file where a link is expected is reported in failed[], not overwritten
-

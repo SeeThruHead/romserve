@@ -10,10 +10,10 @@ assignee: Shane Keulen
 parent: rom-3af4
 tags: [saves]
 ---
+
 # SaveStore service: append + ancestry
 
 > **OUT OF CURRENT SCOPE.** Build focus is ROM delivery only (VISION §16). The design here is settled and stays; no code until projection is done.
-
 
 Service over the save DAG. Append-only writes, graph reads. packages/saves is currently a stub.
 
@@ -32,4 +32,3 @@ CRITICAL invariant to enforce in this service: saves are never symlinked into th
 - Byte-identical upload from a DIFFERENT branch does create a row (same blob, different lineage)
 - history/branches/ancestors/descendants correct on a hand-built fixture graph
 - Nothing in this package can produce a symlink for a save
-

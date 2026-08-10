@@ -16,7 +16,7 @@ export const SystemSlug = Schema.Literals([
   "gb",
   "gbc",
   "gba",
-  "genesis",
+  "genesis"
 ])
 export type SystemSlug = typeof SystemSlug.Type
 

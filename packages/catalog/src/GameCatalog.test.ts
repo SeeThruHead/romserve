@@ -2,7 +2,7 @@ import { test as fcTest } from "@fast-check/vitest"
 import { Effect, Exit, Layer } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"
 import { SqlError, UnknownError } from "effect/unstable/sql/SqlError"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { describe, expect, test } from "vitest"
 import { GameCatalog } from "./GameCatalog.ts"
 import { GameRepository } from "./repository/GameRepository.ts"
@@ -21,13 +21,13 @@ const RepoLayer = Layer.mergeAll(
   RomTagRepository.Default,
   GameRepository.Default,
   GameTagRepository.Default,
-  ImportReviewRepository.Default,
+  ImportReviewRepository.Default
 )
 
 const TestLayer = GameCatalog.Default.pipe(
   Layer.provideMerge(RepoLayer),
   Layer.provideMerge(CatalogMigrator.layer),
-  Layer.provideMerge(CatalogSql.memory),
+  Layer.provideMerge(CatalogSql.memory)
 )
 
 const sha = (c: string): Sha1 => c.repeat(40) as Sha1
@@ -39,7 +39,7 @@ const matched = (c: string, gameId: number, path: string): Matched => ({
   gameId: gameId as GameId,
   system: "snes",
   sourcePath: path,
-  tags: [tag("region:usa"), tag("source:no-intro")],
+  tags: [tag("region:usa"), tag("source:no-intro")]
 })
 
 const seedGame = (id: number): Game => ({
@@ -49,7 +49,7 @@ const seedGame = (id: number): Game => ({
   year: null,
   ratingIgdb: null,
   ratingMoby: null,
-  ratingUser: null,
+  ratingUser: null
 })
 
 const unmatched = (c: string, path: string): Unmatched => ({
@@ -57,7 +57,7 @@ const unmatched = (c: string, path: string): Unmatched => ({
   sha1: sha(c),
   sourcePath: path,
   proposedSystem: "snes",
-  proposedTags: [tag("source:romhack")],
+  proposedTags: [tag("source:romhack")]
 })
 
 describe("GameCatalog.persistImport", () => {
@@ -77,13 +77,13 @@ describe("GameCatalog.persistImport", () => {
         `
         const reviews = yield* sql<{ n: number }>`SELECT COUNT(*) AS n FROM import_review`
         return { roms, tags, reviews }
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(result.roms).toEqual([{ sha1: sha("a"), gameId: 42 }])
     expect(result.tags).toEqual([
       { sha1: sha("a"), tag: "region:usa", origin: "dat" },
-      { sha1: sha("a"), tag: "source:no-intro", origin: "dat" },
+      { sha1: sha("a"), tag: "source:no-intro", origin: "dat" }
     ])
     expect(result.reviews[0]!.n).toBe(0)
   })
@@ -105,7 +105,7 @@ describe("GameCatalog.persistImport", () => {
         `
         const tags = yield* sql<{ n: number }>`SELECT COUNT(*) AS n FROM rom_tags`
         return { roms, reviews, tags }
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(result.roms).toEqual([{ sha1: sha("b"), gameId: null }])
@@ -113,7 +113,7 @@ describe("GameCatalog.persistImport", () => {
     expect(result.reviews[0]).toMatchObject({
       sha1: sha("b"),
       sourcePath: "/roms/hacks/kaizo.sfc",
-      proposedSystem: "snes",
+      proposedSystem: "snes"
     })
     expect(JSON.parse(result.reviews[0]!.proposedTags)).toEqual(["source:romhack"])
     expect(result.tags[0]!.n).toBe(0)
@@ -125,11 +125,11 @@ describe("GameCatalog.persistImport", () => {
       matched("b", 2, "/2.sfc"),
       matched("c", 3, "/3.sfc"),
       unmatched("d", "/4.sfc"),
-      unmatched("e", "/5.sfc"),
+      unmatched("e", "/5.sfc")
     ]
 
     const injected = new SqlError({
-      reason: new UnknownError({ cause: new Error("injected"), message: "injected" }),
+      reason: new UnknownError({ cause: new Error("injected"), message: "injected" })
     })
 
     const FailingRomRepo = Layer.effect(RomRepository)(
@@ -142,9 +142,9 @@ describe("GameCatalog.persistImport", () => {
             return count === 3 ? Effect.fail(injected) : real.upsert(rom)
           },
           findBySha1: real.findBySha1,
-          deleteBySha1: real.deleteBySha1,
+          deleteBySha1: real.deleteBySha1
         }
-      }),
+      })
     ).pipe(Layer.provide(RomRepository.Default))
 
     const FailingLayer = GameCatalog.Default.pipe(
@@ -153,10 +153,10 @@ describe("GameCatalog.persistImport", () => {
         RomTagRepository.Default,
         GameRepository.Default,
         GameTagRepository.Default,
-        ImportReviewRepository.Default,
+        ImportReviewRepository.Default
       )),
       Layer.provideMerge(CatalogMigrator.layer),
-      Layer.provideMerge(CatalogSql.memory),
+      Layer.provideMerge(CatalogSql.memory)
     )
 
     const result = await Effect.runPromise(
@@ -168,7 +168,7 @@ describe("GameCatalog.persistImport", () => {
         const reviewsCount = yield* sql<{ n: number }>`SELECT COUNT(*) AS n FROM import_review`
         const tagsCount = yield* sql<{ n: number }>`SELECT COUNT(*) AS n FROM rom_tags`
         return { exit, roms: romsCount[0]!.n, reviews: reviewsCount[0]!.n, tags: tagsCount[0]!.n }
-      }).pipe(Effect.provide(FailingLayer)),
+      }).pipe(Effect.provide(FailingLayer))
     )
 
     expect(Exit.isFailure(result.exit)).toBe(true)
@@ -180,7 +180,7 @@ describe("GameCatalog.persistImport", () => {
   test("calling persistImport twice with the same outcomes is a no-op on the 2nd call", async () => {
     const outcomes: ReadonlyArray<ImportOutcome> = [
       matched("a", 1, "/a.sfc"),
-      unmatched("b", "/b.sfc"),
+      unmatched("b", "/b.sfc")
     ]
 
     const result = await Effect.runPromise(
@@ -197,9 +197,9 @@ describe("GameCatalog.persistImport", () => {
         return {
           roms: roms[0]!.n,
           reviews: reviews[0]!.n,
-          tags: tags[0]!.n,
+          tags: tags[0]!.n
         }
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(result.roms).toBe(2)
@@ -213,9 +213,9 @@ const gameIdArb = fc.integer({ min: 1, max: 1_000_000 })
 const systemSlugArb = fc.constantFrom("nes", "snes", "gb", "gbc", "gba", "genesis")
 const tagArb = fc.tuple(
   fc.stringMatching(/^[a-z]+$/).filter((s) => s.length > 0),
-  fc.stringMatching(/^[a-z0-9_-]+$/).filter((s) => s.length > 0),
+  fc.stringMatching(/^[a-z0-9_-]+$/).filter((s) => s.length > 0)
 ).map(([ns, v]) => `${ns}:${v}`)
-const sourcePathArb = fc.stringMatching(/^\/[a-z0-9._\-\/]{1,40}$/)
+const sourcePathArb = fc.stringMatching(/^\/[a-z0-9._\-/]{1,40}$/)
 
 const matchedArb: fc.Arbitrary<Matched> = fc.record({
   _tag: fc.constant("Matched" as const),
@@ -223,7 +223,7 @@ const matchedArb: fc.Arbitrary<Matched> = fc.record({
   gameId: gameIdArb as fc.Arbitrary<GameId>,
   system: systemSlugArb,
   sourcePath: sourcePathArb,
-  tags: fc.array(tagArb as fc.Arbitrary<TagString>, { maxLength: 5 }),
+  tags: fc.array(tagArb as fc.Arbitrary<TagString>, { maxLength: 5 })
 })
 
 const unmatchedArb: fc.Arbitrary<Unmatched> = fc.record({
@@ -231,7 +231,7 @@ const unmatchedArb: fc.Arbitrary<Unmatched> = fc.record({
   sha1: sha1Arb as fc.Arbitrary<Sha1>,
   sourcePath: sourcePathArb,
   proposedSystem: fc.option(systemSlugArb, { nil: null }),
-  proposedTags: fc.array(tagArb as fc.Arbitrary<TagString>, { maxLength: 5 }),
+  proposedTags: fc.array(tagArb as fc.Arbitrary<TagString>, { maxLength: 5 })
 })
 
 const outcomesArb: fc.Arbitrary<ReadonlyArray<ImportOutcome>> = fc
@@ -261,11 +261,11 @@ describe("GameCatalog.persistImport — invariant", () => {
           `
           const reviewRows = yield* sql<{ sha1: string }>`SELECT sha1 FROM import_review`
           return { romsRows, reviewRows }
-        }).pipe(Effect.provide(TestLayer)),
+        }).pipe(Effect.provide(TestLayer))
       )
 
       const romMatched = new Set(
-        result.romsRows.filter((r) => r.gameId !== null).map((r) => r.sha1),
+        result.romsRows.filter((r) => r.gameId !== null).map((r) => r.sha1)
       )
       const reviewed = new Set(result.reviewRows.map((r) => r.sha1))
 
@@ -281,6 +281,6 @@ describe("GameCatalog.persistImport — invariant", () => {
           expect(inReview).toBe(true)
         }
       }
-    },
+    }
   )
 })

@@ -1,14 +1,14 @@
 import { Effect, Layer, Option } from "effect"
 import { describe, expect, test } from "vitest"
-import type { Rom } from "../schema/rows.ts"
 import type { Sha1 } from "../schema/primitives.ts"
+import type { Rom } from "../schema/rows.ts"
 import * as CatalogSql from "../sql/client.ts"
 import * as CatalogMigrator from "../sql/migrator.ts"
 import { RomRepository } from "./RomRepository.ts"
 
 const TestLayer = RomRepository.Default.pipe(
   Layer.provideMerge(CatalogMigrator.layer),
-  Layer.provideMerge(CatalogSql.memory),
+  Layer.provideMerge(CatalogSql.memory)
 )
 
 const sha1A = "a".repeat(40) as Sha1
@@ -22,7 +22,7 @@ const romA: Rom = {
   displayNameOverride: null,
   part: null,
   sizeBytes: 1_048_576,
-  format: "sfc",
+  format: "sfc"
 }
 
 describe("RomRepository", () => {
@@ -32,7 +32,7 @@ describe("RomRepository", () => {
         const repo = yield* RomRepository
         yield* repo.upsert(romA)
         return yield* repo.findBySha1(sha1A)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(Option.isSome(result)).toBe(true)
@@ -50,7 +50,7 @@ describe("RomRepository", () => {
         yield* repo.upsert(romA)
         yield* repo.upsert(updated)
         return yield* repo.findBySha1(sha1A)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(Option.isSome(result)).toBe(true)
@@ -64,7 +64,7 @@ describe("RomRepository", () => {
       Effect.gen(function*() {
         const repo = yield* RomRepository
         return yield* repo.findBySha1(sha1B)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(result).toEqual(Option.none())
@@ -77,7 +77,7 @@ describe("RomRepository", () => {
         yield* repo.upsert(romA)
         yield* repo.deleteBySha1(sha1A)
         return yield* repo.findBySha1(sha1A)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(result).toEqual(Option.none())
@@ -90,7 +90,7 @@ describe("RomRepository", () => {
       Effect.gen(function*() {
         const repo = yield* RomRepository
         yield* repo.upsert(badRom)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(exit._tag).toBe("Failure")
@@ -101,7 +101,7 @@ describe("RomRepository", () => {
       Effect.gen(function*() {
         const repo = yield* RomRepository
         yield* repo.findBySha1("xyz" as Sha1)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(exit._tag).toBe("Failure")

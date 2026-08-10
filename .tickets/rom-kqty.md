@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-uj9o
 tags: [core]
 ---
+
 # ClrMamePro DAT parser
 
 The libretro-database bundle in packages/catalog/dats/ is all ClrMamePro format, not Logiqx XML. Need a parser for it that produces the same DatFile schema as parseDat. TDD: fixture a small CMP DAT, assert header + games parse to the same shape as the Logiqx parser.
@@ -20,4 +21,3 @@ The libretro-database bundle in packages/catalog/dats/ is all ClrMamePro format,
 - Exposed via DatParser service with auto-detection (or separate service, TBD)
 - Handles nested parens, quoted strings with spaces, unquoted tokens
 - Tests over shipped CMP DATs
-

@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: cli-1jxp
 tags: [catalog, service]
 ---
+
 # GameCatalog.persistImport (atomic ImportOutcome writes)
 
 Public Effect Service at `packages/catalog/src/GameCatalog.ts`. The aggregate layer that composes the per-table repos into a single atomic write per batch. This is the FIRST file exported from `packages/catalog/src/index.ts` (repos are internal; `GameCatalog` is the public seam).
@@ -30,6 +31,7 @@ The entire batch runs inside `sql.withTransaction` — all-or-nothing. On any fa
 ## Invariant
 
 For every `sourcePath` after `persistImport` completes, exactly one of:
+
 - `roms.game_id IS NOT NULL` (Matched)
 - an `import_review` row exists with that `sha1` (Unmatched)
 

@@ -1,5 +1,5 @@
-import { Context, Effect, Layer, Option } from "effect"
-import * as Schema from "effect/Schema"
+import { Context, Effect, Layer, type Option } from "effect"
+import type * as Schema from "effect/Schema"
 import * as Client from "effect/unstable/sql/SqlClient"
 import type { SqlError } from "effect/unstable/sql/SqlError"
 import * as SqlSchema from "effect/unstable/sql/SqlSchema"
@@ -9,7 +9,7 @@ import { Rom } from "../schema/rows.ts"
 export class RomRepository extends Context.Service<RomRepository, {
   readonly upsert: (rom: Rom) => Effect.Effect<void, Schema.SchemaError | SqlError>
   readonly findBySha1: (
-    sha1: Sha1,
+    sha1: Sha1
   ) => Effect.Effect<Option.Option<Rom>, Schema.SchemaError | SqlError>
   readonly deleteBySha1: (sha1: Sha1) => Effect.Effect<void, Schema.SchemaError | SqlError>
 }>()("catalog/RomRepository") {
@@ -30,25 +30,25 @@ export class RomRepository extends Context.Service<RomRepository, {
               part = excluded.part,
               size_bytes = excluded.size_bytes,
               format = excluded.format
-          `,
+          `
       })
 
       const findBySha1Schema = SqlSchema.findOneOption({
         Request: Sha1,
         Result: Rom,
-        execute: (sha1) => sql`SELECT * FROM roms WHERE sha1 = ${sha1}`,
+        execute: (sha1) => sql`SELECT * FROM roms WHERE sha1 = ${sha1}`
       })
 
       const deleteBySha1Schema = SqlSchema.void({
         Request: Sha1,
-        execute: (sha1) => sql`DELETE FROM roms WHERE sha1 = ${sha1}`,
+        execute: (sha1) => sql`DELETE FROM roms WHERE sha1 = ${sha1}`
       })
 
       return {
         upsert: upsertSchema,
         findBySha1: findBySha1Schema,
-        deleteBySha1: deleteBySha1Schema,
+        deleteBySha1: deleteBySha1Schema
       }
-    }),
+    })
   )
 }

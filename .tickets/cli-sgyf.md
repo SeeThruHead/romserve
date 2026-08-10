@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: cli-1jxp
 tags: [core, cas]
 ---
+
 # CasWriter service (copy-then-verify, sharded)
 
 Public Effect Service at `packages/core/src/cas/CasWriter.ts`. Writes a blob into `STORE_ROOT/<first-2-of-sha1>/<full-sha1>` with a copy-then-verify algorithm. Exported from `packages/core/src/index.ts`.

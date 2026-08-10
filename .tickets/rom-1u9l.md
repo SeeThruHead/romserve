@@ -1,6 +1,6 @@
 ---
 id: rom-1u9l
-status: open
+status: in_progress
 deps: []
 links: []
 created: 2026-08-09T20:16:32Z
@@ -10,11 +10,12 @@ assignee: Shane Keulen
 parent: rom-5pf8
 tags: [collections]
 ---
+
 # SmartCollection schema + repository
 
 Effect Schema for the one composite entity — `query + layout + path + materialization` — plus a repository over `smart_collections`. VISION §2, §10.
 
-Replaces the earlier "TargetProfile schema" framing. There is no target, no profile, no device: a Smart Collection *is* a folder that answers a query.
+Replaces the earlier "TargetProfile schema" framing. There is no target, no profile, no device: a Smart Collection _is_ a folder that answers a query.
 
 ## Design notes
 

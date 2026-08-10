@@ -9,7 +9,7 @@ import { RomTagRepository } from "./RomTagRepository.ts"
 
 const TestLayer = Layer.merge(RomTagRepository.Default, RomRepository.Default).pipe(
   Layer.provideMerge(CatalogMigrator.layer),
-  Layer.provideMerge(CatalogSql.memory),
+  Layer.provideMerge(CatalogSql.memory)
 )
 
 const sha1A = "a".repeat(40) as Sha1
@@ -23,7 +23,7 @@ const romA: Rom = {
   displayNameOverride: null,
   part: null,
   sizeBytes: 1024,
-  format: "sfc",
+  format: "sfc"
 }
 
 const romB: Rom = { ...romA, sha1: sha1B, sourcePath: "/roms/b.sfc" }
@@ -32,11 +32,11 @@ const tag = (v: string) => v as TagString
 
 const tagsForA: ReadonlyArray<RomTag> = [
   { sha1: sha1A, tag: tag("region:usa"), origin: "dat" },
-  { sha1: sha1A, tag: tag("genre:rpg"), origin: "inference" },
+  { sha1: sha1A, tag: tag("genre:rpg"), origin: "inference" }
 ]
 
 const tagsForB: ReadonlyArray<RomTag> = [
-  { sha1: sha1B, tag: tag("region:eur"), origin: "dat" },
+  { sha1: sha1B, tag: tag("region:eur"), origin: "dat" }
 ]
 
 describe("RomTagRepository", () => {
@@ -48,7 +48,7 @@ describe("RomTagRepository", () => {
         yield* roms.upsert(romA)
         yield* tags.insertMany(tagsForA)
         return yield* tags.findBySha1(sha1A)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(new Set(result)).toEqual(new Set(tagsForA))
@@ -63,7 +63,7 @@ describe("RomTagRepository", () => {
         yield* tags.insertMany(tagsForA)
         yield* tags.insertMany(tagsForA)
         return yield* tags.findBySha1(sha1A)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(result).toHaveLength(tagsForA.length)
@@ -82,7 +82,7 @@ describe("RomTagRepository", () => {
         const forA = yield* tags.findBySha1(sha1A)
         const forB = yield* tags.findBySha1(sha1B)
         return [forB, forA] as const
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(cleared).toEqual([])
@@ -95,7 +95,7 @@ describe("RomTagRepository", () => {
         const tags = yield* RomTagRepository
         yield* tags.insertMany([])
         return yield* tags.findBySha1(sha1A)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(result).toEqual([])
@@ -108,7 +108,7 @@ describe("RomTagRepository", () => {
         const tags = yield* RomTagRepository
         yield* roms.upsert(romA)
         yield* tags.insertMany([{ sha1: sha1A, tag: tag("region"), origin: null }])
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(exit._tag).toBe("Failure")

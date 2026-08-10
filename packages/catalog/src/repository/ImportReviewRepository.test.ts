@@ -8,7 +8,7 @@ import { ImportReviewRepository } from "./ImportReviewRepository.ts"
 
 const TestLayer = ImportReviewRepository.Default.pipe(
   Layer.provideMerge(CatalogMigrator.layer),
-  Layer.provideMerge(CatalogSql.memory),
+  Layer.provideMerge(CatalogSql.memory)
 )
 
 const sha1A = "a".repeat(40) as Sha1
@@ -19,7 +19,7 @@ const insertA: Omit<ImportReview, "id"> = {
   sourcePath: "/roms/hacks/kaizo.sfc",
   proposedSystem: "snes",
   proposedTags: ["source:romhack" as TagString, "quality:bad-dump" as TagString],
-  discoveredAt: "2026-04-18T12:00:00Z",
+  discoveredAt: "2026-04-18T12:00:00Z"
 }
 
 const insertEmptyTags: Omit<ImportReview, "id"> = {
@@ -27,7 +27,7 @@ const insertEmptyTags: Omit<ImportReview, "id"> = {
   sourcePath: "/roms/mystery.bin",
   proposedSystem: null,
   proposedTags: [],
-  discoveredAt: "2026-04-18T12:05:00Z",
+  discoveredAt: "2026-04-18T12:05:00Z"
 }
 
 describe("ImportReviewRepository", () => {
@@ -36,7 +36,7 @@ describe("ImportReviewRepository", () => {
       Effect.gen(function*() {
         const repo = yield* ImportReviewRepository
         return yield* repo.insert(insertA)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(Number.isInteger(row.id)).toBe(true)
@@ -51,7 +51,7 @@ describe("ImportReviewRepository", () => {
         const inserted = yield* repo.insert(insertA)
         const found = yield* repo.findBySha1(sha1A)
         return [inserted, found] as const
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(Option.isSome(found)).toBe(true)
@@ -68,7 +68,7 @@ describe("ImportReviewRepository", () => {
         const inserted = yield* repo.insert(insertA)
         const found = yield* repo.findBySourcePath(insertA.sourcePath)
         return [inserted, found] as const
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(Option.isSome(found)).toBe(true)
@@ -84,7 +84,7 @@ describe("ImportReviewRepository", () => {
         yield* repo.insert(insertA)
         yield* repo.deleteBySha1(sha1A)
         return yield* repo.findBySha1(sha1A)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(result).toEqual(Option.none())
@@ -96,7 +96,7 @@ describe("ImportReviewRepository", () => {
         const repo = yield* ImportReviewRepository
         yield* repo.insert(insertEmptyTags)
         return yield* repo.findBySha1(sha1B)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(Option.isSome(found)).toBe(true)
@@ -110,7 +110,7 @@ describe("ImportReviewRepository", () => {
       Effect.gen(function*() {
         const repo = yield* ImportReviewRepository
         yield* repo.insert({ ...insertA, sha1: "not-a-sha1" as Sha1 })
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(exit._tag).toBe("Failure")
@@ -121,7 +121,7 @@ describe("ImportReviewRepository", () => {
       Effect.gen(function*() {
         const repo = yield* ImportReviewRepository
         yield* repo.insert({ ...insertA, proposedTags: ["no-colon" as TagString] })
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(exit._tag).toBe("Failure")

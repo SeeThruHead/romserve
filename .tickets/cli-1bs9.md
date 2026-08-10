@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: cli-1jxp
 tags: [catalog, repository]
 ---
+
 # ImportReviewRepository
 
 Internal Effect Service at `packages/catalog/src/repository/ImportReviewRepository.ts`. Single-table write primitive for the `import_review` table (VISION §9 — two-bucket model, no `bucket` column; every row has a non-null sha1 per eager-CAS policy).

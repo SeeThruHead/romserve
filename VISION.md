@@ -57,7 +57,7 @@ This is the central simplification. Everything that looked like it needed a devi
 
 ### Store
 
-Content-addressable store, SHA1-sharded (`store/ab/abcdef...`). **CAS is the only storage model** — for ROMs *and* saves. Every blob (ROM, save file, save state) is addressed by its hash. No duplication. No per-system directories on disk. The filesystem layout users see on their devices is a **projection** generated at delivery time (symlinks or copies into a target's layout). The Store is the source of truth; everything else is a view.
+Content-addressable store, SHA1-sharded (`store/ab/abcdef...`). **CAS is the only storage model** — for ROMs _and_ saves. Every blob (ROM, save file, save state) is addressed by its hash. No duplication. No per-system directories on disk. The filesystem layout users see on their devices is a **projection** generated at delivery time (symlinks or copies into a target's layout). The Store is the source of truth; everything else is a view.
 
 ### Library
 
@@ -91,7 +91,7 @@ A query's candidate pool is either the store or **another collection**. There is
 
 Composition makes the interesting cases fall out with no new features:
 
-- **Partitioning** — "512GB of ROMs across two 256GB cards" is two collections, the second saying *"…and not in collection A"*.
+- **Partitioning** — "512GB of ROMs across two 256GB cards" is two collections, the second saying _"…and not in collection A"_.
 - **Shared narrowing** — an "N64, no sports" collection used as the base for two differently-curated cards.
 - **Layered curation** — "best rated" → "cart systems only" → "fits 512MB" is three levels, and there is no reason to cap it.
 
@@ -133,7 +133,7 @@ For size-constrained targets (SD cards), Smart Collections use weighted selectio
 
 ### Layout
 
-The other half of a collection. Selection answers *which games*; layout answers *what bytes go where* — `folderTemplate`, `filenameTemplate`, ordinal folders, sidecar files, format conversion. These are different verbs over different domains: you cannot express `/Assets/snes/common/{title}.sfc` as a query, and you cannot express `rating > 7` as a path.
+The other half of a collection. Selection answers _which games_; layout answers _what bytes go where_ — `folderTemplate`, `filenameTemplate`, ordinal folders, sidecar files, format conversion. These are different verbs over different domains: you cannot express `/Assets/snes/common/{title}.sfc` as a query, and you cannot express `rating > 7` as a path.
 
 The pipeline is always:
 
@@ -149,16 +149,16 @@ RomServe does not know or care how a folder reaches a device. It writes a projec
 
 The only axis that changes RomServe's behavior is **materialization**:
 
-| Mode | What is written | Cost | Reconcile via | Used for |
-| --- | --- | --- | --- | --- |
-| `virtual` | Symlinks pointing into the CAS | ~6.5µs/file | `readlink` | SMB shares, local frontends, anything on the server's own filesystem |
-| `materialized` | Real files copied out of the CAS | I/O bound | manifest | SD cards, EverDrives, GDEMU, anything physically removable |
+| Mode           | What is written                  | Cost        | Reconcile via | Used for                                                             |
+| -------------- | -------------------------------- | ----------- | ------------- | -------------------------------------------------------------------- |
+| `virtual`      | Symlinks pointing into the CAS   | ~6.5µs/file | `readlink`    | SMB shares, local frontends, anything on the server's own filesystem |
+| `materialized` | Real files copied out of the CAS | I/O bound   | manifest      | SD cards, EverDrives, GDEMU, anything physically removable           |
 
-Both modes are driven by the *same* Smart Collection and the *same* writer interface (see `ProjectionWriter` in `packages/targets`). Selection logic never learns which mode it's feeding.
+Both modes are driven by the _same_ Smart Collection and the _same_ writer interface (see `ProjectionWriter` in `packages/targets`). Selection logic never learns which mode it's feeding.
 
 **Virtual delivery over SMB needs no userspace filesystem.** Samba resolves symlinks server-side when configured with `follow symlinks = yes`, `wide links = yes`, and `unix extensions = no` — the client sees ordinary files and never knows a link was involved. Because `wide links` allows reads through links pointing anywhere the Samba user can reach, the projection should be a dedicated export.
 
-**Projections are always per-file, never per-folder.** The CAS is sharded by hash (`store/ab/abcdef…`), so there is no per-system directory to link at; and a Smart Collection is by definition a subset, so a folder link would deliver everything and defeat the query. Per-file links are also what makes renaming free: a blob has no name, so the link name *is* the filename, and renaming a game relinks one entry without moving a byte.
+**Projections are always per-file, never per-folder.** The CAS is sharded by hash (`store/ab/abcdef…`), so there is no per-system directory to link at; and a Smart Collection is by definition a subset, so a folder link would deliver everything and defeat the query. Per-file links are also what makes renaming free: a blob has no name, so the link name _is_ the filename, and renaming a game relinks one entry without moving a byte.
 
 ---
 
@@ -173,7 +173,7 @@ The foundation — everything else depends on it.
 - **Search & Add**: Search your catalog, or search via external Indexer plugin
 - **Catalog**: SQLite with full game metadata — system, region, languages, year, genres, ratings
 - **System compatibility matrix**: Each ROM knows which targets can deliver it (derived from target profiles, not hardcoded)
-- **Browse by system**: The web app ships a file-browser view that projects the flat CAS into per-system, per-region views — the browser *is* the user-facing filesystem. Users never see the sharded layout.
+- **Browse by system**: The web app ships a file-browser view that projects the flat CAS into per-system, per-region views — the browser _is_ the user-facing filesystem. Users never see the sharded layout.
 - **Multi-file games**: disc sets (cue+bin+sub) are either stored as CHD, or stored as individual blobs with a rewritten cue sheet generated at delivery time.
 
 #### Import flow: matched / unmatched
@@ -244,7 +244,7 @@ Each target profile declares a `filenameTemplate` (e.g. `{title}.{ext}`). Nothin
 
 #### Rename-in-lockstep invariant
 
-Saves reference games by `game_id`, not by filename. When a canonical name changes — user edit, metadata refresh, scheme change — the next sync re-lays the ROM *and* its save files under the new name together, so emulators that look up `Zelda.srm` next to `Zelda.sfc` keep working. If a ROM file's name changes on a device, its save file's name changes in the same sync.
+Saves reference games by `game_id`, not by filename. When a canonical name changes — user edit, metadata refresh, scheme change — the next sync re-lays the ROM _and_ its save files under the new name together, so emulators that look up `Zelda.srm` next to `Zelda.sfc` keep working. If a ROM file's name changes on a device, its save file's name changes in the same sync.
 
 An open question for build time: do we **lock the filename per (target, game) after first delivery** to prevent any drift? Simpler, but means metadata corrections don't propagate. Decide during build.
 
@@ -299,7 +299,7 @@ The UI is organized around **games**. Open "Link to the Past" → see every save
 
 Saves form a **version graph with parent pointers** — git for save files. Every save row records the save it descended from. Two saves sharing a parent are a branch. Nothing is ever overwritten, and no version has to be declared the loser.
 
-**Parentage is known, not guessed.** Git tracks lineage because the client tracks HEAD. An emulator writes a `.srm` with no metadata at all — but RomServe knows what it *laid down on each device at the last sync*, so:
+**Parentage is known, not guessed.** Git tracks lineage because the client tracks HEAD. An emulator writes a `.srm` with no metadata at all — but RomServe knows what it _laid down on each device at the last sync_, so:
 
 > the parent of an upload is the save that device was holding for that `(game, slot)` when it last synced
 
@@ -307,15 +307,15 @@ That requires no cooperation from the emulator, no timestamp comparison, and no 
 
 Sync semantics fall out of the graph:
 
-| Situation | Meaning | Action |
-| --- | --- | --- |
-| upload's parent == device's head | linear progress | **fast-forward** — no conflict, nothing to ask |
-| parent is an ancestor, not the head | two devices advanced independently | **branch** — keep both, surface in UI |
-| device pulls a different branch tip | user chose a line to continue | **checkout** — that becomes the device's head |
+| Situation                           | Meaning                            | Action                                         |
+| ----------------------------------- | ---------------------------------- | ---------------------------------------------- |
+| upload's parent == device's head    | linear progress                    | **fast-forward** — no conflict, nothing to ask |
+| parent is an ancestor, not the head | two devices advanced independently | **branch** — keep both, surface in UI          |
+| device pulls a different branch tip | user chose a line to continue      | **checkout** — that becomes the device's head  |
 
-So the A → B, A → C case resolves itself: both devices pulled A, both wrote, both push with `parent = A`. The divergence is *detected structurally* rather than inferred, and neither side is discarded. Reconciliation is deferred indefinitely — branches can sit unmerged forever at no cost.
+So the A → B, A → C case resolves itself: both devices pulled A, both wrote, both push with `parent = A`. The divergence is _detected structurally_ rather than inferred, and neither side is discarded. Reconciliation is deferred indefinitely — branches can sit unmerged forever at no cost.
 
-**There is no merge.** Save files are opaque binaries; there is no three-way merge of a `.srm`. The available operations are branch, checkout, and abandon. The UI must not imply otherwise. What it *can* do is name branches, so users see "Kefka run (Deck)" versus "Kefka run (Pocket)" instead of two hashes.
+**There is no merge.** Save files are opaque binaries; there is no three-way merge of a `.srm`. The available operations are branch, checkout, and abandon. The UI must not imply otherwise. What it _can_ do is name branches, so users see "Kefka run (Deck)" versus "Kefka run (Pocket)" instead of two hashes.
 
 Recency survives only as a **display default** — "show me the tip of the most recently advanced branch" — never as a conflict-resolution rule.
 
@@ -403,15 +403,15 @@ Domains are isolated packages. **No domain imports from or directly calls anothe
 
 Each row is a package with a public Service (Effect Service + Schema-typed methods). Internals (repositories, queries, SQL) are private.
 
-| Domain          | Owns                                          | Public Service                                                      |
-| --------------- | --------------------------------------------- | ------------------------------------------------------------------- |
-| **Store**       | CAS blobs, sharded writes, SHA1 verification  | `CasWriter`, `CasReader`                                            |
-| **Catalog**     | Games, roms, tags, DAT data                   | `GameCatalog` (commands), `GameBrowser` (reads), `SystemCatalog`    |
-| **Library**     | User collection, play status, favorites       | `Library`                                                           |
-| **Collections** | Smart collection definitions, resolver        | `SmartCollectionEngine`                                             |
-| **Targets**     | Device profiles, delivery, sync orchestration | `TargetRegistry`, `TargetSync`                                      |
-| **Saves**       | Save files, history, conflict resolution      | `SaveStore`, `SaveSync`                                             |
-| **Firmware**    | Firmware sources, versions, deployment        | `FirmwareCatalog`, `FirmwareDeploy`                                 |
+| Domain          | Owns                                          | Public Service                                                   |
+| --------------- | --------------------------------------------- | ---------------------------------------------------------------- |
+| **Store**       | CAS blobs, sharded writes, SHA1 verification  | `CasWriter`, `CasReader`                                         |
+| **Catalog**     | Games, roms, tags, DAT data                   | `GameCatalog` (commands), `GameBrowser` (reads), `SystemCatalog` |
+| **Library**     | User collection, play status, favorites       | `Library`                                                        |
+| **Collections** | Smart collection definitions, resolver        | `SmartCollectionEngine`                                          |
+| **Targets**     | Device profiles, delivery, sync orchestration | `TargetRegistry`, `TargetSync`                                   |
+| **Saves**       | Save files, history, conflict resolution      | `SaveStore`, `SaveSync`                                          |
+| **Firmware**    | Firmware sources, versions, deployment        | `FirmwareCatalog`, `FirmwareDeploy`                              |
 
 ### Coordination: Orchestrator, Not Event Bus
 
@@ -419,13 +419,14 @@ Cross-domain flows are composed by **top-level orchestrators** — Effect pipeli
 
 ```ts
 // packages/workflows/ImportFlow.ts
-const importDirectory = (path: string) => Effect.gen(function*() {
-  const files      = yield* Scanner.list(path)
-  const hashed     = yield* Hasher.hashAll(files)
-  const classified = yield* DatMatcher.classify(hashed)    // Matched | Unmatched
-  yield* CasWriter.writeAll(classified)
-  yield* GameCatalog.persistImport(classified)
-}).pipe(sql.withTransaction)
+const importDirectory = (path: string) =>
+  Effect.gen(function*() {
+    const files = yield* Scanner.list(path)
+    const hashed = yield* Hasher.hashAll(files)
+    const classified = yield* DatMatcher.classify(hashed) // Matched | Unmatched
+    yield* CasWriter.writeAll(classified)
+    yield* GameCatalog.persistImport(classified)
+  }).pipe(sql.withTransaction)
 ```
 
 **Why orchestrator over events**, given our actual flows (import, add game, sync target, save upload) are all linear and user-initiated:
@@ -444,7 +445,7 @@ Orchestrators live in `packages/workflows/`. Single-domain operations stay insid
 
 A common "modular monolith" framing restrains available coupling — no shared transactions between domains, eventual consistency internally, thin interfaces that mimic RPC — on the theory that pre-paying the distribution cost buys optionality. We take a different trade.
 
-**Our rule: use the strongest local coordination primitive available (transactions), but keep the *shape* of coordination isomorphic to what a distributed version would need.** The orchestrator is the first-class concept, not the transaction. `sql.withTransaction` is today's implementation; a saga or workflow engine is a possible future one. The call graph above it does not change.
+**Our rule: use the strongest local coordination primitive available (transactions), but keep the _shape_ of coordination isomorphic to what a distributed version would need.** The orchestrator is the first-class concept, not the transaction. `sql.withTransaction` is today's implementation; a saga or workflow engine is a possible future one. The call graph above it does not change.
 
 Put another way: a cross-domain flow always has a coordination owner — something that holds the state of "which step are we on, what's been done, what needs undoing on failure." Distributed systems make this owner explicit because they have to (no shared transaction to implicitly own it). A single-DB app can let the database transaction own it — same role, stronger primitive, no ceremony.
 
@@ -466,7 +467,7 @@ Put another way: a cross-domain flow always has a coordination owner — somethi
 
 **When the transaction stops being adequate** — writes span systems that cannot share a DB transaction (DB + external HTTP + message bus), long-running processes span requests, or replay/audit of orchestration becomes a requirement — we swap the coordination primitive for a saga, outbox, or workflow engine. The call graph, activity boundaries, and idempotency guarantees do not change. That swap is localized to the orchestrator package.
 
-This is the inversion: typical modular-monolith thinking restrains the present to prepare for the future. We take full advantage of the present and keep the shape *isomorphic* to the future. Pragmatism with an escape hatch, rather than eternal anticipation of a split that may never come.
+This is the inversion: typical modular-monolith thinking restrains the present to prepare for the future. We take full advantage of the present and keep the shape _isomorphic_ to the future. Pragmatism with an escape hatch, rather than eternal anticipation of a split that may never come.
 
 ### Future extraction
 
@@ -477,6 +478,7 @@ When a domain grows out of the monolith — its own DB, its own process, separat
 3. Orchestrators don't change — they still call `GameCatalog.persistImport(...)`. Only the Layer they're provided changes.
 
 **Events and outbox come back only if and when we need them:**
+
 - Cross-process fan-out (one trigger, N consumers, independent failure domains)
 - Durable queueing for external IO that can fail (sending a webhook, running an external scraper)
 - Reactive workflows that genuinely can't be phrased as orchestrated pipelines
@@ -875,7 +877,7 @@ Layout is the half of a Smart Collection that turns a resolved game list into fi
 
 There are too many folder conventions to cover exhaustively in code: Cannoli, Knulli, Batocera, MiSTer FPGA, Analog Pocket, EmulationStation Desktop Edition, ROCKNIX, MuOS, AmberELEC, every flavor of handheld. The landscape changes faster than we can ship releases. If someone wants a folder shaped for a device we've never heard of, they write a layout — no pull request, no waiting for us.
 
-This is also the only place device-shaped knowledge is allowed to exist, and it exists as *data describing a folder*, never as a device entity with behavior.
+This is also the only place device-shaped knowledge is allowed to exist, and it exists as _data describing a folder_, never as a device entity with behavior.
 
 ### Layout document shape
 
@@ -925,7 +927,7 @@ Key points:
 
 ### Saves are never virtualized
 
-Even on a fully virtual target, **save files are always real files**. A symlink into the CAS would make the emulator write *through* the link and mutate a content-addressed blob in place — the hash would no longer describe the contents and the store's central invariant would break.
+Even on a fully virtual target, **save files are always real files**. A symlink into the CAS would make the emulator write _through_ the link and mutate a content-addressed blob in place — the hash would no longer describe the contents and the store's central invariant would break.
 
 So the rule is: **ROMs virtual where supported, saves always materialized**, then re-hashed and re-ingested on upload. This is also why the rename-in-lockstep invariant (§3.3) matters — the ROM link and the save file must be laid down under the same name in the same pass, because emulators locate `Zelda.srm` by its position next to `Zelda.sfc`.
 
@@ -935,11 +937,11 @@ A visual profile editor (form-driven, with live preview of what paths a given ga
 
 ### Sidecars and generated index files
 
-A projection is not only ROM files. Some folders need a generated file *describing* the folder: `gamelist.xml` for ES-DE (including favorites), a menu index for GDEMU, `.m3u` files for multi-disc games. These are the same feature — the layout declares an index to emit and its format — so favorites-in-ES-DE and the Dreamcast menu stop being special cases.
+A projection is not only ROM files. Some folders need a generated file _describing_ the folder: `gamelist.xml` for ES-DE (including favorites), a menu index for GDEMU, `.m3u` files for multi-disc games. These are the same feature — the layout declares an index to emit and its format — so favorites-in-ES-DE and the Dreamcast menu stop being special cases.
 
 ### Ordinals are stateful
 
-Some layouts number their folders (`/01/`, `/02/`) rather than naming them. The ordinal is assigned at projection time and is not derivable from game metadata, so a template alone cannot produce it — the layout declares *that* the folder is ordinal-numbered, and the manifest remembers *which* number each game got.
+Some layouts number their folders (`/01/`, `/02/`) rather than naming them. The ordinal is assigned at projection time and is not derivable from game metadata, so a template alone cannot produce it — the layout declares _that_ the folder is ordinal-numbered, and the manifest remembers _which_ number each game got.
 
 Assignment must be stable: if a game is `03` today it must remain `03` after new games are added, or every sync renumbers the whole card and rewrites every file. This is the same pattern as the persisted shuffle seed — the rule is pure, its application to a particular folder accretes a little state.
 
@@ -997,7 +999,7 @@ Rationale:
 - **Serializable**: Schema types round-trip to JSON for free — HttpApi, SQLite, and RPC boundaries all use the same definitions.
 - **Refinable**: `Schema.String.pipe(Schema.pattern(...))` beats `string` with a comment.
 - **Testable**: Schema types compose with `@fast-check/vitest` for property-based tests.
-- **HttpApi integration**: Schema *is* the API contract — OpenAPI falls out automatically.
+- **HttpApi integration**: Schema _is_ the API contract — OpenAPI falls out automatically.
 
 Plain TS types are allowed only for internal helpers that never escape a module (e.g., a local tuple type inside one function).
 
@@ -1063,20 +1065,20 @@ Each package README follows the same skeleton: one-line description, what it own
 
 ### Key Decisions
 
-| Decision         | Choice                | Why                                                                  |
-| ---------------- | --------------------- | -------------------------------------------------------------------- |
-| API style        | Effect HttpApi        | Public OpenAPI spec, not proprietary RPC. People will build on this. |
-| UI framework     | Mantine               | Most comprehensive React components. Not shadcn.                     |
-| State management | Effect Atom           | Built into Effect v4. No TanStack Query.                             |
-| Routing          | TanStack Router       | Type-safe, client-side only                                          |
-| SSR              | None                  | Homelab SPA, no SEO needed. No Next.js, no Waku.                     |
-| GraphQL          | No                    | SDL/resolver maintenance overhead not worth it                       |
-| Downloading      | External plugin       | Legal separation. Core app on GitHub, indexer on GitLab/Codeberg.    |
-| Cross-domain coordination | Top-level orchestrators | Explicit Effect pipelines over domain Services. No event bus until one is actually needed. |
-| Future extraction | `@effect/rpc` swap    | Service interfaces are Schema-typed; local Layer → RPC Layer, orchestrators unchanged. |
-| Test runner      | Vitest only           | Single runner for server + client + Storybook stories                |
-| Projection language | TypeScript, no Rust | Measured: 200k symlinks in **1.3s** (155k/sec) from plain JS on Linux. The work is `symlinkat`-bound, so a native rewrite saves ~1µs on a ~6.5µs op. Incremental diffing is a ~1000x win; a second language is a ~1.3x one. The `ProjectionWriter` Service boundary keeps a native swap available if it is ever measured to be needed. |
-| Effect granularity | Batch, not per-file | 200k fibers with per-file error channels cost more than the syscalls. Services take a batch, loop plainly inside, and chunk (~5k) for progress and interruption. |
+| Decision                  | Choice                  | Why                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API style                 | Effect HttpApi          | Public OpenAPI spec, not proprietary RPC. People will build on this.                                                                                                                                                                                                                                                                   |
+| UI framework              | Mantine                 | Most comprehensive React components. Not shadcn.                                                                                                                                                                                                                                                                                       |
+| State management          | Effect Atom             | Built into Effect v4. No TanStack Query.                                                                                                                                                                                                                                                                                               |
+| Routing                   | TanStack Router         | Type-safe, client-side only                                                                                                                                                                                                                                                                                                            |
+| SSR                       | None                    | Homelab SPA, no SEO needed. No Next.js, no Waku.                                                                                                                                                                                                                                                                                       |
+| GraphQL                   | No                      | SDL/resolver maintenance overhead not worth it                                                                                                                                                                                                                                                                                         |
+| Downloading               | External plugin         | Legal separation. Core app on GitHub, indexer on GitLab/Codeberg.                                                                                                                                                                                                                                                                      |
+| Cross-domain coordination | Top-level orchestrators | Explicit Effect pipelines over domain Services. No event bus until one is actually needed.                                                                                                                                                                                                                                             |
+| Future extraction         | `@effect/rpc` swap      | Service interfaces are Schema-typed; local Layer → RPC Layer, orchestrators unchanged.                                                                                                                                                                                                                                                 |
+| Test runner               | Vitest only             | Single runner for server + client + Storybook stories                                                                                                                                                                                                                                                                                  |
+| Projection language       | TypeScript, no Rust     | Measured: 200k symlinks in **1.3s** (155k/sec) from plain JS on Linux. The work is `symlinkat`-bound, so a native rewrite saves ~1µs on a ~6.5µs op. Incremental diffing is a ~1000x win; a second language is a ~1.3x one. The `ProjectionWriter` Service boundary keeps a native swap available if it is ever measured to be needed. |
+| Effect granularity        | Batch, not per-file     | 200k fibers with per-file error channels cost more than the syscalls. Services take a batch, loop plainly inside, and chunk (~5k) for progress and interruption.                                                                                                                                                                       |
 
 ### Legal Architecture
 

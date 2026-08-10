@@ -12,15 +12,15 @@ export class DatIndex {
   readonly #bySha1: Map<string, DatMatch>
   readonly #byCrc32: Map<string, DatMatch>
   readonly #byMd5: Map<string, DatMatch>
-  readonly #systems: string[]
+  readonly #systems: Array<string>
   readonly #size: number
 
   private constructor(
     bySha1: Map<string, DatMatch>,
     byCrc32: Map<string, DatMatch>,
     byMd5: Map<string, DatMatch>,
-    systems: string[],
-    size: number,
+    systems: Array<string>,
+    size: number
   ) {
     this.#bySha1 = bySha1
     this.#byCrc32 = byCrc32
@@ -37,7 +37,7 @@ export class DatIndex {
     const bySha1 = new Map<string, DatMatch>()
     const byCrc32 = new Map<string, DatMatch>()
     const byMd5 = new Map<string, DatMatch>()
-    const systems: string[] = []
+    const systems: Array<string> = []
     let size = 0
 
     for (const dat of dats) {

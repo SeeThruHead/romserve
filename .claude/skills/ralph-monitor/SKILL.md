@@ -14,6 +14,7 @@ with `tmux attach -t ralph` (detach with `Ctrl-b d`) at any time.
 ### 1. Pre-flight
 
 Before starting, verify:
+
 - Git working tree is clean (`git diff --quiet && git diff --cached --quiet`).
   Ralph itself checks this, but bail early with a clear message if dirty.
 - No stale `ralph` tmux session exists: `tmux has-session -t ralph 2>/dev/null`.
@@ -59,6 +60,7 @@ Pull the current ticket from the most recent `=== ralph: iteration N/M — CLI-I
 banner in the captured output.
 
 Do not narrate every poll in detail. Silent progress is fine; call out only:
+
 - Ticket transitions (a new `=== ralph: iteration ===` banner appeared)
 - Any `BLOCKED:` line in output
 - Any `ralph: ...` error line (halting messages)
@@ -67,6 +69,7 @@ Do not narrate every poll in detail. Silent progress is fine; call out only:
 ### 4. Termination conditions
 
 Exit the poll loop when any of:
+
 - `tmux has-session -t ralph` returns non-zero (session ended — normal path)
 - Captured output contains `ralph: ... Halting` (explicit halt)
 - Captured output contains `BLOCKED:` (agent bailed on a ticket)
@@ -86,15 +89,16 @@ cat /tmp/ralph.exit 2>/dev/null || echo "RALPH_EXIT=?"
 
 Map the exit code per `scripts/ralph.sh`:
 
-| Code | Meaning |
-|------|---------|
-| 0    | Queue empty — all ready tickets closed |
-| 1    | Pre-flight failure (missing tool or dirty tree at start) |
+| Code | Meaning                                                     |
+| ---- | ----------------------------------------------------------- |
+| 0    | Queue empty — all ready tickets closed                      |
+| 1    | Pre-flight failure (missing tool or dirty tree at start)    |
 | 2    | Agent halted: non-zero exit or made no progress on a ticket |
-| 3    | Agent left uncommitted changes after closing a ticket |
-| 4    | Hit max-iterations cap |
+| 3    | Agent left uncommitted changes after closing a ticket       |
+| 4    | Hit max-iterations cap                                      |
 
 Then summarize in 2–4 lines:
+
 - How many iterations ran, how many tickets closed this run
   (diff `tk closed` before/after, or count commits since start)
 - Which ticket it stopped on (if non-zero exit)

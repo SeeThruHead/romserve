@@ -1,12 +1,11 @@
-import { test, expect, describe } from "vitest"
 import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
+import { describe, expect, test } from "vitest"
 import { parseCmpDat } from "./parse-cmp.ts"
 
 const fixturesDir = resolve(import.meta.dirname, "../../test/fixtures/dats-cmp")
 
-const loadFixture = (name: string): Promise<string> =>
-  readFile(resolve(fixturesDir, name), "utf-8")
+const loadFixture = (name: string): Promise<string> => readFile(resolve(fixturesDir, name), "utf-8")
 
 describe("parseCmpDat", () => {
   describe("inline minimal DAT", () => {
@@ -58,26 +57,26 @@ game (
   describe("real libretro-database fixture", () => {
     test("parses Pokemon Mini header", async () => {
       const dat = parseCmpDat(
-        await loadFixture("Nintendo - Pokemon Mini.dat"),
+        await loadFixture("Nintendo - Pokemon Mini.dat")
       )
       expect(dat.header.name).toBe("Nintendo - Pokemon Mini")
     })
 
     test("finds a known game by name", async () => {
       const dat = parseCmpDat(
-        await loadFixture("Nintendo - Pokemon Mini.dat"),
+        await loadFixture("Nintendo - Pokemon Mini.dat")
       )
       const game = dat.games.find((g) => g.name === "Mini Running Ant (World)")
       expect(game).toBeDefined()
       expect(game!.roms[0]!.crc32).toBe("296DA9BB")
       expect(game!.roms[0]!.sha1).toBe(
-        "03C19D49263DFF65D655D54B89FC4FDECF56D876",
+        "03C19D49263DFF65D655D54B89FC4FDECF56D876"
       )
     })
 
     test("every ROM has a valid SHA1", async () => {
       const dat = parseCmpDat(
-        await loadFixture("Nintendo - Pokemon Mini.dat"),
+        await loadFixture("Nintendo - Pokemon Mini.dat")
       )
       for (const game of dat.games) {
         for (const rom of game.roms) {

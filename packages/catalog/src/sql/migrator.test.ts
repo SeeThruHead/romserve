@@ -15,7 +15,7 @@ describe("CatalogMigrator", () => {
           SELECT name FROM sqlite_master
           WHERE type = 'table' AND name = 'sql_migrations'
         `
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(rows).toEqual([{ name: "sql_migrations" }])
@@ -28,7 +28,7 @@ describe("CatalogMigrator", () => {
         return yield* sql<{ name: string }>`
           SELECT name FROM sql_migrations ORDER BY migration_id
         `
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(rows).toEqual([{ name: "initial" }])
@@ -44,7 +44,7 @@ describe("CatalogMigrator", () => {
         yield* Layer.build(first)
         yield* Layer.build(second)
         return "ok"
-      }).pipe(Effect.scoped),
+      }).pipe(Effect.scoped)
     )
 
     expect(result).toBe("ok")

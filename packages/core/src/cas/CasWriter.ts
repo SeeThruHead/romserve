@@ -39,10 +39,10 @@ export type CasWriteItem = {
 
 export class CasWriter extends Context.Service<CasWriter, {
   readonly write: (
-    input: CasWriteInput,
+    input: CasWriteInput
   ) => Effect.Effect<CasWriteResult, CasVerifyError | CasIoError>
   readonly writeAll: (
-    items: ReadonlyArray<CasWriteItem>,
+    items: ReadonlyArray<CasWriteItem>
   ) => Effect.Effect<ReadonlyArray<CasWriteResult>, CasVerifyError | CasIoError>
 }>()("core/CasWriter") {
   static layer(config: { readonly storeRoot: string }): Layer.Layer<CasWriter> {
@@ -59,7 +59,7 @@ const make = ({ storeRoot }: { readonly storeRoot: string }): CasWriter["Service
       const alreadyExists = yield* Effect.promise(() =>
         fs.access(target).then(
           () => true,
-          () => false,
+          () => false
         )
       )
       if (alreadyExists) {
@@ -68,31 +68,31 @@ const make = ({ storeRoot }: { readonly storeRoot: string }): CasWriter["Service
 
       yield* Effect.tryPromise({
         try: () => fs.mkdir(shardDir, { recursive: true }),
-        catch: (cause) => new CasIoError({ path: shardDir, op: "mkdir", cause }),
+        catch: (cause) => new CasIoError({ path: shardDir, op: "mkdir", cause })
       })
 
       const tempPath = path.join(
         shardDir,
-        `${expectedSha1}.tmp.${process.pid}.${randomBytes(8).toString("hex")}`,
+        `${expectedSha1}.tmp.${process.pid}.${randomBytes(8).toString("hex")}`
       )
 
       const unlinkTemp = Effect.promise(() => fs.unlink(tempPath).catch(() => undefined))
 
       const actual = yield* Effect.tryPromise({
         try: () => copyAndHash(source, tempPath),
-        catch: (cause) => new CasIoError({ path: source, op: "copy", cause }),
+        catch: (cause) => new CasIoError({ path: source, op: "copy", cause })
       }).pipe(Effect.tapError(() => unlinkTemp))
 
       if (actual !== expectedSha1) {
         yield* unlinkTemp
         return yield* Effect.fail(
-          new CasVerifyError({ expected: expectedSha1, actual, source }),
+          new CasVerifyError({ expected: expectedSha1, actual, source })
         )
       }
 
       yield* Effect.tryPromise({
         try: () => fs.rename(tempPath, target),
-        catch: (cause) => new CasIoError({ path: target, op: "rename", cause }),
+        catch: (cause) => new CasIoError({ path: target, op: "rename", cause })
       }).pipe(Effect.tapError(() => unlinkTemp))
 
       return { path: target, skipped: false }
@@ -103,7 +103,7 @@ const make = ({ storeRoot }: { readonly storeRoot: string }): CasWriter["Service
     Effect.forEach(
       items,
       (item) => write({ source: item.sourcePath, expectedSha1: item.sha1 }),
-      { concurrency: 4 },
+      { concurrency: 4 }
     )
 
   return { write, writeAll }
@@ -122,7 +122,7 @@ const copyAndHash = async (source: string, tempPath: string): Promise<string> =>
         yield buf
       }
     },
-    write,
+    write
   )
   return hash.digest("hex")
 }

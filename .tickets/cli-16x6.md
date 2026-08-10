@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: cli-1jxp
 tags: [catalog, schema]
 ---
+
 # Catalog domain Schema types
 
 Effect Schema types under packages/catalog/src/schema/: branded primitives (Sha1, GameId, SystemSlug, TagString with namespace:value pattern), aggregates (Rom, Game, RomTag, GameTag, ImportReview), and the ImportOutcome tagged union (Matched | Inferrable | Refused). Pure Schema — no SQL yet.
@@ -20,4 +21,3 @@ Effect Schema types under packages/catalog/src/schema/: branded primitives (Sha1
 - ImportOutcome is a Schema.Union of three TaggedStructs
 - Property-based test (fast-check): Schema.encode/decode round-trip for every type
 - Illegal states unrepresentable: Matched requires gameId (non-null), Refused forbids sha1
-

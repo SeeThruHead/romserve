@@ -13,7 +13,7 @@ describe("ImportOutcome", () => {
       gameId: 42,
       system: "snes" as const,
       sourcePath: "/roms/zelda.sfc",
-      tags: ["region:usa" as const, "source:no-intro" as const],
+      tags: ["region:usa" as const, "source:no-intro" as const]
     }
     expect(Schema.decodeUnknownSync(ImportOutcome)(m)).toEqual(m)
   })
@@ -24,7 +24,7 @@ describe("ImportOutcome", () => {
       sha1,
       sourcePath: "/roms/hacks/kaizo.sfc",
       proposedSystem: "snes" as const,
-      proposedTags: ["source:romhack" as const],
+      proposedTags: ["source:romhack" as const]
     }
     expect(Schema.decodeUnknownSync(ImportOutcome)(u)).toEqual(u)
   })
@@ -35,7 +35,7 @@ describe("ImportOutcome", () => {
       sha1,
       sourcePath: "/roms/mystery.bin",
       proposedSystem: null,
-      proposedTags: [],
+      proposedTags: []
     }
     expect(Schema.decodeUnknownSync(ImportOutcome)(u)).toEqual(u)
   })
@@ -47,7 +47,7 @@ describe("ImportOutcome", () => {
         sha1,
         system: "snes",
         sourcePath: "/x",
-        tags: [],
+        tags: []
       })
     ).toThrow()
   })
@@ -58,7 +58,7 @@ describe("ImportOutcome", () => {
       sha1,
       sourcePath: "/x",
       proposedSystem: null,
-      proposedTags: [],
+      proposedTags: []
     }
     expect(u.sha1).toBe(sha1)
   })
@@ -70,7 +70,7 @@ describe("ImportOutcome", () => {
         sha1,
         sourcePath: "/x",
         proposedSystem: null,
-        proposedTags: [],
+        proposedTags: []
       })
     ).toThrow()
   })

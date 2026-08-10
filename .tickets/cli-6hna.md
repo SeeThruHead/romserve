@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: cli-1jxp
 tags: [catalog, foundation]
 ---
+
 # Catalog Migrator setup (sql_migrations ledger)
 
 Wire @effect/sql Migrator against the SqlClient. Empty migration set. Running the migrator on a fresh DB creates the sql_migrations ledger table.
@@ -19,4 +20,3 @@ Wire @effect/sql Migrator against the SqlClient. Empty migration set. Running th
 - Migrator Layer composes on top of SqlClient
 - Test: run migrator on empty DB, assert sql_migrations table exists (query sqlite_master)
 - Test: running migrator twice is idempotent (no errors, ledger unchanged)
-

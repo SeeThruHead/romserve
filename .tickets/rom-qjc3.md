@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-5pf8
 tags: [collections]
 ---
+
 # Weighting + fit(bytes) query operator
 
 Weighted selection that fits a result set into a fixed byte budget. VISION §2 Weighting System. `fit(bytes)` is a QUERY OPERATOR, not a property of a device — it composes like any other filter.
@@ -31,4 +32,3 @@ Guard the degenerate cases: budget smaller than the mandatory set (favorites alo
 - Deterministic for a fixed library + seed
 - Drop report lists every excluded game with the reason
 - Weights actually shift composition: raising a system weight measurably increases its share
-

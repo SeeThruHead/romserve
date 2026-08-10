@@ -10,7 +10,7 @@ export const layer: Layer.Layer<
   SqlClient.SqlClient
 > = SqliteMigrator.layer({
   loader: SqliteMigrator.fromRecord({
-    "1_initial": initial,
+    "1_initial": initial
   }),
-  table: "sql_migrations",
+  table: "sql_migrations"
 })

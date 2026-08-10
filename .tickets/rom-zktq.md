@@ -10,10 +10,10 @@ assignee: Shane Keulen
 parent: rom-3af4
 tags: [saves]
 ---
+
 # SaveSync: fast-forward, branch, checkout
 
 > **OUT OF CURRENT SCOPE.** Build focus is ROM delivery only (VISION §16). The design here is settled and stays; no code until projection is done.
-
 
 The sync protocol semantics over the DAG. VISION §3.6 sync semantics table.
 
@@ -21,9 +21,9 @@ The sync protocol semantics over the DAG. VISION §3.6 sync semantics table.
 
 Three cases, decided structurally rather than by heuristic:
 
-  upload parent == device head            -> fast-forward, no conflict, nothing to ask
-  parent is an ancestor but not the head  -> branch, keep both, surface in UI
-  device pulls a different branch tip     -> checkout, that tip becomes the device head
+upload parent == device head -> fast-forward, no conflict, nothing to ask
+parent is an ancestor but not the head -> branch, keep both, surface in UI
+device pulls a different branch tip -> checkout, that tip becomes the device head
 
 The A -> B, A -> C case must resolve itself with no user prompt at sync time: both devices pulled A, both wrote, both push with parent A, two children of one parent is a branch by construction. Divergence is DETECTED, not inferred, and neither side is discarded. Reconciliation is deferred indefinitely — branches may sit unmerged forever at no cost.
 
@@ -39,4 +39,3 @@ Pull lays down the tip of the device's current branch, materialized as real file
 - Pull writes real files, never symlinks
 - Slot renumbering on delivery is optional and does not alter graph identity
 - No merge API exists
-

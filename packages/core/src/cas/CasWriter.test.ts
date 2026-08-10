@@ -13,7 +13,9 @@ let storeRoot: string
 let sourceDir: string
 
 beforeEach(async () => {
-  tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), `cas-writer-${randomBytes(4).toString("hex")}-`))
+  tmpRoot = await fs.mkdtemp(
+    path.join(os.tmpdir(), `cas-writer-${randomBytes(4).toString("hex")}-`)
+  )
   storeRoot = path.join(tmpRoot, "store")
   sourceDir = path.join(tmpRoot, "src")
   await fs.mkdir(sourceDir, { recursive: true })
@@ -30,7 +32,7 @@ const writeSourceFile = async (name: string, bytes: string | Uint8Array): Promis
 }
 
 const runWriter = <A, E>(
-  effect: Effect.Effect<A, E, CasWriter>,
+  effect: Effect.Effect<A, E, CasWriter>
 ): Promise<Exit.Exit<A, E>> =>
   Effect.runPromiseExit(effect.pipe(Effect.provide(CasWriter.layer({ storeRoot }))))
 
@@ -47,7 +49,7 @@ describe("CasWriter", () => {
       Effect.gen(function*() {
         const w = yield* CasWriter
         return yield* w.write({ source: src, expectedSha1: helloSha1 })
-      }),
+      })
     )
 
     expect(Exit.isSuccess(exit)).toBe(true)
@@ -66,7 +68,7 @@ describe("CasWriter", () => {
         const w = yield* CasWriter
         yield* w.write({ source: src, expectedSha1: helloSha1 })
         return yield* w.write({ source: src, expectedSha1: helloSha1 })
-      }),
+      })
     )
 
     expect(Exit.isSuccess(exit)).toBe(true)
@@ -84,7 +86,7 @@ describe("CasWriter", () => {
       Effect.gen(function*() {
         const w = yield* CasWriter
         return yield* w.write({ source: src, expectedSha1: wrongSha1 })
-      }),
+      })
     )
 
     expect(Exit.isFailure(exit)).toBe(true)
@@ -97,7 +99,9 @@ describe("CasWriter", () => {
 
     const target = path.join(storeRoot, "00", wrongSha1)
     await expect(fs.access(target)).rejects.toThrow()
-    const shardEntries = await fs.readdir(path.join(storeRoot, "00")).catch(() => [] as Array<string>)
+    const shardEntries = await fs.readdir(path.join(storeRoot, "00")).catch(() =>
+      [] as Array<string>
+    )
     expect(shardEntries).toEqual([])
   })
 
@@ -110,11 +114,11 @@ describe("CasWriter", () => {
         return yield* Effect.all(
           [
             w.write({ source: src, expectedSha1: helloSha1 }),
-            w.write({ source: src, expectedSha1: helloSha1 }),
+            w.write({ source: src, expectedSha1: helloSha1 })
           ],
-          { concurrency: 2 },
+          { concurrency: 2 }
         )
-      }),
+      })
     )
 
     expect(Exit.isSuccess(exit)).toBe(true)
@@ -128,7 +132,7 @@ describe("CasWriter", () => {
       Effect.gen(function*() {
         const w = yield* CasWriter
         return yield* w.write({ source: missing, expectedSha1: helloSha1 })
-      }),
+      })
     )
 
     expect(Exit.isFailure(exit)).toBe(true)
@@ -137,7 +141,9 @@ describe("CasWriter", () => {
 
     const target = path.join(storeRoot, "aa", helloSha1)
     await expect(fs.access(target)).rejects.toThrow()
-    const shardEntries = await fs.readdir(path.join(storeRoot, "aa")).catch(() => [] as Array<string>)
+    const shardEntries = await fs.readdir(path.join(storeRoot, "aa")).catch(() =>
+      [] as Array<string>
+    )
     expect(shardEntries).toEqual([])
   })
 
@@ -149,7 +155,7 @@ describe("CasWriter", () => {
       Effect.gen(function*() {
         const w = yield* CasWriter
         return yield* w.write({ source: src, expectedSha1: helloSha1 })
-      }),
+      })
     )
 
     expect(Exit.isSuccess(exit)).toBe(true)

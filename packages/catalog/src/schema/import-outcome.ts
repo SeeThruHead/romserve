@@ -6,7 +6,7 @@ export const Matched = Schema.TaggedStruct("Matched", {
   gameId: GameId,
   system: SystemSlug,
   sourcePath: Schema.String,
-  tags: Schema.Array(TagString),
+  tags: Schema.Array(TagString)
 })
 export type Matched = typeof Matched.Type
 
@@ -14,7 +14,7 @@ export const Unmatched = Schema.TaggedStruct("Unmatched", {
   sha1: Sha1,
   sourcePath: Schema.String,
   proposedSystem: Schema.NullOr(SystemSlug),
-  proposedTags: Schema.Array(TagString),
+  proposedTags: Schema.Array(TagString)
 })
 export type Unmatched = typeof Unmatched.Type
 

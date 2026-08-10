@@ -8,18 +8,28 @@ type Token =
   | { readonly type: "word"; readonly value: string }
   | { readonly type: "string"; readonly value: string }
 
-const isWs = (c: string): boolean =>
-  c === " " || c === "\t" || c === "\n" || c === "\r"
+const isWs = (c: string): boolean => c === " " || c === "\t" || c === "\n" || c === "\r"
 
-const tokenize = (input: string): Token[] => {
-  const tokens: Token[] = []
+const tokenize = (input: string): Array<Token> => {
+  const tokens: Array<Token> = []
   const n = input.length
   let i = 0
   while (i < n) {
     const c = input[i]!
-    if (isWs(c)) { i++; continue }
-    if (c === "(") { tokens.push({ type: "lparen" }); i++; continue }
-    if (c === ")") { tokens.push({ type: "rparen" }); i++; continue }
+    if (isWs(c)) {
+      i++
+      continue
+    }
+    if (c === "(") {
+      tokens.push({ type: "lparen" })
+      i++
+      continue
+    }
+    if (c === ")") {
+      tokens.push({ type: "rparen" })
+      i++
+      continue
+    }
     if (c === "\"") {
       let j = i + 1
       while (j < n && input[j] !== "\"") j++
@@ -43,7 +53,7 @@ type Body = {
   readonly entries: ReadonlyArray<{ readonly key: string; readonly value: string | Body }>
 }
 
-const parseBody = (tokens: readonly Token[], start: number): { body: Body; end: number } => {
+const parseBody = (tokens: ReadonlyArray<Token>, start: number): { body: Body; end: number } => {
   const entries: Array<{ key: string; value: string | Body }> = []
   let i = start
   while (i < tokens.length) {
@@ -77,8 +87,8 @@ const getString = (body: Body, key: string): string | undefined => {
   return undefined
 }
 
-const getBlocks = (body: Body, key: string): Body[] => {
-  const out: Body[] = []
+const getBlocks = (body: Body, key: string): Array<Body> => {
+  const out: Array<Body> = []
   for (const e of body.entries) {
     if (e.key === key && typeof e.value !== "string") out.push(e.value)
   }
@@ -90,7 +100,7 @@ const parseRom = (body: Body): DatRom => ({
   size: Number(getString(body, "size") ?? 0),
   crc32: getString(body, "crc") ?? "",
   md5: getString(body, "md5") ?? "",
-  sha1: getString(body, "sha1") ?? "",
+  sha1: getString(body, "sha1") ?? ""
 })
 
 const parseGame = (body: Body): DatGame => {
@@ -98,7 +108,7 @@ const parseGame = (body: Body): DatGame => {
   return {
     name,
     description: getString(body, "description") ?? name,
-    roms: getBlocks(body, "rom").map(parseRom),
+    roms: getBlocks(body, "rom").map(parseRom)
   }
 }
 
@@ -106,7 +116,7 @@ export const parseCmpDat = (text: string): DatFile => {
   if (!text.trim()) throw new Error("Empty DAT input")
   const tokens = tokenize(text)
   let header: DatHeader | undefined
-  const games: DatGame[] = []
+  const games: Array<DatGame> = []
   let i = 0
   while (i < tokens.length) {
     const nameTok = tokens[i]!
@@ -124,7 +134,7 @@ export const parseCmpDat = (text: string): DatFile => {
       header = {
         name: getString(body, "name") ?? "",
         description: getString(body, "description") ?? "",
-        version: getString(body, "version") ?? "",
+        version: getString(body, "version") ?? ""
       }
     } else if (nameTok.value === "game") {
       games.push(parseGame(body))

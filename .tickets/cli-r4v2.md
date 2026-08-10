@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: cli-1jxp
 tags: [cli]
 ---
+
 # CLI: flip import to persistent mode
 
 `apps/cli`: the `import` subcommand now runs `ImportFlow` and writes to CAS + catalog. The `--dry-run` flag preserves current behavior (hash + match + print, no writes). Help text updated.

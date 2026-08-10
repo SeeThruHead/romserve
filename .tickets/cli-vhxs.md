@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: cli-1jxp
 tags: [catalog, repository]
 ---
+
 # RomTagRepository
 
 Internal Effect Service at `packages/catalog/src/repository/RomTagRepository.ts`. Single-table write primitive for the `rom_tags` table (composite PK `(sha1, tag)` with `ON DELETE CASCADE` from `roms.sha1`).

@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: cli-1jxp
 tags: [workflows]
 ---
+
 # ImportFlow orchestrator workflow
 
 Top-level orchestrator at `packages/workflows/src/ImportFlow.ts`. Effect pipeline composing existing Services end-to-end. This is the first `packages/workflows/` file (scaffold the package if needed — pattern after `packages/catalog/`).
@@ -17,13 +18,14 @@ Top-level orchestrator at `packages/workflows/src/ImportFlow.ts`. Effect pipelin
 ## Pipeline
 
 ```ts
-const importDirectory = (path: string) => Effect.gen(function*() {
-  const files      = yield* Scanner.list(path)         // ReadonlyArray<string>
-  const hashed     = yield* Hasher.hashAll(files)      // ReadonlyArray<HashedFile>
-  const outcomes   = yield* DatMatcher.classify(hashed) // ReadonlyArray<ImportOutcome>
-  yield* CasWriter.writeAll(outcomes)                   // every outcome has sha1 (eager CAS)
-  yield* GameCatalog.persistImport(outcomes)
-}).pipe(sql.withTransaction)
+const importDirectory = (path: string) =>
+  Effect.gen(function*() {
+    const files = yield* Scanner.list(path) // ReadonlyArray<string>
+    const hashed = yield* Hasher.hashAll(files) // ReadonlyArray<HashedFile>
+    const outcomes = yield* DatMatcher.classify(hashed) // ReadonlyArray<ImportOutcome>
+    yield* CasWriter.writeAll(outcomes) // every outcome has sha1 (eager CAS)
+    yield* GameCatalog.persistImport(outcomes)
+  }).pipe(sql.withTransaction)
 ```
 
 Two-bucket model (VISION §3.1): every `ImportOutcome` — Matched OR Unmatched — has a sha1 and goes to CAS. Both land on disk; only the catalog differentiates them.

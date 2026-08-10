@@ -16,7 +16,7 @@ const expectedTables: Record<string, ReadonlyArray<string>> = {
     "display_name_override",
     "part",
     "size_bytes",
-    "format",
+    "format"
   ],
   rom_tags: ["sha1", "tag", "origin"],
   game_tags: ["game_id", "tag", "origin"],
@@ -26,7 +26,7 @@ const expectedTables: Record<string, ReadonlyArray<string>> = {
     "source_path",
     "proposed_system",
     "proposed_tags",
-    "discovered_at",
+    "discovered_at"
   ],
   user_library: ["game_id", "status", "favorited", "added_at", "last_played_at"],
   smart_collections: ["id", "name", "query", "parent_id"],
@@ -38,7 +38,7 @@ const expectedTables: Record<string, ReadonlyArray<string>> = {
     "size_budget_bytes",
     "delivery_method",
     "system_weights",
-    "genre_weights",
+    "genre_weights"
   ],
   target_systems: ["target_id", "system"],
   saves: [
@@ -50,10 +50,10 @@ const expectedTables: Record<string, ReadonlyArray<string>> = {
     "sha1",
     "file_created_at",
     "uploaded_at",
-    "size_bytes",
+    "size_bytes"
   ],
   target_profiles: ["id", "name", "source", "document", "updated_at"],
-  dats: ["id", "source", "system", "name", "version", "file_sha1", "imported_at"],
+  dats: ["id", "source", "system", "name", "version", "file_sha1", "imported_at"]
 }
 
 describe("001_initial migration", () => {
@@ -66,10 +66,10 @@ describe("001_initial migration", () => {
           return yield* sql<{ name: string }>`
             SELECT name FROM pragma_table_info(${table}) ORDER BY cid
           `
-        }).pipe(Effect.provide(TestLayer)),
+        }).pipe(Effect.provide(TestLayer))
       )
       expect(rows.map((r) => r.name)).toEqual(expectedColumns)
-    },
+    }
   )
 
   test("foreign keys are enforced: inserting a rom with a missing game_id is rejected", async () => {
@@ -80,7 +80,7 @@ describe("001_initial migration", () => {
           INSERT INTO roms (sha1, game_id, system, source_path)
           VALUES (${"a".repeat(40)}, 99999, 'snes', '/roms/nope.sfc')
         `
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(exit._tag).toBe("Failure")
@@ -94,7 +94,7 @@ describe("001_initial migration", () => {
         yield* sql`INSERT INTO game_tags (game_id, tag, origin) VALUES (1, 'genre:action', 'dat')`
         yield* sql`DELETE FROM games WHERE id = 1`
         return yield* sql<{ count: number }>`SELECT COUNT(*) as count FROM game_tags`
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(remaining).toEqual([{ count: 0 }])
@@ -108,7 +108,7 @@ describe("001_initial migration", () => {
           SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_%'
           ORDER BY name
         `
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(rows.map((r) => r.name)).toEqual([
@@ -122,7 +122,7 @@ describe("001_initial migration", () => {
       "idx_saves_game_id_device_id",
       "idx_saves_sha1",
       "idx_smart_collections_parent_id",
-      "idx_targets_smart_collection_id",
+      "idx_targets_smart_collection_id"
     ])
   })
 })

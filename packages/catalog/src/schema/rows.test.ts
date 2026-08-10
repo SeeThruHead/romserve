@@ -14,7 +14,7 @@ describe("Rom", () => {
       displayNameOverride: null,
       part: null,
       sizeBytes: 1048576,
-      format: "sfc",
+      format: "sfc"
     }
     expect(Schema.decodeUnknownSync(Rom)(row)).toEqual(row)
   })
@@ -28,7 +28,7 @@ describe("Rom", () => {
       displayNameOverride: "Homebrew Demo",
       part: null,
       sizeBytes: 32768,
-      format: "sfc",
+      format: "sfc"
     }
     expect(Schema.decodeUnknownSync(Rom)(row)).toEqual(row)
   })
@@ -43,7 +43,7 @@ describe("Rom", () => {
         displayNameOverride: null,
         part: null,
         sizeBytes: -1,
-        format: "sfc",
+        format: "sfc"
       })
     ).toThrow()
   })
@@ -58,7 +58,7 @@ describe("Game", () => {
       year: 1991,
       ratingIgdb: 9.2,
       ratingMoby: 8.8,
-      ratingUser: 10,
+      ratingUser: 10
     }
     expect(Schema.decodeUnknownSync(Game)(row)).toEqual(row)
   })
@@ -72,7 +72,7 @@ describe("Game", () => {
         year: null,
         ratingIgdb: null,
         ratingMoby: null,
-        ratingUser: null,
+        ratingUser: null
       })
     ).toThrow()
   })
@@ -90,9 +90,8 @@ describe("RomTag / GameTag", () => {
   })
 
   test("rejects malformed tag string", () => {
-    expect(() =>
-      Schema.decodeUnknownSync(RomTag)({ sha1, tag: "no-colon", origin: "dat" })
-    ).toThrow()
+    expect(() => Schema.decodeUnknownSync(RomTag)({ sha1, tag: "no-colon", origin: "dat" }))
+      .toThrow()
   })
 })
 
@@ -104,7 +103,7 @@ describe("ImportReview", () => {
       sourcePath: "/roms/hacks/kaizo.sfc",
       proposedSystem: "snes" as const,
       proposedTags: ["source:romhack" as const, "quality:bad-dump" as const],
-      discoveredAt: "2026-04-18T12:00:00Z",
+      discoveredAt: "2026-04-18T12:00:00Z"
     }
     expect(Schema.decodeUnknownSync(ImportReview)(row)).toEqual(row)
   })
@@ -116,7 +115,7 @@ describe("ImportReview", () => {
       sourcePath: "/roms/mystery.bin",
       proposedSystem: null,
       proposedTags: [],
-      discoveredAt: "2026-04-18T12:00:00Z",
+      discoveredAt: "2026-04-18T12:00:00Z"
     }
     expect(Schema.decodeUnknownSync(ImportReview)(row)).toEqual(row)
   })
@@ -129,7 +128,7 @@ describe("ImportReview", () => {
         sourcePath: "/x",
         proposedSystem: null,
         proposedTags: [],
-        discoveredAt: "2026-04-18T12:00:00Z",
+        discoveredAt: "2026-04-18T12:00:00Z"
       })
     ).toThrow()
   })

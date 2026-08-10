@@ -10,10 +10,10 @@ assignee: Shane Keulen
 parent: rom-3af4
 tags: [saves]
 ---
+
 # Saves schema: parent_id DAG + device_heads
 
 > **OUT OF CURRENT SCOPE.** Build focus is ROM delivery only (VISION §16). The design here is settled and stays; no code until projection is done.
-
 
 Migrate saves from an append-only log to a parent-pointer DAG, and add the device_heads table that makes parentage knowable. VISION §3.6, §9.
 
@@ -34,4 +34,3 @@ Ancestry queries need a recursive CTE; index on parent_id.
 - Branch detection query: rows sharing a parent_id
 - Tip query: leaves of a given game+slot subgraph
 - Existing rows migrate with parent_id null (each becomes a root — acceptable, no history to reconstruct)
-

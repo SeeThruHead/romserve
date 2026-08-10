@@ -250,13 +250,25 @@ importers:
 
   packages/collections:
     dependencies:
+      '@effect/sql-sqlite-bun':
+        specifier: 'catalog:'
+        version: 4.0.0-beta.50(effect@4.0.0-beta.50)
       '@romserve/events':
         specifier: workspace:*
         version: link:../events
+      effect:
+        specifier: 'catalog:'
+        version: 4.0.0-beta.50
     devDependencies:
+      '@fast-check/vitest':
+        specifier: 'catalog:'
+        version: 0.4.0(vitest@4.1.4)
       '@types/bun':
         specifier: 'catalog:'
         version: 1.3.14
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.6.0
       vitest:
         specifier: 'catalog:'
         version: 4.1.4(@types/node@25.6.0)(@vitest/browser-playwright@4.1.4)(vite@7.3.2(@types/node@25.6.0)(jiti@2.6.1)(yaml@2.8.3))

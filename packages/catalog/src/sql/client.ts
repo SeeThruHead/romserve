@@ -8,26 +8,27 @@ export type CatalogSqlConfig = {
 }
 
 const camelToSnake = (s: string): string => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)
-const snakeToCamel = (s: string): string => s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())
+const snakeToCamel = (s: string): string =>
+  s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())
 
 const enableForeignKeys = Layer.effectDiscard(
   Effect.gen(function*() {
     const sql = yield* Client.SqlClient
     yield* sql`PRAGMA foreign_keys = ON`
-  }),
+  })
 )
 
 export const layer = (
-  config: CatalogSqlConfig,
+  config: CatalogSqlConfig
 ): Layer.Layer<SqliteClient.SqliteClient | Client.SqlClient, SqlError> =>
   enableForeignKeys.pipe(
     Layer.provideMerge(SqliteClient.layer({
       filename: config.filename,
       transformQueryNames: camelToSnake,
-      transformResultNames: snakeToCamel,
-    })),
+      transformResultNames: snakeToCamel
+    }))
   )
 
 export const memory: Layer.Layer<SqliteClient.SqliteClient | Client.SqlClient, SqlError> = layer({
-  filename: ":memory:",
+  filename: ":memory:"
 })

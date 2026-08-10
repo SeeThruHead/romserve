@@ -15,7 +15,7 @@ const formatFromPath = (path: string): string => {
 
 export class GameCatalog extends Context.Service<GameCatalog, {
   readonly persistImport: (
-    outcomes: ReadonlyArray<ImportOutcome>,
+    outcomes: ReadonlyArray<ImportOutcome>
   ) => Effect.Effect<void, Schema.SchemaError | SqlError>
 }>()("catalog/GameCatalog") {
   static Default: Layer.Layer<
@@ -39,13 +39,13 @@ export class GameCatalog extends Context.Service<GameCatalog, {
             displayNameOverride: null,
             part: null,
             sizeBytes: 0,
-            format: formatFromPath(o.sourcePath),
+            format: formatFromPath(o.sourcePath)
           }
           yield* roms.upsert(rom)
           const tags: ReadonlyArray<RomTag> = o.tags.map((t) => ({
             sha1: o.sha1,
             tag: t,
-            origin: "dat" as const,
+            origin: "dat" as const
           }))
           yield* romTags.insertMany(tags)
         })
@@ -64,7 +64,7 @@ export class GameCatalog extends Context.Service<GameCatalog, {
               displayNameOverride: null,
               part: null,
               sizeBytes: 0,
-              format: formatFromPath(o.sourcePath),
+              format: formatFromPath(o.sourcePath)
             }
             yield* roms.upsert(rom)
           }
@@ -75,20 +75,23 @@ export class GameCatalog extends Context.Service<GameCatalog, {
               sourcePath: o.sourcePath,
               proposedSystem: o.proposedSystem,
               proposedTags: o.proposedTags,
-              discoveredAt: new Date().toISOString(),
+              discoveredAt: new Date().toISOString()
             })
           }
         })
 
-      const writeOne = Match.typeTags<ImportOutcome, Effect.Effect<void, Schema.SchemaError | SqlError>>()({
+      const writeOne = Match.typeTags<
+        ImportOutcome,
+        Effect.Effect<void, Schema.SchemaError | SqlError>
+      >()({
         Matched: writeMatched,
-        Unmatched: writeUnmatched,
+        Unmatched: writeUnmatched
       })
 
       return {
         persistImport: (outcomes) =>
-          sql.withTransaction(Effect.forEach(outcomes, writeOne, { discard: true })),
+          sql.withTransaction(Effect.forEach(outcomes, writeOne, { discard: true }))
       }
-    }),
+    })
   )
 }

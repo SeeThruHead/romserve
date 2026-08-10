@@ -9,7 +9,7 @@ import { GameTagRepository } from "./GameTagRepository.ts"
 
 const TestLayer = Layer.merge(GameTagRepository.Default, GameRepository.Default).pipe(
   Layer.provideMerge(CatalogMigrator.layer),
-  Layer.provideMerge(CatalogSql.memory),
+  Layer.provideMerge(CatalogSql.memory)
 )
 
 const idA = 1 as GameId
@@ -22,7 +22,7 @@ const gameA: Game = {
   year: 1991,
   ratingIgdb: null,
   ratingMoby: null,
-  ratingUser: null,
+  ratingUser: null
 }
 
 const gameB: Game = { ...gameA, id: idB, title: "Game B" }
@@ -31,11 +31,11 @@ const tag = (v: string) => v as TagString
 
 const tagsForA: ReadonlyArray<GameTag> = [
   { gameId: idA, tag: tag("region:usa"), origin: "dat" },
-  { gameId: idA, tag: tag("genre:rpg"), origin: "inference" },
+  { gameId: idA, tag: tag("genre:rpg"), origin: "inference" }
 ]
 
 const tagsForB: ReadonlyArray<GameTag> = [
-  { gameId: idB, tag: tag("region:eur"), origin: "dat" },
+  { gameId: idB, tag: tag("region:eur"), origin: "dat" }
 ]
 
 describe("GameTagRepository", () => {
@@ -47,7 +47,7 @@ describe("GameTagRepository", () => {
         yield* games.upsert(gameA)
         yield* tags.insertMany(tagsForA)
         return yield* tags.findByGameId(idA)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(new Set(result)).toEqual(new Set(tagsForA))
@@ -62,7 +62,7 @@ describe("GameTagRepository", () => {
         yield* tags.insertMany(tagsForA)
         yield* tags.insertMany(tagsForA)
         return yield* tags.findByGameId(idA)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(result).toHaveLength(tagsForA.length)
@@ -81,7 +81,7 @@ describe("GameTagRepository", () => {
         const forA = yield* tags.findByGameId(idA)
         const forB = yield* tags.findByGameId(idB)
         return [forB, forA] as const
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(cleared).toEqual([])
@@ -94,7 +94,7 @@ describe("GameTagRepository", () => {
         const tags = yield* GameTagRepository
         yield* tags.insertMany([])
         return yield* tags.findByGameId(idA)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(result).toEqual([])
@@ -107,7 +107,7 @@ describe("GameTagRepository", () => {
         const tags = yield* GameTagRepository
         yield* games.upsert(gameA)
         yield* tags.insertMany([{ gameId: idA, tag: tag("region"), origin: null }])
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(exit._tag).toBe("Failure")

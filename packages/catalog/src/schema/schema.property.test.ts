@@ -1,6 +1,6 @@
 import { test as fcTest } from "@fast-check/vitest"
 import { Schema } from "effect"
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { describe, expect } from "vitest"
 import { ImportOutcome, Matched, Unmatched } from "./import-outcome.ts"
 import { GameId, Sha1, SystemSlug, TagString } from "./primitives.ts"
@@ -11,7 +11,7 @@ const gameIdArb = fc.integer({ min: 1, max: 1_000_000 })
 const systemSlugArb = fc.constantFrom("nes", "snes", "gb", "gbc", "gba", "genesis")
 const tagArb = fc.tuple(
   fc.stringMatching(/^[a-z]+$/).filter((s) => s.length > 0),
-  fc.stringMatching(/^[a-z0-9_-]+$/).filter((s) => s.length > 0),
+  fc.stringMatching(/^[a-z0-9_-]+$/).filter((s) => s.length > 0)
 ).map(([ns, v]) => `${ns}:${v}`)
 const originArb = fc.constantFrom("dat", "inference", "user", "igdb", "moby")
 
@@ -36,7 +36,7 @@ const romArb = fc.record({
   displayNameOverride: fc.option(fc.string({ maxLength: 80 }), { nil: null }),
   part: fc.option(fc.string({ maxLength: 20 }), { nil: null }),
   sizeBytes: fc.integer({ min: 0, max: 2 ** 32 }),
-  format: fc.constantFrom("nes", "sfc", "gb", "gbc", "gba", "md", "chd"),
+  format: fc.constantFrom("nes", "sfc", "gb", "gbc", "gba", "md", "chd")
 })
 
 const gameArb = fc.record({
@@ -46,19 +46,19 @@ const gameArb = fc.record({
   year: fc.option(fc.integer({ min: 1970, max: 2030 }), { nil: null }),
   ratingIgdb: fc.option(fc.double({ min: 0, max: 10, noNaN: true }), { nil: null }),
   ratingMoby: fc.option(fc.double({ min: 0, max: 10, noNaN: true }), { nil: null }),
-  ratingUser: fc.option(fc.integer({ min: 0, max: 10 }), { nil: null }),
+  ratingUser: fc.option(fc.integer({ min: 0, max: 10 }), { nil: null })
 })
 
 const romTagArb = fc.record({
   sha1: sha1Arb,
   tag: tagArb,
-  origin: fc.option(originArb, { nil: null }),
+  origin: fc.option(originArb, { nil: null })
 })
 
 const gameTagArb = fc.record({
   gameId: gameIdArb,
   tag: tagArb,
-  origin: fc.option(originArb, { nil: null }),
+  origin: fc.option(originArb, { nil: null })
 })
 
 const importReviewArb = fc.record({
@@ -70,8 +70,8 @@ const importReviewArb = fc.record({
   discoveredAt: fc.date({
     min: new Date("2000-01-01"),
     max: new Date("2100-01-01"),
-    noInvalidDate: true,
-  }).map((d) => d.toISOString()),
+    noInvalidDate: true
+  }).map((d) => d.toISOString())
 })
 
 describe("row round-trips", () => {
@@ -88,7 +88,7 @@ const matchedArb = fc.record({
   gameId: gameIdArb,
   system: systemSlugArb,
   sourcePath: fc.string({ minLength: 1, maxLength: 100 }),
-  tags: fc.array(tagArb, { maxLength: 10 }),
+  tags: fc.array(tagArb, { maxLength: 10 })
 })
 
 const unmatchedArb = fc.record({
@@ -96,7 +96,7 @@ const unmatchedArb = fc.record({
   sha1: sha1Arb,
   sourcePath: fc.string({ minLength: 1, maxLength: 100 }),
   proposedSystem: fc.option(systemSlugArb, { nil: null }),
-  proposedTags: fc.array(tagArb, { maxLength: 10 }),
+  proposedTags: fc.array(tagArb, { maxLength: 10 })
 })
 
 describe("ImportOutcome round-trips", () => {
@@ -104,6 +104,6 @@ describe("ImportOutcome round-trips", () => {
   fcTest.prop([unmatchedArb])("Unmatched", (v) => roundTrip(Unmatched, v))
   fcTest.prop([fc.oneof(matchedArb, unmatchedArb)])(
     "ImportOutcome union",
-    (v) => roundTrip(ImportOutcome, v),
+    (v) => roundTrip(ImportOutcome, v)
   )
 })

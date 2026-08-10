@@ -13,27 +13,27 @@ export const DatRomSchema = Schema.Struct({
   size: Schema.Number,
   crc32: Schema.String,
   md5: Schema.String,
-  sha1: Schema.String,
+  sha1: Schema.String
 })
 export type DatRom = typeof DatRomSchema.Type
 
 export const DatGameSchema = Schema.Struct({
   name: Schema.String,
   description: Schema.String,
-  roms: Schema.Array(DatRomSchema),
+  roms: Schema.Array(DatRomSchema)
 })
 export type DatGame = typeof DatGameSchema.Type
 
 export const DatHeaderSchema = Schema.Struct({
   name: Schema.String,
   description: Schema.String,
-  version: Schema.String,
+  version: Schema.String
 })
 export type DatHeader = typeof DatHeaderSchema.Type
 
 export const DatFileSchema = Schema.Struct({
   header: DatHeaderSchema,
-  games: Schema.Array(DatGameSchema),
+  games: Schema.Array(DatGameSchema)
 })
 export type DatFile = typeof DatFileSchema.Type
 
@@ -55,10 +55,10 @@ const parser = new XMLParser({
   attributeNamePrefix: "@_",
   allowBooleanAttributes: true,
   parseAttributeValue: false, // keep hashes as strings, not numbers
-  trimValues: false,
+  trimValues: false
 })
 
-const toArray = <T>(value: T | T[] | undefined): T[] =>
+const toArray = <T>(value: T | Array<T> | undefined): Array<T> =>
   value === undefined ? [] : Array.isArray(value) ? value : [value]
 
 const parseRom = (raw: Record<string, string>): DatRom => ({
@@ -66,13 +66,13 @@ const parseRom = (raw: Record<string, string>): DatRom => ({
   size: Number(raw["@_size"]),
   crc32: raw["@_crc"] ?? "",
   md5: raw["@_md5"] ?? "",
-  sha1: raw["@_sha1"] ?? "",
+  sha1: raw["@_sha1"] ?? ""
 })
 
 const parseGame = (raw: Record<string, unknown>): DatGame => ({
   name: (raw["@_name"] as string) ?? "",
   description: (raw["description"] as string) ?? "",
-  roms: toArray(raw["rom"] as Record<string, string> | Record<string, string>[]).map(parseRom),
+  roms: toArray(raw["rom"] as Record<string, string> | Array<Record<string, string>>).map(parseRom)
 })
 
 export const parseDat = (xml: string): DatFile => {
@@ -96,9 +96,9 @@ export const parseDat = (xml: string): DatFile => {
     header: {
       name: String(header["name"] ?? ""),
       description: String(header["description"] ?? ""),
-      version: String(header["version"] ?? ""),
+      version: String(header["version"] ?? "")
     },
-    games: toArray(datafile["game"]).map(parseGame),
+    games: toArray(datafile["game"]).map(parseGame)
   }
 }
 
@@ -125,7 +125,7 @@ export const DatParserLive: Layer.Layer<DatParser> = Layer.succeed(DatParser, {
       catch: (cause) =>
         new DatParseError({
           reason: cause instanceof Error ? cause.message : "Unknown parse error",
-          cause,
-        }),
-    }),
+          cause
+        })
+    })
 })

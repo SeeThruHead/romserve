@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: cli-1jxp
 tags: [catalog, repository]
 ---
+
 # GameTagRepository
 
 Internal Effect Service at `packages/catalog/src/repository/GameTagRepository.ts`. Single-table write primitive for the `game_tags` table (composite PK `(game_id, tag)` with `ON DELETE CASCADE` from `games.id`).

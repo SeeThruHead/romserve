@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-5pf8
 tags: [targets]
 ---
+
 # ProjectionWriter service interface
 
 The batch-oriented writer interface both materialization modes satisfy. One fiber per call, never per file. VISION §2, Key Decisions (Effect granularity).
@@ -18,8 +19,8 @@ The batch-oriented writer interface both materialization modes satisfy. One fibe
 
 class ProjectionWriter extends Effect.Service — methods take a batch:
 
-  project(path, specs: ReadonlyArray<LinkSpec>) => Effect<ProjectionReport, ProjectionFailure>
-  reconcile(path, desired: ReadonlyArray<LinkSpec>) => Effect<ProjectionReport, ProjectionFailure>
+project(path, specs: ReadonlyArray<LinkSpec>) => Effect<ProjectionReport, ProjectionFailure>
+reconcile(path, desired: ReadonlyArray<LinkSpec>) => Effect<ProjectionReport, ProjectionFailure>
 
 LinkSpec = { name: string, sha1: string, sizeBytes: number }
 
@@ -38,4 +39,3 @@ This ticket is the interface + shared helpers only. The two layers are separate 
 - Collision detection helper with tests (two specs, same rendered name -> both reported, neither written)
 - Chunking is internal and not observable in the interface
 - A test-only in-memory layer for use by orchestrator tests
-

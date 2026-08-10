@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-uj9o
 tags: [core, catalog, effect]
 ---
+
 # DatCatalog Effect Service
 
 Effect Service that loads every DAT from packages/catalog/dats/ at startup and exposes a unified hash → {system, game, rom} lookup. Wraps parseDat (to be turned into a Service too) and DatIndex.fromMany. TDD: test loading a small fixture dir, test lookup hits and misses, test that one SHA1 from each bundled DAT resolves to the right system.
@@ -21,4 +22,3 @@ Effect Service that loads every DAT from packages/catalog/dats/ at startup and e
 - lookupByCrc32, lookupByMd5 mirror it
 - systems: ReadonlyArray<string>
 - Layer loads from a configurable root dir (default: the packaged dats/)
-

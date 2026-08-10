@@ -7,17 +7,17 @@ import { GameTag } from "../schema/rows.ts"
 
 export class GameTagRepository extends Context.Service<GameTagRepository, {
   readonly insertMany: (
-    tags: ReadonlyArray<GameTag>,
+    tags: ReadonlyArray<GameTag>
   ) => Effect.Effect<void, Schema.SchemaError | SqlError>
   readonly findByGameId: (
-    gameId: GameId,
+    gameId: GameId
   ) => Effect.Effect<ReadonlyArray<GameTag>, Schema.SchemaError | SqlError>
   readonly deleteByGameId: (
-    gameId: GameId,
+    gameId: GameId
   ) => Effect.Effect<void, Schema.SchemaError | SqlError>
 }>()("catalog/GameTagRepository") {
   static Default: Layer.Layer<GameTagRepository, never, Client.SqlClient> = Layer.effect(
-    GameTagRepository,
+    GameTagRepository
   )(
     Effect.gen(function*() {
       const sql = yield* Client.SqlClient
@@ -25,25 +25,25 @@ export class GameTagRepository extends Context.Service<GameTagRepository, {
       const insertManySchema = SqlSchema.void({
         Request: Schema.Array(GameTag),
         execute: (request) =>
-          sql`INSERT INTO game_tags ${sql.insert(request)} ON CONFLICT DO NOTHING`,
+          sql`INSERT INTO game_tags ${sql.insert(request)} ON CONFLICT DO NOTHING`
       })
 
       const findByGameIdSchema = SqlSchema.findAll({
         Request: GameId,
         Result: GameTag,
-        execute: (gameId) => sql`SELECT * FROM game_tags WHERE game_id = ${gameId}`,
+        execute: (gameId) => sql`SELECT * FROM game_tags WHERE game_id = ${gameId}`
       })
 
       const deleteByGameIdSchema = SqlSchema.void({
         Request: GameId,
-        execute: (gameId) => sql`DELETE FROM game_tags WHERE game_id = ${gameId}`,
+        execute: (gameId) => sql`DELETE FROM game_tags WHERE game_id = ${gameId}`
       })
 
       return {
         insertMany: (tags) => tags.length === 0 ? Effect.void : insertManySchema(tags),
         findByGameId: findByGameIdSchema,
-        deleteByGameId: deleteByGameIdSchema,
+        deleteByGameId: deleteByGameIdSchema
       }
-    }),
+    })
   )
 }

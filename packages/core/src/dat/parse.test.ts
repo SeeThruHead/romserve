@@ -1,17 +1,10 @@
-import { test, expect, describe } from "vitest"
 import { test as fcTest } from "@fast-check/vitest"
-import fc from "fast-check"
 import { Effect } from "effect"
+import * as fc from "fast-check"
 import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
-import {
-  DatParser,
-  DatParserLive,
-  parseDat,
-  type DatFile,
-  type DatGame,
-  type DatRom,
-} from "./parse.ts"
+import { describe, expect, test } from "vitest"
+import { type DatGame, DatParser, DatParserLive, parseDat } from "./parse.ts"
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -19,23 +12,37 @@ import {
 
 const fixturesDir = resolve(import.meta.dirname, "../../test/fixtures/dats")
 
-const loadFixture = (name: string): Promise<string> =>
-  readFile(resolve(fixturesDir, name), "utf-8")
+const loadFixture = (name: string): Promise<string> => readFile(resolve(fixturesDir, name), "utf-8")
 
-const nesFixture = () =>
-  loadFixture("Nintendo - Nintendo Entertainment System.xml")
+const nesFixture = () => loadFixture("Nintendo - Nintendo Entertainment System.xml")
 
-const snesFixture = () =>
-  loadFixture("Nintendo - Super Nintendo Entertainment System.xml")
+const snesFixture = () => loadFixture("Nintendo - Super Nintendo Entertainment System.xml")
 
 const gbFixture = () => loadFixture("Nintendo - Game Boy.xml")
 
-const genesisFixture = () =>
-  loadFixture("Sega - Mega Drive - Genesis.xml")
+const genesisFixture = () => loadFixture("Sega - Mega Drive - Genesis.xml")
 
 // ---------------------------------------------------------------------------
 // Parsing — structure
 // ---------------------------------------------------------------------------
+
+const buildDatXml = (
+  games: ReadonlyArray<{
+    name: string
+    sha1: string
+    crc32: string
+    md5: string
+    size: number
+  }>
+): string => {
+  const gameEntries = games
+    .map(
+      (g) =>
+        `<game name="${g.name}"><rom name="${g.name}.bin" size="${g.size}" crc="${g.crc32}" md5="${g.md5}" sha1="${g.sha1}"/></game>`
+    )
+    .join("\n")
+  return `<?xml version="1.0"?><datafile><header><name>Test</name><description>Test</description><version>1</version></header>${gameEntries}</datafile>`
+}
 
 describe("parseDat", () => {
   describe("header", () => {
@@ -124,9 +131,7 @@ describe("parseDat", () => {
     })
 
     test("valid XML but not a DAT returns error", () => {
-      expect(() =>
-        parseDat('<?xml version="1.0"?><html><body/></html>')
-      ).toThrow()
+      expect(() => parseDat("<?xml version=\"1.0\"?><html><body/></html>")).toThrow()
     })
 
     test("DAT with no games returns empty games array", () => {
@@ -246,24 +251,6 @@ describe("parseDat — generated inputs", () => {
     size: fc.integer({ min: 1, max: 100_000_000 })
   })
 
-  const buildDatXml = (
-    games: ReadonlyArray<{
-      name: string
-      sha1: string
-      crc32: string
-      md5: string
-      size: number
-    }>
-  ): string => {
-    const gameEntries = games
-      .map(
-        (g) =>
-          `<game name="${g.name}"><rom name="${g.name}.bin" size="${g.size}" crc="${g.crc32}" md5="${g.md5}" sha1="${g.sha1}"/></game>`
-      )
-      .join("\n")
-    return `<?xml version="1.0"?><datafile><header><name>Test</name><description>Test</description><version>1</version></header>${gameEntries}</datafile>`
-  }
-
   fcTest.prop(
     [fc.array(datGameArb, { minLength: 1, maxLength: 50 })]
   )("parsed game count matches input count", (games) => {
@@ -307,7 +294,7 @@ describe("DatParser service", () => {
       Effect.gen(function*() {
         const parser = yield* DatParser
         return yield* parser.parse(xml)
-      }).pipe(Effect.provide(DatParserLive)),
+      }).pipe(Effect.provide(DatParserLive))
     )
     expect(dat.header.name).toBe("Nintendo - Nintendo Entertainment System")
     expect(dat.games.length).toBeGreaterThan(0)
@@ -318,7 +305,7 @@ describe("DatParser service", () => {
       Effect.gen(function*() {
         const parser = yield* DatParser
         return yield* parser.parse("<not><valid><xml")
-      }).pipe(Effect.provide(DatParserLive)),
+      }).pipe(Effect.provide(DatParserLive))
     )
     expect(exit._tag).toBe("Failure")
   })

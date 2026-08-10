@@ -9,7 +9,7 @@ describe("CatalogSql", () => {
       Effect.gen(function*() {
         const sql = yield* Client.SqlClient
         return yield* sql`SELECT 1 as n`
-      }).pipe(Effect.provide(CatalogSql.memory)),
+      }).pipe(Effect.provide(CatalogSql.memory))
     )
 
     expect(rows).toEqual([{ n: 1 }])
@@ -22,12 +22,12 @@ describe("CatalogSql", () => {
         yield* sql`CREATE TABLE t (id INTEGER PRIMARY KEY, label TEXT)`
         yield* sql`INSERT INTO t (id, label) VALUES (1, 'a'), (2, 'b')`
         return yield* sql`SELECT id, label FROM t ORDER BY id`
-      }).pipe(Effect.provide(CatalogSql.memory)),
+      }).pipe(Effect.provide(CatalogSql.memory))
     )
 
     expect(rows).toEqual([
       { id: 1, label: "a" },
-      { id: 2, label: "b" },
+      { id: 2, label: "b" }
     ])
   })
 
@@ -36,7 +36,7 @@ describe("CatalogSql", () => {
       Effect.gen(function*() {
         const sql = yield* Client.SqlClient
         return yield* sql`SELECT 42 as answer`
-      }).pipe(Effect.provide(CatalogSql.layer({ filename: ":memory:" }))),
+      }).pipe(Effect.provide(CatalogSql.layer({ filename: ":memory:" })))
     )
 
     expect(rows).toEqual([{ answer: 42 }])

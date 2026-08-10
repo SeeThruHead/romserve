@@ -1,18 +1,17 @@
-import { describe, test, expect } from "vitest"
-import { Effect, Layer, Option } from "effect"
+import { Effect, Option } from "effect"
 import { resolve } from "node:path"
+import { describe, expect, test } from "vitest"
 import { DatCatalog, DatCatalogLive, packagedDatsDir } from "./catalog.ts"
 
 const mixedFixtureDir = resolve(
   import.meta.dirname,
-  "../test/fixtures/dats-mixed",
+  "../test/fixtures/dats-mixed"
 )
 
 const runWith = <A, E>(
   root: string,
-  program: Effect.Effect<A, E, DatCatalog>,
-): Promise<A> =>
-  Effect.runPromise(program.pipe(Effect.provide(DatCatalogLive(root))))
+  program: Effect.Effect<A, E, DatCatalog>
+): Promise<A> => Effect.runPromise(program.pipe(Effect.provide(DatCatalogLive(root))))
 
 describe("DatCatalog — mixed XML + CMP fixture dir", () => {
   test("loads both systems", async () => {
@@ -20,8 +19,8 @@ describe("DatCatalog — mixed XML + CMP fixture dir", () => {
       mixedFixtureDir,
       Effect.gen(function*() {
         const cat = yield* DatCatalog
-        return [...cat.systems].sort()
-      }),
+        return [...cat.systems].toSorted()
+      })
     )
     expect(systems).toEqual(["Nintendo - Pokemon Mini", "Test System"])
   })
@@ -32,7 +31,7 @@ describe("DatCatalog — mixed XML + CMP fixture dir", () => {
       Effect.gen(function*() {
         const cat = yield* DatCatalog
         return cat.lookupBySha1("3333333333333333333333333333333333333333")
-      }),
+      })
     )
     expect(Option.isSome(match)).toBe(true)
     const some = Option.getOrThrow(match)
@@ -46,7 +45,7 @@ describe("DatCatalog — mixed XML + CMP fixture dir", () => {
       Effect.gen(function*() {
         const cat = yield* DatCatalog
         return cat.lookupBySha1("03c19d49263dff65d655d54b89fc4fdecf56d876")
-      }),
+      })
     )
     expect(Option.isSome(match)).toBe(true)
     const some = Option.getOrThrow(match)
@@ -60,7 +59,7 @@ describe("DatCatalog — mixed XML + CMP fixture dir", () => {
       Effect.gen(function*() {
         const cat = yield* DatCatalog
         return cat.lookupByCrc32("296DA9BB")
-      }),
+      })
     )
     expect(Option.isSome(match)).toBe(true)
   })
@@ -71,7 +70,7 @@ describe("DatCatalog — mixed XML + CMP fixture dir", () => {
       Effect.gen(function*() {
         const cat = yield* DatCatalog
         return cat.lookupByMd5("EF8984F9E252298296F373598CA63E7E")
-      }),
+      })
     )
     expect(Option.isSome(match)).toBe(true)
   })
@@ -82,7 +81,7 @@ describe("DatCatalog — mixed XML + CMP fixture dir", () => {
       Effect.gen(function*() {
         const cat = yield* DatCatalog
         return cat.lookupBySha1("deadbeefdeadbeefdeadbeefdeadbeefdeadbeef")
-      }),
+      })
     )
     expect(Option.isNone(match)).toBe(true)
   })
@@ -95,7 +94,7 @@ describe("DatCatalog — full packaged dats dir", () => {
       Effect.gen(function*() {
         const cat = yield* DatCatalog
         return { size: cat.size, systemCount: cat.systems.length }
-      }),
+      })
     )
     expect(stats.systemCount).toBeGreaterThan(100)
     expect(stats.size).toBeGreaterThan(10_000)

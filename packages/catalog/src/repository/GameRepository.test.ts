@@ -8,7 +8,7 @@ import { GameRepository } from "./GameRepository.ts"
 
 const TestLayer = GameRepository.Default.pipe(
   Layer.provideMerge(CatalogMigrator.layer),
-  Layer.provideMerge(CatalogSql.memory),
+  Layer.provideMerge(CatalogSql.memory)
 )
 
 const idA = 1 as GameId
@@ -21,7 +21,7 @@ const gameA: Game = {
   year: 1991,
   ratingIgdb: 9.3,
   ratingMoby: 8.7,
-  ratingUser: 10,
+  ratingUser: 10
 }
 
 describe("GameRepository", () => {
@@ -31,7 +31,7 @@ describe("GameRepository", () => {
         const repo = yield* GameRepository
         yield* repo.upsert(gameA)
         return yield* repo.findById(idA)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(Option.isSome(result)).toBe(true)
@@ -49,7 +49,7 @@ describe("GameRepository", () => {
         yield* repo.upsert(gameA)
         yield* repo.upsert(updated)
         return yield* repo.findById(idA)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(Option.isSome(result)).toBe(true)
@@ -63,7 +63,7 @@ describe("GameRepository", () => {
       Effect.gen(function*() {
         const repo = yield* GameRepository
         return yield* repo.findById(idB)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(result).toEqual(Option.none())
@@ -76,7 +76,7 @@ describe("GameRepository", () => {
         yield* repo.upsert(gameA)
         yield* repo.deleteById(idA)
         return yield* repo.findById(idA)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(result).toEqual(Option.none())
@@ -89,7 +89,7 @@ describe("GameRepository", () => {
       Effect.gen(function*() {
         const repo = yield* GameRepository
         yield* repo.upsert(badGame)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(exit._tag).toBe("Failure")
@@ -102,7 +102,7 @@ describe("GameRepository", () => {
       Effect.gen(function*() {
         const repo = yield* GameRepository
         yield* repo.upsert(badGame)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(exit._tag).toBe("Failure")
@@ -113,7 +113,7 @@ describe("GameRepository", () => {
       Effect.gen(function*() {
         const repo = yield* GameRepository
         yield* repo.findById(-1 as GameId)
-      }).pipe(Effect.provide(TestLayer)),
+      }).pipe(Effect.provide(TestLayer))
     )
 
     expect(exit._tag).toBe("Failure")
