@@ -6,6 +6,7 @@ knowledge: no queries, no ratings, no device concept.
 ## What it owns
 
 - `ProjectionWriter` — the batch interface both materialization modes satisfy
+- `SymlinkProjection` — the virtual layer: per-file symlinks into the CAS
 - `MemoryProjection` — an in-memory layer for orchestrator tests
 - Collision detection and chunking, shared by every implementation
 
@@ -49,3 +50,24 @@ target folder** and may contain separators, since layouts nest by system.
   for a 200k projection instead of 200,000, which keeps progress reporting and
   interruption possible without paying per-file fiber overhead. Chunking is an
   implementation detail and is not visible in the interface.
+
+## `SymlinkProjection`
+
+`layer({ storeRoot })` — links point at `storeRoot/<first2>/<sha1>`, matching the
+CAS sharding in VISION §9.
+
+- **Per-file, never per-folder.** The CAS is sharded by hash so there is no
+  per-system directory to link at, and a collection is a subset anyway.
+- **Renaming is free.** A blob has no name, so the link name _is_ the filename:
+  a rename creates one link and drops one, moving zero bytes.
+- **A regular file where a link is expected is never overwritten** — it comes
+  back as `occupied-by-real-file`. Anything the user put there by hand survives.
+- **A missing blob still gets a link.** A dangling symlink makes absence visible
+  in the folder rather than silently omitting the game, which is the behaviour
+  git-annex settled on for the same problem.
+- `reconcile` reads existing links with `readlink` — microseconds each — and
+  diffs against desired, so an unchanged rerun does no writes at all.
+
+The perf test is opt-in: `ROMSERVE_PERF=1`. It projects 200k links and asserts a
+floor of 10k/sec; measured baselines are ~155k/sec on Linux and ~21k/sec on
+macOS APFS.
