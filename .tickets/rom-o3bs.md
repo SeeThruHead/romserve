@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-q9tn
 tags: [architecture]
 ---
+
 # Eliminate every imperative loop
 
 This is a functional codebase. Remove all 27 for loops across packages and apps. for...of and for...in count — the rule is not merely about for(;;).
@@ -30,10 +31,9 @@ Do NOT reach for a loop on performance grounds. Array.prototype.forEach is a pla
 
 ## Acceptance Criteria
 
-- Zero ForStatement / ForOfStatement / ForInStatement in packages/*/src and apps/*/src, tests included
+- Zero ForStatement / ForOfStatement / ForInStatement in packages/_/src and apps/_/src, tests included
 - All oxlint-disable comments for no-await-in-loop removed
 - IO walks use bounded concurrency rather than sequential awaits
 - Seeded shuffle still deterministic: existing same-seed/different-seed tests pass unchanged
 - Symlink perf test (ROMSERVE_PERF=1) still clears its 10k/sec floor
 - Full suite green
-

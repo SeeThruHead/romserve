@@ -1,6 +1,4 @@
 import {
-  CatalogMigrator,
-  CatalogSql,
   DatCatalog,
   DatCatalogLive,
   GameCatalog,
@@ -22,6 +20,8 @@ import * as Flag from "effect/unstable/cli/Flag"
 import { mkdir, readdir } from "node:fs/promises"
 import { homedir } from "node:os"
 import { dirname, join, relative } from "node:path"
+import * as Database from "../platform/database.ts"
+import * as Migrator from "../platform/migrator.ts"
 
 export type ImportPlan = {
   readonly filename: string
@@ -164,8 +164,8 @@ export const persistentImport = (
       Layer.provide(
         GameCatalog.Default.pipe(Layer.provide(Repositories))
       ),
-      Layer.provide(CatalogMigrator.layer),
-      Layer.provide(CatalogSql.layer({ filename: config.db }))
+      Layer.provide(Migrator.layer),
+      Layer.provide(Database.layer({ filename: config.db }))
     )
 
     yield* Effect.gen(function*() {

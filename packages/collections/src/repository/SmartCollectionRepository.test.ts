@@ -3,13 +3,13 @@ import { describe, expect, test } from "vitest"
 import type { SmartCollectionRow } from "../schema/collection.ts"
 import type { Layout } from "../schema/layout.ts"
 import type { CollectionId } from "../schema/primitives.ts"
-import * as CollectionsSql from "../sql/client.ts"
-import * as CollectionsMigrator from "../sql/migrator.ts"
+import { migrations as collectionsMigrations } from "../sql/migrations/index.ts"
+import * as TestDatabase from "../testing/database.ts"
 import { SmartCollectionRepository } from "./SmartCollectionRepository.ts"
 
 const TestLayer = SmartCollectionRepository.Default.pipe(
-  Layer.provideMerge(CollectionsMigrator.layer),
-  Layer.provideMerge(CollectionsSql.memory)
+  Layer.provideMerge(TestDatabase.migratorFor(collectionsMigrations)),
+  Layer.provideMerge(TestDatabase.memory)
 )
 
 const layout: Layout = {

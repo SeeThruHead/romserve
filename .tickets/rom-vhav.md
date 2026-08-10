@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-q9tn
 tags: [architecture]
 ---
+
 # Rename renderSpecs to planProjection
 
 The name does not say what it does. Given a resolved game list and a layout it produces the file paths that should exist — 'Chrono Trigger' + '{system}/{title}.{ext}' -> 'snes/Chrono Trigger.sfc'. Pure, no IO.
@@ -25,4 +26,3 @@ The three-step vocabulary should read: the engine picks WHICH games, planProject
 - Symbol and file renamed, all references updated
 - workflows README describes the three steps in that vocabulary
 - Full suite green
-

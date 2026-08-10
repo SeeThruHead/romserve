@@ -1,10 +1,12 @@
 import { Effect, Layer } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"
 import { describe, expect, test } from "vitest"
-import * as CatalogSql from "../client.ts"
-import * as CatalogMigrator from "../migrator.ts"
+import * as TestDatabase from "../../testing/database.ts"
+import { migrations as catalogMigrations } from "./index.ts"
 
-const TestLayer = CatalogMigrator.layer.pipe(Layer.provideMerge(CatalogSql.memory))
+const TestLayer = TestDatabase.migratorFor(catalogMigrations).pipe(
+  Layer.provideMerge(TestDatabase.memory)
+)
 
 const expectedTables: Record<string, ReadonlyArray<string>> = {
   games: ["id", "title", "system", "year", "rating_igdb", "rating_moby", "rating_user"],
@@ -28,31 +30,6 @@ const expectedTables: Record<string, ReadonlyArray<string>> = {
     "proposed_tags",
     "discovered_at"
   ],
-  user_library: ["game_id", "status", "favorited", "added_at", "last_played_at"],
-  smart_collections: ["id", "name", "query", "parent_id"],
-  targets: [
-    "id",
-    "name",
-    "device_type",
-    "smart_collection_id",
-    "size_budget_bytes",
-    "delivery_method",
-    "system_weights",
-    "genre_weights"
-  ],
-  target_systems: ["target_id", "system"],
-  saves: [
-    "id",
-    "game_id",
-    "device_id",
-    "kind",
-    "slot",
-    "sha1",
-    "file_created_at",
-    "uploaded_at",
-    "size_bytes"
-  ],
-  target_profiles: ["id", "name", "source", "document", "updated_at"],
   dats: ["id", "source", "system", "name", "version", "file_sha1", "imported_at"]
 }
 
@@ -118,11 +95,7 @@ describe("001_initial migration", () => {
       "idx_import_review_sha1",
       "idx_rom_tags_tag",
       "idx_roms_game_id",
-      "idx_roms_system",
-      "idx_saves_game_id_device_id",
-      "idx_saves_sha1",
-      "idx_smart_collections_parent_id",
-      "idx_targets_smart_collection_id"
+      "idx_roms_system"
     ])
   })
 })

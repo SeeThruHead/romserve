@@ -1,6 +1,6 @@
 ---
 id: rom-gk7m
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-08-10T07:27:46Z
@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-q9tn
 tags: [architecture]
 ---
+
 # One SqlClient, owned by the shell
 
 Delete the duplicate SqlClient from collections. A deployable has exactly one database client; the shell provides it to every module at mount.
@@ -34,3 +35,18 @@ The reason the duplicate was written: eslint-plugin-boundaries forbids collectio
 - A test proves one transaction can span a catalog write and a collections write
 - Shared test-shell layer used by every domain's tests
 
+## Decisions taken during implementation
+
+- **Shells live in `apps/`, not `packages/`.** Investigated rather than assumed:
+  `packages/server` is an empty stub (`// @romserve/server`) that VISION §5
+  describes as HttpApi _handlers_, consumed by an app — not a process entry
+  point. The only composition root that exists today is `apps/cli`
+  (`persistentImport`), so the CLI is currently the only deployable.
+- **`packages/platform` holds the client constructor; apps compose it.** A
+  reusable platform package is still right — a future `apps/server` or desktop
+  app should share the same constructor rather than each writing its own — but
+  the act of _constructing_ a client belongs to the shell in `apps/`.
+- **Domains take `@romserve/platform` as a devDependency only.** Production code
+  in a domain never imports it; it requires the `SqlClient` tag, which comes
+  from `effect` itself. Tests need a concrete client, and that is the one place
+  a domain references the platform package.

@@ -11,8 +11,8 @@ import type { CollectionId } from "./schema/primitives.ts"
 import type { QueryNode } from "./schema/query.ts"
 import { SmartCollectionEngine } from "./SmartCollectionEngine.ts"
 import type { CollectionCycle } from "./SmartCollectionEngine.ts"
-import * as CollectionsSql from "./sql/client.ts"
-import * as CollectionsMigrator from "./sql/migrator.ts"
+import { migrations as collectionsMigrations } from "./sql/migrations/index.ts"
+import * as TestDatabase from "./testing/database.ts"
 
 const layout: Layout = {
   defaults: {
@@ -70,8 +70,8 @@ const harness = (candidates: ReadonlyArray<Candidate>) =>
   SmartCollectionEngine.Default.pipe(
     Layer.provideMerge(CandidateSource.fromArray(candidates)),
     Layer.provideMerge(SmartCollectionRepository.Default),
-    Layer.provideMerge(CollectionsMigrator.layer),
-    Layer.provideMerge(CollectionsSql.memory)
+    Layer.provideMerge(TestDatabase.migratorFor(collectionsMigrations)),
+    Layer.provideMerge(TestDatabase.memory)
   )
 
 const runWith = <A, E>(

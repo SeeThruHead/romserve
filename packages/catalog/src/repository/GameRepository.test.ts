@@ -2,13 +2,13 @@ import { Effect, Layer, Option } from "effect"
 import { describe, expect, test } from "vitest"
 import type { GameId } from "../schema/primitives.ts"
 import type { Game } from "../schema/rows.ts"
-import * as CatalogSql from "../sql/client.ts"
-import * as CatalogMigrator from "../sql/migrator.ts"
+import { migrations as catalogMigrations } from "../sql/migrations/index.ts"
+import * as TestDatabase from "../testing/database.ts"
 import { GameRepository } from "./GameRepository.ts"
 
 const TestLayer = GameRepository.Default.pipe(
-  Layer.provideMerge(CatalogMigrator.layer),
-  Layer.provideMerge(CatalogSql.memory)
+  Layer.provideMerge(TestDatabase.migratorFor(catalogMigrations)),
+  Layer.provideMerge(TestDatabase.memory)
 )
 
 const idA = 1 as GameId

@@ -1,34 +1,32 @@
-import { SqliteClient } from "@effect/sql-sqlite-bun"
+import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-bun"
 import { Effect, Layer } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"
 import type { SqlError } from "effect/unstable/sql/SqlError"
-
-export type CatalogSqlConfig = {
-  readonly filename: string
-}
 
 const camelToSnake = (s: string): string => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)
 const snakeToCamel = (s: string): string =>
   s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())
 
-const enableForeignKeys = Layer.effectDiscard(
+const foreignKeys = Layer.effectDiscard(
   Effect.gen(function*() {
     const sql = yield* Client.SqlClient
     yield* sql`PRAGMA foreign_keys = ON`
   })
 )
 
-export const layer = (
-  config: CatalogSqlConfig
-): Layer.Layer<SqliteClient.SqliteClient | Client.SqlClient, SqlError> =>
-  enableForeignKeys.pipe(
+export const memory: Layer.Layer<SqliteClient.SqliteClient | Client.SqlClient, SqlError> =
+  foreignKeys.pipe(
     Layer.provideMerge(SqliteClient.layer({
-      filename: config.filename,
+      filename: ":memory:",
       transformQueryNames: camelToSnake,
       transformResultNames: snakeToCamel
     }))
   )
 
-export const memory: Layer.Layer<SqliteClient.SqliteClient | Client.SqlClient, SqlError> = layer({
-  filename: ":memory:"
-})
+export const migratorFor = (
+  migrations: Record<string, Effect.Effect<unknown, SqlError, Client.SqlClient>>
+): Layer.Layer<never, SqliteMigrator.MigrationError | SqlError, Client.SqlClient> =>
+  SqliteMigrator.layer({
+    loader: SqliteMigrator.fromRecord(migrations),
+    table: "romserve_migrations"
+  })

@@ -2,13 +2,13 @@ import { Effect, Layer, Option } from "effect"
 import { describe, expect, test } from "vitest"
 import type { Sha1, TagString } from "../schema/primitives.ts"
 import type { ImportReview } from "../schema/rows.ts"
-import * as CatalogSql from "../sql/client.ts"
-import * as CatalogMigrator from "../sql/migrator.ts"
+import { migrations as catalogMigrations } from "../sql/migrations/index.ts"
+import * as TestDatabase from "../testing/database.ts"
 import { ImportReviewRepository } from "./ImportReviewRepository.ts"
 
 const TestLayer = ImportReviewRepository.Default.pipe(
-  Layer.provideMerge(CatalogMigrator.layer),
-  Layer.provideMerge(CatalogSql.memory)
+  Layer.provideMerge(TestDatabase.migratorFor(catalogMigrations)),
+  Layer.provideMerge(TestDatabase.memory)
 )
 
 const sha1A = "a".repeat(40) as Sha1

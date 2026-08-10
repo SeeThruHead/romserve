@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-q9tn
 tags: [architecture]
 ---
+
 # OpenTelemetry across every action
 
 100% OTEL. Effect gives it for free, so there is no reason not to have it. The exporter connection is a platform concern supplied by the shell.
@@ -36,4 +37,3 @@ The tracer layer is provided by the shell at mount, exactly like the SqlClient. 
 - Resolution spans carry candidate counts in and out
 - Tracer supplied by the shell; no domain constructs one
 - A test asserts spans are emitted for a full sync (in-memory span exporter)
-

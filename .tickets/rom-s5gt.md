@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-q9tn
 tags: [architecture]
 ---
+
 # Forbid imperative loops in lint
 
 Add no-restricted-syntax rules so loops cannot come back. Nothing currently catches them, which is how 15 were written in one sitting.
@@ -22,4 +23,3 @@ oxlint no-restricted-syntax entries for ForStatement, ForOfStatement, ForInState
 
 - Rule present in .oxlintrc.json and firing on a deliberately added loop
 - pnpm run lint green with zero suppressions of the new rule
-

@@ -1,16 +1,16 @@
 import { SqliteMigrator } from "@effect/sql-sqlite-bun"
+import { catalogMigrations } from "@romserve/catalog"
 import type { Layer } from "effect"
-import type * as SqlClient from "effect/unstable/sql/SqlClient"
+import type * as Client from "effect/unstable/sql/SqlClient"
 import type { SqlError } from "effect/unstable/sql/SqlError"
-import initial from "./migrations/001_initial.ts"
 
 export const layer: Layer.Layer<
   never,
   SqliteMigrator.MigrationError | SqlError,
-  SqlClient.SqlClient
+  Client.SqlClient
 > = SqliteMigrator.layer({
   loader: SqliteMigrator.fromRecord({
-    "1_initial": initial
+    ...catalogMigrations
   }),
-  table: "sql_migrations"
+  table: "romserve_migrations"
 })

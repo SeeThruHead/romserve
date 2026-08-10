@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@effect/platform-bun": "catalog:",
+    "@effect/sql-sqlite-bun": "catalog:",
     "@romserve/catalog": "workspace:*",
     "@romserve/core": "workspace:*",
     "@romserve/workflows": "workspace:*",

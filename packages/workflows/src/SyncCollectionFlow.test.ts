@@ -1,11 +1,11 @@
-import type { Candidate, CollectionId, Layout, SmartCollectionRow } from "@romserve/collections"
 import {
   CandidateSource,
-  CollectionsMigrator,
-  CollectionsSql,
+  collectionsMigrations,
   SmartCollectionEngine,
-  SmartCollectionRepository
+  SmartCollectionRepository,
+  TestDatabase
 } from "@romserve/collections"
+import type { Candidate, CollectionId, Layout, SmartCollectionRow } from "@romserve/collections"
 import type { ProjectionWriter } from "@romserve/targets"
 import { MemoryProjection, SymlinkProjection } from "@romserve/targets"
 import { Effect, Layer } from "effect"
@@ -90,8 +90,8 @@ const base = (candidates: ReadonlyArray<Candidate>) =>
   SmartCollectionEngine.Default.pipe(
     Layer.provideMerge(CandidateSource.fromArray(candidates)),
     Layer.provideMerge(SmartCollectionRepository.Default),
-    Layer.provideMerge(CollectionsMigrator.layer),
-    Layer.provideMerge(CollectionsSql.memory)
+    Layer.provideMerge(TestDatabase.migratorFor(collectionsMigrations)),
+    Layer.provideMerge(TestDatabase.memory)
   )
 
 const run = <A, E>(

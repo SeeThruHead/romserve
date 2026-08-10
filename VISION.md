@@ -399,6 +399,45 @@ Domains are isolated packages. **No domain imports from or directly calls anothe
 - **Future-proofing**: Any domain can be extracted into a separate process later — only its Service implementation moves (see "Future extraction" below)
 - **Clear boundaries**: Services + Schema force explicit, typed contracts between domains
 
+### Modules, shells, and platform
+
+> A module contains everything it needs **except platform concerns**.
+
+A module owns its domain logic, its schema, its repositories, its migrations, and — when it has one — its own RPC/HTTP/GraphQL endpoints. What it does _not_ own is anything about the process it happens to be running in.
+
+**Platform concerns belong to the shell**: the database connection, telemetry, logging, authentication, and the mounting of HTTP/RPC handlers. A shell constructs these and injects them into the modules it mounts. A module _requires_ a `SqlClient` and a tracer; it must never construct one.
+
+| Where                | What lives there                                                                                                             |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `apps/*`             | **Shells.** Composition roots. Each is a deployable that mounts modules and supplies platform.                               |
+| `packages/<domain>/` | **Modules.** Domain logic, schema, repositories, migrations, and their own endpoint definitions.                             |
+| `packages/<shared>/` | Genuinely shared pieces — an RPC contract both a server app and a web app need, or infrastructure two shells actually share. |
+
+Two rules keep this honest:
+
+- **Do not extract shared infrastructure until it is actually shared.** If one shell needs SQLite and Redis and a particular auth scheme, that lives in that app. Extract only when a second shell needs the same thing — and then name the package for what it is (`packages/auth`, `packages/telemetry`), never a grab-bag `packages/platform`.
+- **A module with its own endpoints does not need a separate "server" package.** Endpoints are defined by the module and mounted by the shell. A shared package is warranted only for something like an RPC _contract_ that a serving app and a calling app both import — apps cannot import each other, so that genuinely has to be a package.
+
+### One client per deployable
+
+**There is exactly one database client in a running process, constructed by the shell.**
+
+Two clients means two connections. Against `:memory:` that is two entirely separate databases; against a file it is two connections contending on SQLite's write lock, with no transaction able to span them. A flow that writes to two domains atomically is impossible the moment a second client exists.
+
+Repositories express this correctly by _requiring_ rather than providing:
+
+```ts
+static Default: Layer.Layer<GameRepository, never, SqlClient>
+```
+
+### Migrations
+
+Each module exports its migrations **as data** — a plain record of id → Effect. The shell composes every module's record into a **single migrator** over a **single bookkeeping table**.
+
+- **A migration touches exactly one module's tables.** A cross-module schema change is two migrations, not one. (The original `001_initial` created every table in the system — `smart_collections`, `targets`, `user_library`, `saves` — which made catalog the de facto owner of everything. It has been split.)
+- **Migration ids are global, so each module owns a numeric block**: catalog `1000-1999`, collections `2000-2999`, library `3000-3999`, the next module takes `4000`. A single migrator requires globally unique ids; blocks give that without forcing modules to coordinate on every migration.
+- **Cross-module foreign keys are avoided.** `user_library.game_id` no longer declares `REFERENCES games(id)`, because that would couple two modules at the schema level and make one un-extractable without the other.
+
 ### Domain Boundaries
 
 Each row is a package with a public Service (Effect Service + Schema-typed methods). Internals (repositories, queries, SQL) are private.
@@ -499,12 +538,14 @@ romserve/
     firmware/      # firmware checking and deployment
     workflows/     # top-level orchestrators composing domain Services
     ui/            # design system: tokens + 3-layer component architecture
-    server/        # HttpApi handlers, WebSocket, serves static frontend
-  apps/
+    server/        # shared RPC contract/client — imported by the app that serves
+                   # it and the apps that call it (apps cannot import each other)
+  apps/            # SHELLS. Each is a deployable: mounts modules, supplies
+                   # platform (database, telemetry, logging, auth, mounting).
     web/           # main dashboard PWA
     remote/        # phone remote control
     player/        # browser play (RetroArch WASM)
-    cli/           # CLI wrapping SDK
+    cli/           # CLI — currently the only shell with a composition root
   plugins/
     indexer-api/   # plugin interface definition (actual indexer in separate repo)
   docs/

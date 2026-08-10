@@ -13,8 +13,8 @@ import { RomTagRepository } from "./repository/RomTagRepository.ts"
 import type { ImportOutcome, Matched, Unmatched } from "./schema/import-outcome.ts"
 import type { GameId, Sha1, TagString } from "./schema/primitives.ts"
 import type { Game } from "./schema/rows.ts"
-import * as CatalogSql from "./sql/client.ts"
-import * as CatalogMigrator from "./sql/migrator.ts"
+import { migrations as catalogMigrations } from "./sql/migrations/index.ts"
+import * as TestDatabase from "./testing/database.ts"
 
 const RepoLayer = Layer.mergeAll(
   RomRepository.Default,
@@ -26,8 +26,8 @@ const RepoLayer = Layer.mergeAll(
 
 const TestLayer = GameCatalog.Default.pipe(
   Layer.provideMerge(RepoLayer),
-  Layer.provideMerge(CatalogMigrator.layer),
-  Layer.provideMerge(CatalogSql.memory)
+  Layer.provideMerge(TestDatabase.migratorFor(catalogMigrations)),
+  Layer.provideMerge(TestDatabase.memory)
 )
 
 const sha = (c: string): Sha1 => c.repeat(40) as Sha1
@@ -155,8 +155,8 @@ describe("GameCatalog.persistImport", () => {
         GameTagRepository.Default,
         ImportReviewRepository.Default
       )),
-      Layer.provideMerge(CatalogMigrator.layer),
-      Layer.provideMerge(CatalogSql.memory)
+      Layer.provideMerge(TestDatabase.migratorFor(catalogMigrations)),
+      Layer.provideMerge(TestDatabase.memory)
     )
 
     const result = await Effect.runPromise(

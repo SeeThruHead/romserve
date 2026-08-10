@@ -145,6 +145,9 @@ importers:
       '@effect/platform-bun':
         specifier: 'catalog:'
         version: 4.0.0-beta.50(effect@4.0.0-beta.50)
+      '@effect/sql-sqlite-bun':
+        specifier: 'catalog:'
+        version: 4.0.0-beta.50(effect@4.0.0-beta.50)
       '@romserve/catalog':
         specifier: workspace:*
         version: link:../../packages/catalog
@@ -325,6 +328,9 @@ importers:
       '@romserve/events':
         specifier: workspace:*
         version: link:../events
+      effect:
+        specifier: 'catalog:'
+        version: 4.0.0-beta.50
     devDependencies:
       '@types/bun':
         specifier: 'catalog:'

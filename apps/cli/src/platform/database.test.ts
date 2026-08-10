@@ -1,15 +1,15 @@
 import { Effect } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"
 import { describe, expect, test } from "vitest"
-import * as CatalogSql from "./client.ts"
+import * as Database from "./database.ts"
 
-describe("CatalogSql", () => {
+describe("Database", () => {
   test("memory layer opens an in-memory SQLite that executes SQL", async () => {
     const rows = await Effect.runPromise(
       Effect.gen(function*() {
         const sql = yield* Client.SqlClient
         return yield* sql`SELECT 1 as n`
-      }).pipe(Effect.provide(CatalogSql.memory))
+      }).pipe(Effect.provide(Database.memory))
     )
 
     expect(rows).toEqual([{ n: 1 }])
@@ -22,7 +22,7 @@ describe("CatalogSql", () => {
         yield* sql`CREATE TABLE t (id INTEGER PRIMARY KEY, label TEXT)`
         yield* sql`INSERT INTO t (id, label) VALUES (1, 'a'), (2, 'b')`
         return yield* sql`SELECT id, label FROM t ORDER BY id`
-      }).pipe(Effect.provide(CatalogSql.memory))
+      }).pipe(Effect.provide(Database.memory))
     )
 
     expect(rows).toEqual([
@@ -36,7 +36,7 @@ describe("CatalogSql", () => {
       Effect.gen(function*() {
         const sql = yield* Client.SqlClient
         return yield* sql`SELECT 42 as answer`
-      }).pipe(Effect.provide(CatalogSql.layer({ filename: ":memory:" })))
+      }).pipe(Effect.provide(Database.layer({ filename: ":memory:" })))
     )
 
     expect(rows).toEqual([{ answer: 42 }])
