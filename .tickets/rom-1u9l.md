@@ -1,6 +1,6 @@
 ---
 id: rom-1u9l
-status: in_progress
+status: closed
 deps: []
 links: []
 created: 2026-08-09T20:16:32Z

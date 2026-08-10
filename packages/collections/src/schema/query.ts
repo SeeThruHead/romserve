@@ -1,0 +1,47 @@
+import { Schema } from "effect"
+import { CollectionId, SystemSlug, TagString } from "./primitives.ts"
+
+const RatingSource = Schema.Literals(["igdb", "moby", "user"])
+
+const LibraryStatus = Schema.Literals([
+  "want_to_play",
+  "playing",
+  "finished",
+  "abandoned",
+  "thumbs_down"
+])
+
+export const Filter = Schema.TaggedUnion({
+  System: { systems: Schema.Array(SystemSlug) },
+  Tag: { tags: Schema.Array(TagString), mode: Schema.Literals(["all", "any"]) },
+  Rating: {
+    source: RatingSource,
+    min: Schema.NullOr(Schema.Number),
+    max: Schema.NullOr(Schema.Number)
+  },
+  LibraryStatus: { statuses: Schema.Array(LibraryStatus) },
+  Favorited: { value: Schema.Boolean },
+  NotIn: { collectionId: CollectionId }
+})
+export type Filter = typeof Filter.Type
+
+export const Operator = Schema.TaggedUnion({
+  TopN: {
+    n: Schema.Number.check(Schema.isInt(), Schema.isGreaterThan(0)),
+    perSystem: Schema.Boolean
+  },
+  Fit: { bytes: Schema.Number.check(Schema.isInt(), Schema.isGreaterThan(0)) },
+  Shuffle: { keepPinned: Schema.Boolean }
+})
+export type Operator = typeof Operator.Type
+
+export const QueryNode = Schema.Struct({
+  filters: Schema.Array(Filter),
+  operators: Schema.Array(Operator)
+})
+export type QueryNode = typeof QueryNode.Type
+
+export const hasFit = (query: QueryNode): boolean => query.operators.some((op) => op._tag === "Fit")
+
+export const referencedCollections = (query: QueryNode): ReadonlyArray<CollectionId> =>
+  query.filters.flatMap((filter) => filter._tag === "NotIn" ? [filter.collectionId] : [])
