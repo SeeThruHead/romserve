@@ -34,15 +34,10 @@ const mulberry32 = (seed: number): () => number => {
 
 const shuffled = <A>(items: ReadonlyArray<A>, seed: number): ReadonlyArray<A> => {
   const random = mulberry32(seed)
-  const out = [...items]
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1))
-    const a = out[i]!
-    const b = out[j]!
-    out[i] = b
-    out[j] = a
-  }
-  return out
+  return items
+    .map((item) => ({ item, key: random() }))
+    .toSorted((a, b) => a.key - b.key)
+    .map(({ item }) => item)
 }
 
 const ratingOf = (candidate: Candidate, source: "igdb" | "moby" | "user"): number | null => {
@@ -109,16 +104,14 @@ const takeTopN = (
 const fitToBudget = (
   candidates: ReadonlyArray<Candidate>,
   bytes: number
-): ReadonlyArray<Candidate> => {
-  const out: Array<Candidate> = []
-  let used = 0
-  for (const candidate of candidates) {
-    if (used + candidate.sizeBytes > bytes) continue
-    out.push(candidate)
-    used += candidate.sizeBytes
-  }
-  return out
-}
+): ReadonlyArray<Candidate> =>
+  candidates.reduce<{ readonly taken: ReadonlyArray<Candidate>; readonly used: number }>(
+    (state, candidate) =>
+      state.used + candidate.sizeBytes > bytes
+        ? state
+        : { taken: [...state.taken, candidate], used: state.used + candidate.sizeBytes },
+    { taken: [], used: 0 }
+  ).taken
 
 const applyOperator = (
   candidates: ReadonlyArray<Candidate>,
@@ -183,21 +176,22 @@ export class SmartCollectionEngine extends Context.Service<SmartCollectionEngine
             ? yield* source.all()
             : yield* resolveWith(collection.sourceId, trail)
 
-          let selected = collection.query.filters.reduce(applyLocalFilter, pool)
+          const filtered = collection.query.filters.reduce(applyLocalFilter, pool)
 
-          for (const excluded of excludedIds(collection.query)) {
-            const other = yield* resolveWith(excluded, trail)
-            const keys = new Set(other.map((c) => c.sha1))
-            selected = selected.filter((c) => !keys.has(c.sha1))
-          }
+          const excluded = yield* Effect.forEach(
+            excludedIds(collection.query),
+            (excludedId) => resolveWith(excludedId, trail)
+          )
+          const excludedKeys = new Set(excluded.flat().map((candidate) => candidate.sha1))
 
-          selected = selected.toSorted(byRatingThenSha1)
+          const remaining = filtered
+            .filter((candidate) => !excludedKeys.has(candidate.sha1))
+            .toSorted(byRatingThenSha1)
 
-          for (const operator of collection.query.operators) {
-            selected = applyOperator(selected, operator, collection.seed)
-          }
-
-          return selected
+          return collection.query.operators.reduce<ReadonlyArray<Candidate>>(
+            (selected, operator) => applyOperator(selected, operator, collection.seed),
+            remaining
+          )
         })
 
       return { resolve: (id: CollectionId) => resolveWith(id, []) }

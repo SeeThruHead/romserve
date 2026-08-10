@@ -103,7 +103,7 @@ const run = <A, E>(
   Effect.runPromise(
     Effect.gen(function*() {
       const repository = yield* SmartCollectionRepository
-      for (const row of rows) yield* repository.upsert(row)
+      yield* Effect.forEach(rows, (row) => repository.upsert(row))
       return yield* effect
     }).pipe(
       Effect.provide(Layer.mergeAll(base(candidates), writer))
@@ -122,10 +122,10 @@ describe("syncCollection", () => {
     }
   ]
 
-  for (const writer of writers) {
+  writers.forEach((writer) => {
     test(`resolves, renders, and writes a projection with ${writer.name}`, async () => {
       const candidates = [candidate(1), candidate(2, { system: "gb", format: "gb" })]
-      for (const c of candidates) seedBlob(Number(c.gameId))
+      candidates.forEach((c) => seedBlob(Number(c.gameId)))
 
       const outcome = await run(
         candidates,
@@ -140,11 +140,11 @@ describe("syncCollection", () => {
       expect(outcome.collisions).toEqual([])
       expect(outcome.path).toBe(targetPath)
     })
-  }
+  })
 
   test("re-running is a no-op", async () => {
     const candidates = [candidate(1), candidate(2)]
-    for (const c of candidates) seedBlob(Number(c.gameId))
+    candidates.forEach((c) => seedBlob(Number(c.gameId)))
     const rows = [collection(targetPath)]
 
     const first = await run(
@@ -171,7 +171,7 @@ describe("syncCollection", () => {
       candidate(1, { system: "snes" }),
       candidate(2, { system: "gb", format: "gb" })
     ]
-    for (const c of candidates) seedBlob(Number(c.gameId))
+    candidates.forEach((c) => seedBlob(Number(c.gameId)))
 
     const rows = [
       collection(targetPath, {
@@ -193,7 +193,7 @@ describe("syncCollection", () => {
 
   test("dropping a game from the query prunes it from the folder", async () => {
     const candidates = [candidate(1), candidate(2)]
-    for (const c of candidates) seedBlob(Number(c.gameId))
+    candidates.forEach((c) => seedBlob(Number(c.gameId)))
 
     await run(
       candidates,

@@ -82,7 +82,7 @@ const runWith = <A, E>(
   Effect.runPromise(
     Effect.gen(function*() {
       const repository = yield* SmartCollectionRepository
-      for (const row of rows) yield* repository.upsert(row)
+      yield* Effect.forEach(rows, (row) => repository.upsert(row))
       return yield* effect
     }).pipe(Effect.provide(harness(candidates))) as Effect.Effect<A, E>
   )

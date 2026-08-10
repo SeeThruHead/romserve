@@ -36,20 +36,23 @@ export type ImportPlan = {
 const casPathFor = (sha1: string): string =>
   `store/${sha1.slice(0, 2).toLowerCase()}/${sha1.toLowerCase()}`
 
-const walkFiles = async (root: string): Promise<Array<string>> => {
-  const out: Array<string> = []
-  const entries = await readdir(root, { withFileTypes: true })
-  for (const ent of entries) {
-    const full = join(root, ent.name)
-    if (ent.isDirectory()) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- sequential by design: parallel recursion exhausts file descriptors on large libraries
-      out.push(...(await walkFiles(full)))
-    } else if (ent.isFile()) {
-      out.push(full)
-    }
-  }
-  return out
-}
+const WALK_CONCURRENCY = 8
+
+const walkFiles = (root: string): Effect.Effect<ReadonlyArray<string>> =>
+  Effect.promise(() => readdir(root, { withFileTypes: true })).pipe(
+    Effect.flatMap((entries) =>
+      Effect.forEach(
+        entries,
+        (entry) => {
+          const full = join(root, entry.name)
+          if (entry.isDirectory()) return walkFiles(full)
+          return Effect.succeed(entry.isFile() ? [full] : [])
+        },
+        { concurrency: WALK_CONCURRENCY }
+      )
+    ),
+    Effect.map((nested) => nested.flat())
+  )
 
 export const dryRunImport = (
   romsDir: string
@@ -57,34 +60,29 @@ export const dryRunImport = (
   Effect.gen(function*() {
     const hasher = yield* Hasher
     const catalog = yield* DatCatalog
-    const paths = yield* Effect.promise(() => walkFiles(romsDir))
-    const plans: Array<ImportPlan> = []
-    for (const path of paths) {
-      const hashes = yield* hasher.hashFile(path)
-      const match = catalog.lookupBySha1(hashes.sha1)
-      const filename = relative(romsDir, path)
-      if (Option.isSome(match)) {
-        const m = match.value
-        plans.push({
-          filename,
-          sourcePath: path,
-          sha1: hashes.sha1,
-          status: "MATCHED",
-          system: m.system,
-          canonicalName: m.rom.name,
-          casPath: casPathFor(hashes.sha1)
+    const paths = yield* walkFiles(romsDir)
+
+    return yield* Effect.forEach(paths, (path) =>
+      hasher.hashFile(path).pipe(
+        Effect.map((hashes): ImportPlan => {
+          const filename = relative(romsDir, path)
+          const match = catalog.lookupBySha1(hashes.sha1)
+          const base = {
+            filename,
+            sourcePath: path,
+            sha1: hashes.sha1,
+            casPath: casPathFor(hashes.sha1)
+          }
+          return Option.isSome(match)
+            ? {
+              ...base,
+              status: "MATCHED",
+              system: match.value.system,
+              canonicalName: match.value.rom.name
+            }
+            : { ...base, status: "UNKNOWN" }
         })
-      } else {
-        plans.push({
-          filename,
-          sourcePath: path,
-          sha1: hashes.sha1,
-          status: "UNKNOWN",
-          casPath: casPathFor(hashes.sha1)
-        })
-      }
-    }
-    return plans
+      ))
   })
 
 const pad = (s: string, n: number): string => s.length >= n ? s : s + " ".repeat(n - s.length)

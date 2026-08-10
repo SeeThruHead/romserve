@@ -168,66 +168,54 @@ describe("parseDat — hash invariants", () => {
   })
 
   test("every ROM has a valid SHA1 (40 hex chars)", () => {
-    for (const game of nesGames) {
-      for (const rom of game.roms) {
-        expect(rom.sha1).toMatch(/^[0-9A-F]{40}$/i)
-      }
-    }
+    nesGames.flatMap((game) => game.roms).forEach((rom) => {
+      expect(rom.sha1).toMatch(/^[0-9A-F]{40}$/i)
+    })
   })
 
   test("every ROM has a valid CRC32 (8 hex chars)", () => {
-    for (const game of nesGames) {
-      for (const rom of game.roms) {
-        expect(rom.crc32).toMatch(/^[0-9A-F]{8}$/i)
-      }
-    }
+    nesGames.flatMap((game) => game.roms).forEach((rom) => {
+      expect(rom.crc32).toMatch(/^[0-9A-F]{8}$/i)
+    })
   })
 
   test("every ROM has a valid MD5 (32 hex chars)", () => {
-    for (const game of nesGames) {
-      for (const rom of game.roms) {
-        expect(rom.md5).toMatch(/^[0-9A-F]{32}$/i)
-      }
-    }
+    nesGames.flatMap((game) => game.roms).forEach((rom) => {
+      expect(rom.md5).toMatch(/^[0-9A-F]{32}$/i)
+    })
   })
 
   test("every ROM has a positive size", () => {
-    for (const game of nesGames) {
-      for (const rom of game.roms) {
-        expect(rom.size).toBeGreaterThan(0)
-      }
-    }
+    nesGames.flatMap((game) => game.roms).forEach((rom) => {
+      expect(rom.size).toBeGreaterThan(0)
+    })
   })
 
   test("every game has a non-empty name", () => {
-    for (const game of nesGames) {
+    nesGames.forEach((game) => {
       expect(game.name.length).toBeGreaterThan(0)
-    }
+    })
   })
 
   test("every ROM has a non-empty filename", () => {
-    for (const game of nesGames) {
-      for (const rom of game.roms) {
-        expect(rom.name.length).toBeGreaterThan(0)
-      }
-    }
+    nesGames.flatMap((game) => game.roms).forEach((rom) => {
+      expect(rom.name.length).toBeGreaterThan(0)
+    })
   })
 
   test("every game has at least one ROM", () => {
-    for (const game of nesGames) {
+    nesGames.forEach((game) => {
       expect(game.roms.length).toBeGreaterThan(0)
-    }
+    })
   })
 
   test("no duplicate SHA1 hashes across all ROMs", () => {
     const seen = new Set<string>()
-    for (const game of nesGames) {
-      for (const rom of game.roms) {
-        const lower = rom.sha1.toLowerCase()
-        expect(seen.has(lower)).toBe(false)
-        seen.add(lower)
-      }
-    }
+    nesGames.flatMap((game) => game.roms).forEach((rom) => {
+      const lower = rom.sha1.toLowerCase()
+      expect(seen.has(lower)).toBe(false)
+      seen.add(lower)
+    })
   })
 })
 
@@ -264,12 +252,12 @@ describe("parseDat — generated inputs", () => {
   )("all hashes are preserved through parsing", (games) => {
     const xml = buildDatXml(games)
     const dat = parseDat(xml)
-    for (let i = 0; i < games.length; i++) {
-      expect(dat.games[i]!.roms[0]!.sha1).toBe(games[i]!.sha1)
-      expect(dat.games[i]!.roms[0]!.crc32).toBe(games[i]!.crc32)
-      expect(dat.games[i]!.roms[0]!.md5).toBe(games[i]!.md5)
-      expect(dat.games[i]!.roms[0]!.size).toBe(games[i]!.size)
-    }
+    games.forEach((game, i) => {
+      expect(dat.games[i]!.roms[0]!.sha1).toBe(game.sha1)
+      expect(dat.games[i]!.roms[0]!.crc32).toBe(game.crc32)
+      expect(dat.games[i]!.roms[0]!.md5).toBe(game.md5)
+      expect(dat.games[i]!.roms[0]!.size).toBe(game.size)
+    })
   })
 
   fcTest.prop(
@@ -277,9 +265,9 @@ describe("parseDat — generated inputs", () => {
   )("all game names are preserved through parsing", (games) => {
     const xml = buildDatXml(games)
     const dat = parseDat(xml)
-    for (let i = 0; i < games.length; i++) {
-      expect(dat.games[i]!.name).toBe(games[i]!.name)
-    }
+    games.forEach((game, i) => {
+      expect(dat.games[i]!.name).toBe(game.name)
+    })
   })
 })
 

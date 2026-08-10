@@ -19,46 +19,48 @@ export type Collisions = {
   readonly failed: ReadonlyArray<FailedSpec>
 }
 
-export const partitionCollisions = (specs: ReadonlyArray<LinkSpec>): Collisions => {
-  const byName = new Map<string, Array<LinkSpec>>()
-  for (const spec of specs) {
-    const existing = byName.get(spec.name)
-    if (existing === undefined) byName.set(spec.name, [spec])
+const groupByName = (specs: ReadonlyArray<LinkSpec>): Map<string, Array<LinkSpec>> =>
+  specs.reduce((groups, spec) => {
+    const existing = groups.get(spec.name)
+    if (existing === undefined) groups.set(spec.name, [spec])
     else existing.push(spec)
+    return groups
+  }, new Map<string, Array<LinkSpec>>())
+
+const collisionDetail = (name: string, shas: ReadonlySet<string>): string =>
+  `${shas.size} different blobs render to "${name}": ${Array.from(shas).toSorted().join(", ")}`
+
+export const partitionCollisions = (specs: ReadonlyArray<LinkSpec>): Collisions => {
+  const groups = Array.from(groupByName(specs), ([name, group]) => ({
+    name,
+    group,
+    shas: new Set(group.map((spec) => spec.sha1))
+  }))
+
+  return {
+    unique: groups.filter(({ shas }) => shas.size === 1).map(({ group }) => group[0]!),
+    failed: groups
+      .filter(({ shas }) => shas.size > 1)
+      .flatMap(({ group, name, shas }) =>
+        group.map((spec) => ({
+          spec,
+          reason: "name-collision" as const,
+          detail: collisionDetail(name, shas)
+        }))
+      )
   }
-
-  const unique: Array<LinkSpec> = []
-  const failed: Array<FailedSpec> = []
-
-  for (const [name, group] of byName) {
-    const distinct = new Set(group.map((s) => s.sha1))
-    if (distinct.size === 1) {
-      unique.push(group[0]!)
-      continue
-    }
-    for (const spec of group) {
-      failed.push({
-        spec,
-        reason: "name-collision",
-        detail: `${distinct.size} different blobs render to "${name}": ${
-          [...distinct].toSorted().join(", ")
-        }`
-      })
-    }
-  }
-
-  return { unique, failed }
 }
 
 export const chunk = <A>(
   items: ReadonlyArray<A>,
   size: number
-): ReadonlyArray<ReadonlyArray<A>> => {
-  if (items.length <= size) return items.length === 0 ? [] : [items]
-  const out: Array<ReadonlyArray<A>> = []
-  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size))
-  return out
-}
+): ReadonlyArray<ReadonlyArray<A>> =>
+  items.length === 0
+    ? []
+    : Array.from(
+      { length: Math.ceil(items.length / size) },
+      (_, batch) => items.slice(batch * size, batch * size + size)
+    )
 
 export class ProjectionWriter extends Context.Service<ProjectionWriter, {
   readonly project: (

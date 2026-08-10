@@ -250,11 +250,10 @@ describe("GameCatalog.persistImport — invariant", () => {
           const catalog = yield* GameCatalog
           const games = yield* GameRepository
           const sql = yield* Client.SqlClient
-          for (const o of outcomes) {
-            if (o._tag === "Matched") {
-              yield* games.upsert(seedGame(o.gameId))
-            }
-          }
+          yield* Effect.forEach(
+            outcomes.filter((o) => o._tag === "Matched"),
+            (o) => games.upsert(seedGame(o.gameId))
+          )
           yield* catalog.persistImport(outcomes)
           const romsRows = yield* sql<{ sha1: string; gameId: number | null }>`
             SELECT sha1, game_id AS "gameId" FROM roms
@@ -269,7 +268,7 @@ describe("GameCatalog.persistImport — invariant", () => {
       )
       const reviewed = new Set(result.reviewRows.map((r) => r.sha1))
 
-      for (const o of outcomes) {
+      outcomes.forEach((o) => {
         const inRomMatched = romMatched.has(o.sha1)
         const inReview = reviewed.has(o.sha1)
         expect(inRomMatched !== inReview).toBe(true)
@@ -280,7 +279,7 @@ describe("GameCatalog.persistImport — invariant", () => {
           expect(inRomMatched).toBe(false)
           expect(inReview).toBe(true)
         }
-      }
+      })
     }
   )
 })

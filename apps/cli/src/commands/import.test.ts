@@ -34,17 +34,31 @@ afterEach(async () => {
 
 const blobPathFor = (sha1: string): string => path.join(storeRoot, sha1.slice(0, 2), sha1)
 
-const snapshotDb = async (filename: string): Promise<Buffer> => fs.readFile(filename)
+const snapshotDb = (filename: string): Record<string, ReadonlyArray<unknown>> => {
+  const db = new Database(filename, { readonly: true })
+  try {
+    const tables = db
+      .query<{ name: string }, []>(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+      )
+      .all()
+    return Object.fromEntries(
+      tables.map(({ name }) => [name, db.query(`SELECT * FROM "${name}"`).all()])
+    )
+  } finally {
+    db.close()
+  }
+}
 
 const listStore = async (root: string): Promise<ReadonlyArray<string>> => {
-  const entries: Array<string> = []
   const shards = await fs.readdir(root)
-  for (const shard of shards.toSorted()) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- sequential by design: parallel recursion exhausts file descriptors on large libraries
-    const names = await fs.readdir(path.join(root, shard))
-    for (const n of names.toSorted()) entries.push(`${shard}/${n}`)
-  }
-  return entries
+  const nested = await Promise.all(
+    shards.toSorted().map(async (shard) => {
+      const names = await fs.readdir(path.join(root, shard))
+      return names.toSorted().map((name) => `${shard}/${name}`)
+    })
+  )
+  return nested.flat()
 }
 
 describe("persistentImport", () => {
@@ -76,21 +90,21 @@ describe("persistentImport", () => {
     }
   })
 
-  test("re-running is idempotent: byte-identical DB + identical CAS listing", async () => {
+  test("re-running is idempotent: identical rows in every table + identical CAS listing", async () => {
     await Effect.runPromise(
       persistentImport(ROMS_DIR, { storeRoot, db: dbPath, catalogDir: CATALOG_DIR })
     )
     const firstStore = await listStore(storeRoot)
-    const firstDb = await snapshotDb(dbPath)
+    const firstDb = snapshotDb(dbPath)
 
     await Effect.runPromise(
       persistentImport(ROMS_DIR, { storeRoot, db: dbPath, catalogDir: CATALOG_DIR })
     )
     const secondStore = await listStore(storeRoot)
-    const secondDb = await snapshotDb(dbPath)
+    const secondDb = snapshotDb(dbPath)
 
     expect(secondStore).toEqual(firstStore)
-    expect(secondDb.equals(firstDb)).toBe(true)
+    expect(secondDb).toEqual(firstDb)
   })
 })
 

@@ -78,11 +78,9 @@ game (
       const dat = parseCmpDat(
         await loadFixture("Nintendo - Pokemon Mini.dat")
       )
-      for (const game of dat.games) {
-        for (const rom of game.roms) {
-          expect(rom.sha1).toMatch(/^[0-9A-F]{40}$/i)
-        }
-      }
+      dat.games.flatMap((game) => game.roms).forEach((rom) => {
+        expect(rom.sha1).toMatch(/^[0-9A-F]{40}$/i)
+      })
     })
   })
 

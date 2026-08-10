@@ -130,7 +130,7 @@ describe("ImportFlow.importDirectory", () => {
     // CAS: one blob per unique sha1, sharded correctly.
     const blobPaths = allSha1s.map((sha1) => path.join(storeRoot, sha1.slice(0, 2), sha1))
     const stats = await Promise.all(blobPaths.map((p) => fs.stat(p)))
-    for (const s of stats) expect(s.isFile()).toBe(true)
+    stats.forEach((s) => expect(s.isFile()).toBe(true))
     expect(new Set(blobPaths).size).toBe(5)
 
     // persistImport received 5 outcomes with correct tags and gameId assignment.
@@ -143,12 +143,12 @@ describe("ImportFlow.importDirectory", () => {
     expect(unmatched).toHaveLength(2)
     expect(new Set(matched.map((o) => o.sha1))).toEqual(new Set(matchedSha1s))
     expect(new Set(unmatched.map((o) => o.sha1))).toEqual(new Set(unmatchedSha1s))
-    for (const m of matched) {
+    matched.forEach((m) => {
       expect(m._tag).toBe("Matched")
       if (m._tag === "Matched") {
         expect(m.gameId).toBeGreaterThanOrEqual(100)
       }
-    }
+    })
   })
 
   test("persistImport failure surfaces through the Effect error channel", async () => {

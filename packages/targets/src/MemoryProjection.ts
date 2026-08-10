@@ -12,6 +12,27 @@ const folderOf = (state: MemoryProjectionState, path: string): Map<string, strin
   return created
 }
 
+const writeBatch = (
+  folder: Map<string, string>,
+  batch: ReadonlyArray<LinkSpec>
+): { created: number; unchanged: number } =>
+  batch.reduce(
+    (counts, spec) => {
+      if (folder.get(spec.name) === spec.sha1) {
+        return { created: counts.created, unchanged: counts.unchanged + 1 }
+      }
+      folder.set(spec.name, spec.sha1)
+      return { created: counts.created + 1, unchanged: counts.unchanged }
+    },
+    { created: 0, unchanged: 0 }
+  )
+
+const pruneFolder = (folder: Map<string, string>, wanted: ReadonlySet<string>): number =>
+  Array.from(folder.keys())
+    .filter((name) => !wanted.has(name))
+    .filter((name) => folder.delete(name))
+    .length
+
 const write = (
   state: MemoryProjectionState,
   path: string,
@@ -21,30 +42,19 @@ const write = (
   const { failed, unique } = partitionCollisions(specs)
   const folder = folderOf(state, path)
 
-  let created = 0
-  let unchanged = 0
+  const written = chunk(unique, CHUNK_SIZE)
+    .map((batch) => writeBatch(folder, batch))
+    .reduce(
+      (total, batch) => ({
+        created: total.created + batch.created,
+        unchanged: total.unchanged + batch.unchanged
+      }),
+      { created: 0, unchanged: 0 }
+    )
 
-  for (const batch of chunk(unique, CHUNK_SIZE)) {
-    for (const spec of batch) {
-      if (folder.get(spec.name) === spec.sha1) unchanged += 1
-      else {
-        folder.set(spec.name, spec.sha1)
-        created += 1
-      }
-    }
-  }
+  const removed = prune ? pruneFolder(folder, new Set(unique.map((spec) => spec.name))) : 0
 
-  let removed = 0
-  if (prune) {
-    const wanted = new Set(unique.map((s) => s.name))
-    for (const name of Array.from(folder.keys())) {
-      if (wanted.has(name)) continue
-      folder.delete(name)
-      removed += 1
-    }
-  }
-
-  return { created, unchanged, removed, failed }
+  return { ...written, removed, failed }
 }
 
 export const layer = (state: MemoryProjectionState): Layer.Layer<ProjectionWriter> =>

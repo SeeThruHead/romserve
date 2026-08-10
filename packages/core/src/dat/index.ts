@@ -34,28 +34,22 @@ export class DatIndex {
   }
 
   static fromMany(dats: ReadonlyArray<DatFile>): DatIndex {
-    const bySha1 = new Map<string, DatMatch>()
-    const byCrc32 = new Map<string, DatMatch>()
-    const byMd5 = new Map<string, DatMatch>()
-    const systems: Array<string> = []
-    let size = 0
+    const matches = dats.flatMap((dat) =>
+      dat.games.flatMap((game) =>
+        game.roms.map((rom): DatMatch => ({ game, rom, system: dat.header.name }))
+      )
+    )
 
-    for (const dat of dats) {
-      const system = dat.header.name
-      systems.push(system)
+    const indexBy = (key: (match: DatMatch) => string): Map<string, DatMatch> =>
+      new Map(matches.map((match) => [key(match).toLowerCase(), match] as const))
 
-      for (const game of dat.games) {
-        size++
-        for (const rom of game.roms) {
-          const match: DatMatch = { game, rom, system }
-          bySha1.set(rom.sha1.toLowerCase(), match)
-          byCrc32.set(rom.crc32.toLowerCase(), match)
-          byMd5.set(rom.md5.toLowerCase(), match)
-        }
-      }
-    }
-
-    return new DatIndex(bySha1, byCrc32, byMd5, systems, size)
+    return new DatIndex(
+      indexBy((match) => match.rom.sha1),
+      indexBy((match) => match.rom.crc32),
+      indexBy((match) => match.rom.md5),
+      dats.map((dat) => dat.header.name),
+      dats.reduce((total, dat) => total + dat.games.length, 0)
+    )
   }
 
   get size(): number {

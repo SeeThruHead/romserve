@@ -22,26 +22,28 @@ type Existing = {
   readonly foreign: Set<string>
 }
 
-const readExisting = (root: string): Existing => {
-  const links = new Map<string, string>()
-  const foreign = new Set<string>()
+type Entry =
+  | { readonly kind: "link"; readonly name: string; readonly sha1: string }
+  | { readonly kind: "foreign"; readonly name: string }
 
-  const walk = (dir: string, prefix: string): void => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const rel = prefix === "" ? entry.name : `${prefix}/${entry.name}`
-      const full = path.join(dir, entry.name)
-      if (entry.isSymbolicLink()) {
-        links.set(rel, path.basename(fs.readlinkSync(full)))
-      } else if (entry.isDirectory()) {
-        walk(full, rel)
-      } else {
-        foreign.add(rel)
-      }
+const walk = (dir: string, prefix: string): ReadonlyArray<Entry> =>
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry): ReadonlyArray<Entry> => {
+    const name = prefix === "" ? entry.name : `${prefix}/${entry.name}`
+    const full = path.join(dir, entry.name)
+    if (entry.isSymbolicLink()) {
+      return [{ kind: "link", name, sha1: path.basename(fs.readlinkSync(full)) }]
     }
-  }
+    return entry.isDirectory() ? walk(full, name) : [{ kind: "foreign", name }]
+  })
 
-  if (fs.existsSync(root)) walk(root, "")
-  return { links, foreign }
+const readExisting = (root: string): Existing => {
+  const entries = fs.existsSync(root) ? walk(root, "") : []
+  return {
+    links: new Map(
+      entries.filter((e) => e.kind === "link").map((e) => [e.name, e.sha1] as const)
+    ),
+    foreign: new Set(entries.filter((e) => e.kind === "foreign").map((e) => e.name))
+  }
 }
 
 const ensureDirectory = (root: string): void => {
@@ -90,15 +92,11 @@ const linkOne = (
   }
 }
 
-const prune = (root: string, existing: Existing, wanted: ReadonlySet<string>): number => {
-  let removed = 0
-  for (const name of existing.links.keys()) {
-    if (wanted.has(name)) continue
-    fs.rmSync(path.join(root, name), { force: true })
-    removed += 1
-  }
-  return removed
-}
+const prune = (root: string, existing: Existing, wanted: ReadonlySet<string>): number =>
+  Array.from(existing.links.keys())
+    .filter((name) => !wanted.has(name))
+    .map((name) => fs.rmSync(path.join(root, name), { force: true }))
+    .length
 
 const write = (
   config: SymlinkProjectionConfig,
@@ -112,20 +110,20 @@ const write = (
   const failed = [...collisions]
   const existing = readExisting(root)
 
-  let created = 0
-  let unchanged = 0
+  const outcomes = chunk(unique, CHUNK_SIZE).flatMap((batch) =>
+    batch.map((spec) => linkOne(root, config.storeRoot, spec, existing, failed))
+  )
 
-  for (const batch of chunk(unique, CHUNK_SIZE)) {
-    for (const spec of batch) {
-      const outcome = linkOne(root, config.storeRoot, spec, existing, failed)
-      if (outcome === "created") created += 1
-      else if (outcome === "unchanged") unchanged += 1
-    }
+  const removed = shouldPrune
+    ? prune(root, existing, new Set(unique.map((spec) => spec.name)))
+    : 0
+
+  return {
+    created: outcomes.filter((outcome) => outcome === "created").length,
+    unchanged: outcomes.filter((outcome) => outcome === "unchanged").length,
+    removed,
+    failed
   }
-
-  const removed = shouldPrune ? prune(root, existing, new Set(unique.map((s) => s.name))) : 0
-
-  return { created, unchanged, removed, failed }
 }
 
 const attempt = (

@@ -40,9 +40,10 @@ describe("GameId", () => {
 
 describe("SystemSlug", () => {
   test("accepts each seed system", () => {
-    for (const slug of ["nes", "snes", "gb", "gbc", "gba", "genesis"] as const) {
+    const slugs = ["nes", "snes", "gb", "gbc", "gba", "genesis"] as const
+    slugs.forEach((slug) => {
       expect(Schema.decodeUnknownSync(SystemSlug)(slug)).toBe(slug)
-    }
+    })
   })
 
   test("rejects unknown slugs", () => {

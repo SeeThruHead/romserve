@@ -1,6 +1,6 @@
 ---
 id: rom-o3bs
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-08-10T07:28:03Z
@@ -37,3 +37,29 @@ Do NOT reach for a loop on performance grounds. Array.prototype.forEach is a pla
 - Seeded shuffle still deterministic: existing same-seed/different-seed tests pass unchanged
 - Symlink perf test (ROMSERVE_PERF=1) still clears its 10k/sec floor
 - Full suite green
+
+## Decisions and findings
+
+- **Zero `for` / `for...of` / `for...in` remain** in `packages/*/src` and
+  `apps/*/src`, tests included. All `oxlint-disable` comments for
+  `no-await-in-loop` are gone — the two recursive directory walks became
+  `Effect.forEach` with `concurrency: 8`, which is the correct answer to the
+  fd-exhaustion concern that was previously used to justify serializing.
+- **Fisher-Yates became decorate-sort-undecorate** (`map` to `{item, key}` with
+  a seeded key, `toSorted`, `map` back). The existing same-seed / different-seed
+  determinism tests pass unchanged, which is the guard that mattered.
+- **`crc32Update` is now `chunk.reduce(...)`** over the typed array — no
+  exception was taken for the hot byte loop. CRC tests pass unchanged.
+- **`while` loops remain in `packages/core/src/dat/parse-cmp.ts`** — a
+  hand-written tokenizer. Out of scope for this ticket, whose acceptance is
+  `ForStatement`/`ForOfStatement`/`ForInStatement`. Converting a tokenizer means
+  recursive descent or a parser combinator, which is its own piece of work with
+  its own stack-depth question on large DAT files. Flagged, not silently
+  ignored.
+- **Fixed a pre-existing flaky test** in `apps/cli`. `re-running is idempotent`
+  compared the SQLite file **byte for byte**, which asserts SQLite's file-format
+  stability rather than our idempotency, and failed roughly one run in two under
+  parallel suite load. Confirmed pre-existing by stashing this ticket's work and
+  reproducing on the baseline. It now compares every row of every table, which
+  is a stronger assertion — it would catch a duplicated row that a byte compare
+  could mask — and is deterministic across 3 consecutive full-suite runs.

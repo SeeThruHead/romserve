@@ -22,46 +22,49 @@ const isDatFile = (name: string): boolean => {
   return lower.endsWith(".dat") || lower.endsWith(".xml")
 }
 
-const walk = async (root: string): Promise<Array<string>> => {
-  const entries = await readdir(root, { withFileTypes: true })
-  const out: Array<string> = []
-  for (const ent of entries) {
-    const full = join(root, ent.name)
-    if (ent.isDirectory()) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- sequential by design: parallel recursion exhausts file descriptors on large libraries
-      out.push(...(await walk(full)))
-    } else if (ent.isFile() && isDatFile(ent.name)) {
-      out.push(full)
-    }
-  }
-  return out
-}
+const WALK_CONCURRENCY = 8
+
+const walk = (root: string): Effect.Effect<ReadonlyArray<string>, unknown> =>
+  Effect.tryPromise(() => readdir(root, { withFileTypes: true })).pipe(
+    Effect.flatMap((entries) =>
+      Effect.forEach(
+        entries,
+        (entry) => {
+          const full = join(root, entry.name)
+          if (entry.isDirectory()) return walk(full)
+          return Effect.succeed(entry.isFile() && isDatFile(entry.name) ? [full] : [])
+        },
+        { concurrency: WALK_CONCURRENCY }
+      )
+    ),
+    Effect.map((nested) => nested.flat())
+  )
+
+const readDat = (path: string): Effect.Effect<DatFile, unknown> =>
+  Effect.tryPromise(() => readFile(path, "utf-8")).pipe(
+    Effect.flatMap((text) =>
+      Effect.try({
+        try: () => parseAnyDat(text),
+        catch: (cause) =>
+          new Error(
+            `Failed to parse ${path}: ${cause instanceof Error ? cause.message : String(cause)}`,
+            { cause }
+          )
+      })
+    )
+  )
 
 const loadIndex = (root: string): Effect.Effect<DatIndex, DatCatalogError> =>
-  Effect.tryPromise({
-    try: async () => {
-      const paths = await walk(root)
-      const dats: Array<DatFile> = []
-      for (const path of paths) {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- sequential by design: parallel recursion exhausts file descriptors on large libraries
-        const text = await readFile(path, "utf-8")
-        try {
-          dats.push(parseAnyDat(text))
-        } catch (cause) {
-          throw new Error(
-            `Failed to parse ${path}: ${cause instanceof Error ? cause.message : String(cause)}`,
-            { cause: cause }
-          )
-        }
-      }
-      return DatIndex.fromMany(dats)
-    },
-    catch: (cause) =>
+  walk(root).pipe(
+    Effect.flatMap((paths) => Effect.forEach(paths, readDat, { concurrency: WALK_CONCURRENCY })),
+    Effect.map((dats) => DatIndex.fromMany(dats)),
+    Effect.mapError((cause) =>
       new DatCatalogError({
         reason: `Failed to load DAT catalog from ${root}`,
         cause
       })
-  })
+    )
+  )
 
 export const DatCatalogLive = (
   root: string

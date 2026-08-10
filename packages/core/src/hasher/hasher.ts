@@ -21,25 +21,21 @@ export class Hasher extends Context.Service<Hasher, {
 // CRC32 — IEEE 802.3 polynomial 0xEDB88320, standard table-driven implementation
 // ---------------------------------------------------------------------------
 
-const crc32Table: Uint32Array = (() => {
-  const table = new Uint32Array(256)
-  for (let n = 0; n < 256; n++) {
-    let c = n
-    for (let k = 0; k < 8; k++) {
-      c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1
-    }
-    table[n] = c >>> 0
-  }
-  return table
-})()
+const crc32Entry = (byte: number): number =>
+  Array.from({ length: 8 }).reduce<number>(
+    (c) => (c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1),
+    byte
+  ) >>> 0
 
-const crc32Update = (crc: number, chunk: Uint8Array): number => {
-  let c = crc ^ 0xFFFFFFFF
-  for (let i = 0; i < chunk.length; i++) {
-    c = crc32Table[(c ^ chunk[i]!) & 0xFF]! ^ (c >>> 8)
-  }
-  return (c ^ 0xFFFFFFFF) >>> 0
-}
+const crc32Table: Uint32Array = Uint32Array.from(
+  Array.from({ length: 256 }, (_, byte) => crc32Entry(byte))
+)
+
+const crc32Update = (crc: number, chunk: Uint8Array): number =>
+  (chunk.reduce(
+    (c, byte) => crc32Table[(c ^ byte) & 0xFF]! ^ (c >>> 8),
+    crc ^ 0xFFFFFFFF
+  ) ^ 0xFFFFFFFF) >>> 0
 
 // ---------------------------------------------------------------------------
 // Live implementation — streams the file once, updates three hashers in parallel

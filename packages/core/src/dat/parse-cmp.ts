@@ -80,20 +80,14 @@ const parseBody = (tokens: ReadonlyArray<Token>, start: number): { body: Body; e
   throw new Error("Unclosed block")
 }
 
-const getString = (body: Body, key: string): string | undefined => {
-  for (const e of body.entries) {
-    if (e.key === key && typeof e.value === "string") return e.value
-  }
-  return undefined
-}
+const getString = (body: Body, key: string): string | undefined =>
+  body.entries.find((entry) => entry.key === key && typeof entry.value === "string")
+    ?.value as string | undefined
 
-const getBlocks = (body: Body, key: string): Array<Body> => {
-  const out: Array<Body> = []
-  for (const e of body.entries) {
-    if (e.key === key && typeof e.value !== "string") out.push(e.value)
-  }
-  return out
-}
+const getBlocks = (body: Body, key: string): Array<Body> =>
+  body.entries
+    .filter((entry) => entry.key === key && typeof entry.value !== "string")
+    .map((entry) => entry.value as Body)
 
 const parseRom = (body: Body): DatRom => ({
   name: getString(body, "name") ?? "",

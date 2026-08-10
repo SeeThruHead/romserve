@@ -185,33 +185,27 @@ describe("DatIndex", () => {
     })
 
     test("every ROM is findable by SHA1", () => {
-      for (const game of dat.games) {
-        for (const rom of game.roms) {
-          const result = index.lookupBySha1(rom.sha1)
-          expect(result).toBeDefined()
-          expect(result!.rom.sha1).toBe(rom.sha1)
-        }
-      }
+      dat.games.flatMap((game) => game.roms).forEach((rom) => {
+        const result = index.lookupBySha1(rom.sha1)
+        expect(result).toBeDefined()
+        expect(result!.rom.sha1).toBe(rom.sha1)
+      })
     })
 
     test("every ROM is findable by CRC32", () => {
-      for (const game of dat.games) {
-        for (const rom of game.roms) {
-          const result = index.lookupByCrc32(rom.crc32)
-          expect(result).toBeDefined()
-          expect(result!.rom.crc32).toBe(rom.crc32)
-        }
-      }
+      dat.games.flatMap((game) => game.roms).forEach((rom) => {
+        const result = index.lookupByCrc32(rom.crc32)
+        expect(result).toBeDefined()
+        expect(result!.rom.crc32).toBe(rom.crc32)
+      })
     })
 
     test("every ROM is findable by MD5", () => {
-      for (const game of dat.games) {
-        for (const rom of game.roms) {
-          const result = index.lookupByMd5(rom.md5)
-          expect(result).toBeDefined()
-          expect(result!.rom.md5).toBe(rom.md5)
-        }
-      }
+      dat.games.flatMap((game) => game.roms).forEach((rom) => {
+        const result = index.lookupByMd5(rom.md5)
+        expect(result).toBeDefined()
+        expect(result!.rom.md5).toBe(rom.md5)
+      })
     })
   })
 })
