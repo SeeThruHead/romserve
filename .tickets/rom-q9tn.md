@@ -1,6 +1,6 @@
 ---
 id: rom-q9tn
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-08-10T07:27:46Z
