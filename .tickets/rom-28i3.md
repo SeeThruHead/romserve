@@ -1,6 +1,6 @@
 ---
 id: rom-28i3
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-08-09T20:17:41Z
@@ -39,3 +39,15 @@ The engine returns games. It never learns what a symlink is, what a path is, or 
 - Filters compose: system + tag + rating + library status
 - top-N per system works across a multi-system collection
 - Property test: resolving twice with an unchanged library and fixed seed yields identical output
+
+## Decisions taken during implementation
+
+- **The engine does not query `roms`/`games` directly.** Domains may not reach
+  into another domain's tables (VISION §5, enforced by `eslint-plugin-boundaries`),
+  and `collections` cannot import `@romserve/catalog`. So the engine declares a
+  `CandidateSource` port — `all() => Effect<ReadonlyArray<Candidate>>` — and the
+  orchestrator (`rom-xtlh`) provides the catalog-backed implementation. This also
+  matches the ticket's "load once, select in memory": the port hands over the
+  whole candidate set once.
+- **Seeded shuffle uses mulberry32**, a 4-line integer PRNG, rather than a
+  dependency. Deterministic per seed and stable across platforms.

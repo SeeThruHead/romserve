@@ -13,7 +13,7 @@ device profiles anywhere in this package — see VISION §2.
 
 - The `SmartCollection` schema and its two halves, `QueryNode` and `Layout`
 - The `smart_collections` table, its migration, and its repository
-- (Later) query resolution — see `SmartCollectionEngine`
+- Query resolution — `SmartCollectionEngine`
 
 ## Schemas
 
@@ -81,6 +81,34 @@ deleteById: ;
 
 `Default` layer requires `SqlClient`.
 
+### `SmartCollectionEngine`
+
+```ts
+resolve: ;
+;((id: CollectionId) =>
+  Effect<ReadonlyArray<Candidate>, CollectionCycle | CollectionNotFound | Error>)
+```
+
+`Default` layer requires `SmartCollectionRepository` and `CandidateSource`.
+
+Resolution order within a collection: pool (store or parent) → filters →
+`NotIn` exclusions → deterministic sort → operators, in declared order.
+
+Errors: `CollectionCycle` carries the full `path` of ids that formed the loop;
+`CollectionNotFound` carries the missing id.
+
+### `CandidateSource`
+
+```ts
+all: ;
+;(() => Effect<ReadonlyArray<Candidate>>)
+```
+
+A **port**, not an implementation. The engine cannot read `roms`/`games` —
+domains may not reach into another domain's tables — so the orchestrator
+supplies a catalog-backed layer. `CandidateSource.fromArray(candidates)` is
+provided for tests.
+
 ## Non-obvious behaviour
 
 - **This package owns its own SQL client and migrator.** Domains may not import
@@ -92,3 +120,15 @@ deleteById: ;
   checks run against the encoded row too, where `query` is still a string, so the
   filter accepts either representation. Without that, the check silently passed
   on the write path.
+
+- **The engine never queries the store.** It declares the `CandidateSource` port
+  and receives the whole candidate set once, which is also what the performance
+  design calls for: 200k rows of `(sha1, title, system, size)` is ~40MB, so
+  selection happens in memory rather than as per-game SQL.
+- **Seeded shuffle is mulberry32**, four lines of integer math rather than a
+  dependency. Rotation is achieved by changing the seed — an input — so
+  resolution stays a pure function of `(library, collection, seed)`.
+- **A cycle can only be created by updating an existing collection.** The
+  `source_id` foreign key rejects a forward reference to a row that does not
+  exist yet, so `a -> b -> a` is reachable only via a later update. Cycle
+  detection is still required, and is tested that way.
