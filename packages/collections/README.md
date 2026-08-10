@@ -68,25 +68,20 @@ Helpers: `rulesFor(layout, system)` resolves defaults + override;
 
 ### `SmartCollectionRepository`
 
-```ts
-upsert: ;
-;((collection: SmartCollectionRow) => Effect<void, SchemaError | SqlError>)
-findById: ;
-;((id: CollectionId) => Effect<Option<SmartCollectionRow>, SchemaError | SqlError>)
-list: ;
-;(() => Effect<ReadonlyArray<SmartCollectionRow>, SchemaError | SqlError>)
-deleteById: ;
-;((id: CollectionId) => Effect<void, SchemaError | SqlError>)
+```
+upsert     (collection: SmartCollectionRow) => Effect<void, SchemaError | SqlError>
+findById   (id: CollectionId) => Effect<Option<SmartCollectionRow>, SchemaError | SqlError>
+list       () => Effect<ReadonlyArray<SmartCollectionRow>, SchemaError | SqlError>
+deleteById (id: CollectionId) => Effect<void, SchemaError | SqlError>
 ```
 
 `Default` layer requires `SqlClient`.
 
 ### `SmartCollectionEngine`
 
-```ts
-resolve: ;
-;((id: CollectionId) =>
-  Effect<ReadonlyArray<Candidate>, CollectionCycle | CollectionNotFound | Error>)
+```
+resolve (id: CollectionId)
+  => Effect<ReadonlyArray<Candidate>, CollectionCycle | CollectionNotFound | Error>
 ```
 
 `Default` layer requires `SmartCollectionRepository` and `CandidateSource`.
@@ -99,9 +94,8 @@ Errors: `CollectionCycle` carries the full `path` of ids that formed the loop;
 
 ### `CandidateSource`
 
-```ts
-all: ;
-;(() => Effect<ReadonlyArray<Candidate>>)
+```
+all () => Effect<ReadonlyArray<Candidate>>
 ```
 
 A **port**, not an implementation. The engine cannot read `roms`/`games` —
