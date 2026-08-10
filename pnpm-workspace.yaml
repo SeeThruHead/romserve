@@ -2,6 +2,16 @@ packages:
   - "packages/*"
   - "apps/*"
 
+# pnpm 11 errors on unapproved build scripts, and `pnpm run` dep-checks before
+# every script — so an unfilled entry here blocks every command in the repo.
+# Only toolchain binaries are allowed; §8's "post-install scripts stay disabled"
+# rule is about Playwright browsers, which are still installed explicitly.
+allowBuilds:
+  dprint: true             # downloads the formatter binary — format/format:check need it
+  esbuild: true            # vite + vitest
+  unrs-resolver: true      # native resolver for eslint-plugin-import-x
+  msgpackr-extract: false  # optional native accelerator, pure-JS fallback is fine
+
 # Single-version policy: every package declares deps as `catalog:` so pnpm
 # enforces one resolved version across the entire monorepo. Bump versions
 # here and here only.

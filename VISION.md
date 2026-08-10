@@ -46,9 +46,14 @@ You have 15+ devices that play retro games. Each has different folder layouts, d
 ```
 Store (all ROMs, deduped by hash)
   └→ Library (your personal collection, ratings, play status)
-       └→ Smart Collections (queries over your library)
-            └→ Targets (devices that receive the results)
+       └→ Smart Collections (query + layout → a folder)
 ```
+
+**There are no devices in this system. There are folders that answer queries.**
+
+RomServe has no device registry, no capability table, no per-console model, and no notion that an EverDrive 64 plays N64 games. `system` is a column on `roms`; restricting a collection to N64 is an enum match, the same operation as restricting it to `rating > 7`. If you are building a folder for an N64 flash cart, you know it is an N64 flash cart — you write that clause. The system does not need to know why.
+
+This is the central simplification. Everything that looked like it needed a device concept turned out to be either a query the user writes, or a layout the folder declares.
 
 ### Store
 
@@ -60,14 +65,59 @@ Your personal collection within the Store. Games you own, have played, want to p
 
 ### Smart Collections
 
-A Smart Collection is a **server-side query** that produces a list of ROMs. Examples:
+A Smart Collection is the system's one composite entity:
+
+```
+Smart Collection = query + layout + path + materialization
+```
+
+- **query** — which ROMs (composable, see below)
+- **layout** — what the files are named and where they sit inside the folder
+- **path** — which folder to write
+- **materialization** — symlinks or real copies
+
+That is the entire model. A collection is a folder that answers a query. Examples of the query half:
 
 - "All GBA platformers rated above 7"
 - "Top 100 SNES games"
 - "Games I've favorited"
-- "Games I haven't played yet, weighted toward genres I like"
+- "N64, top 150 by rating, that fits in 60GB"
 
-Smart Collections are live — they update as your library changes. The query engine, weighting algorithm, and size budget fitting all run server-side against SQLite. The frontend sends a collection definition; the server returns a resolved game list.
+Smart Collections are live — they re-resolve as the store and library change. Resolution runs server-side against SQLite; the frontend sends a definition, the server returns a resolved game list.
+
+#### Queries compose; there is only one kind
+
+A query's candidate pool is either the store or **another collection**. There is no separate species of query for device capability, for taste, or for size — those are usage patterns, not types. Modeling them as distinct concepts would buy nothing and cost a type distinction at every boundary.
+
+Composition makes the interesting cases fall out with no new features:
+
+- **Partitioning** — "512GB of ROMs across two 256GB cards" is two collections, the second saying *"…and not in collection A"*.
+- **Shared narrowing** — an "N64, no sports" collection used as the base for two differently-curated cards.
+- **Layered curation** — "best rated" → "cart systems only" → "fits 512MB" is three levels, and there is no reason to cap it.
+
+Nesting is arbitrary depth, guarded by cycle detection. (An earlier draft capped inheritance at two levels; once composition is the primitive, any cap is arbitrary.)
+
+#### Resolution is a pure function
+
+Same inputs, same output, always. Randomized selection — "surprise me with 15 games, but keep my favorites pinned" — is achieved by taking a **seed as an input**, not by resolution being impure. Rotating the shuffle means changing the seed. The seed is persisted per collection so that a sync interrupted halfway does not reshuffle on retry.
+
+#### Weighting System
+
+For size-constrained collections, weighted selection:
+
+1. **Favorites / thumbs-up**: Highest priority, always included
+2. **Currently playing**: Always included
+3. **User preferences**: "I really like platformers", "I care about GBA more than PC Engine"
+4. **Ratings**: External ratings (IGDB, MobyGames) as baseline
+5. **System priority**: per-collection system weights
+6. **Genre priority**: "Platformers > RPGs > Puzzle > Everything else"
+7. **Fill**: After priorities satisfied, fill remaining space with a balanced mix
+
+Size fitting is a query operator (`fit(bytes)`), not a property of a device.
+
+#### Pre-baked queries are seed data, not a concept
+
+RomServe ships starter collections — "MiSTer", "Analog Pocket", "EverDrive 64" — as ordinary seed rows with a sensible query and layout already filled in. They are editable, forkable, and deletable like anything the user writes. They are a convenience, not a class of object, and nothing in the code branches on them.
 
 #### Weighting System
 
@@ -81,26 +131,34 @@ For size-constrained targets (SD cards), Smart Collections use weighted selectio
 6. **Genre priority**: "Platformers > RPGs > Puzzle > Everything else"
 7. **Fill**: After priorities satisfied, fill remaining space with a balanced mix
 
-#### Collection Inheritance
+### Layout
 
-Each Target gets one Smart Collection (which can inherit from a base). Two levels max:
+The other half of a collection. Selection answers *which games*; layout answers *what bytes go where* — `folderTemplate`, `filenameTemplate`, ordinal folders, sidecar files, format conversion. These are different verbs over different domains: you cannot express `/Assets/snes/common/{title}.sfc` as a query, and you cannot express `rating > 7` as a path.
+
+The pipeline is always:
 
 ```
-Base Collection: "All my favorites + top rated games"
-  └→ Pocket Collection (inherits): "...but only cart systems, weighted toward handhelds"
-  └→ MiSTer Collection (inherits): "...but all systems, weighted toward arcade/console"
-  └→ Android Collection (inherits): "...but top 100 per system only"
+query → games → layout → files → writer
 ```
 
-### Targets
+See [Layout](#10-layout) for the document shape.
 
-A Target is a device or destination. Each Target has:
+#### Materialization, not transport
 
-- Which systems it supports (auto-filters collections)
-- Directory layout / format requirements
-- Delivery method (SMB symlinks, SyncThing, SD card, browser)
-- Size budget (for SD cards)
-- One Smart Collection assigned to it
+RomServe does not know or care how a folder reaches a device. It writes a projection to a **path**; whether that path is a local directory, a Samba export, a mounted SD card, or a SyncThing folder is the operating system's concern. There is no delivery-method enum, no per-protocol code path, no transport plugins.
+
+The only axis that changes RomServe's behavior is **materialization**:
+
+| Mode | What is written | Cost | Reconcile via | Used for |
+| --- | --- | --- | --- | --- |
+| `virtual` | Symlinks pointing into the CAS | ~6.5µs/file | `readlink` | SMB shares, local frontends, anything on the server's own filesystem |
+| `materialized` | Real files copied out of the CAS | I/O bound | manifest | SD cards, EverDrives, GDEMU, anything physically removable |
+
+Both modes are driven by the *same* Smart Collection and the *same* writer interface (see `ProjectionWriter` in `packages/targets`). Selection logic never learns which mode it's feeding.
+
+**Virtual delivery over SMB needs no userspace filesystem.** Samba resolves symlinks server-side when configured with `follow symlinks = yes`, `wide links = yes`, and `unix extensions = no` — the client sees ordinary files and never knows a link was involved. Because `wide links` allows reads through links pointing anywhere the Samba user can reach, the projection should be a dedicated export.
+
+**Projections are always per-file, never per-folder.** The CAS is sharded by hash (`store/ab/abcdef…`), so there is no per-system directory to link at; and a Smart Collection is by definition a subset, so a folder link would deliver everything and defeat the query. Per-file links are also what makes renaming free: a blob has no name, so the link name *is* the filename, and renaming a game relinks one entry without moving a byte.
 
 ---
 
@@ -194,14 +252,13 @@ An open question for build time: do we **lock the filename per (target, game) af
 
 Sync has two very different problems. ROMs are append-only and read-only on devices (no conflict possible). Saves are write-heavy, must preserve history, and can diverge across devices. One protocol cannot serve both.
 
-#### ROMs: SyncThing
+#### ROMs: whatever moves a folder
 
-Manage SyncThing, don't replace it:
+ROMs are append-only and read-only on devices, so they need no protocol of their own. RomServe writes a projection folder containing exactly the target's collection; getting that folder to the device is the OS's job — a Samba export, a SyncThing folder, an rsync job, a mounted SD card.
 
-- SyncThing syncs the projected per-target ROM tree (symlinks / hard links into the CAS)
-- RomServe manages `.stignore` per device — ignore list = inverse of the device's Smart Collection
 - Devices are **read-only** for ROMs: no write-back, no conflict
-- No file duplication on the server — SyncThing sees projections, real blobs live in the CAS
+- No file duplication on the server — consumers see projections, real blobs live in the CAS
+- **No ignore-list management.** An earlier design had RomServe write a per-device `.stignore` equal to the inverse of that device's Smart Collection. That is redundant: if the projection folder contains exactly the collection, there is nothing to exclude. Expressing the same filter twice — once as a query, once as inverted ignore patterns — only creates drift.
 
 SyncThing is the wrong tool for saves: silent last-write-wins destroys history. For saves we run our own protocol.
 
@@ -238,19 +295,33 @@ Save files — save RAM, save states, auto-save — are just files. Every time a
 
 The UI is organized around **games**. Open "Link to the Past" → see every save that exists for it. Click a slot → see every version ever uploaded for that slot, across every device. The device is a column, not the subject.
 
-#### Recency wins on sync
+#### Saves are a DAG, not a log
 
-The detail that matters most to users is **when a save was created**, not what number it has. Sync uses recency:
+Saves form a **version graph with parent pointers** — git for save files. Every save row records the save it descended from. Two saves sharing a parent are a branch. Nothing is ever overwritten, and no version has to be declared the loser.
 
-- On pull, a device receives the most recent save per slot for its games.
-- Slot numbers on the device can be **renumbered** so save states appear in chronological order for RetroArch/MiSTer to display them sensibly. The number is a display artifact; the time is the truth.
-- Offered as an option — some users will want their numbers preserved.
+**Parentage is known, not guessed.** Git tracks lineage because the client tracks HEAD. An emulator writes a `.srm` with no metadata at all — but RomServe knows what it *laid down on each device at the last sync*, so:
 
-We are not going to over-rely on auto-save as a lineage thread. Users turn it off; RetroArch misorders new save states after a load; it's not a reliable signal.
+> the parent of an upload is the save that device was holding for that `(game, slot)` when it last synced
 
-#### Conflicts
+That requires no cooperation from the emulator, no timestamp comparison, and no reliance on auto-save ordering (users disable it, and RetroArch misorders states after a load — it was never a trustworthy lineage signal).
 
-When two devices were both offline and both wrote to a slot, we keep both versions (CAS makes this free) and surface the conflict in the UI for the user to resolve. This is the same problem every cloud save system has; we'll handle it the same way — keep everything, let the user pick.
+Sync semantics fall out of the graph:
+
+| Situation | Meaning | Action |
+| --- | --- | --- |
+| upload's parent == device's head | linear progress | **fast-forward** — no conflict, nothing to ask |
+| parent is an ancestor, not the head | two devices advanced independently | **branch** — keep both, surface in UI |
+| device pulls a different branch tip | user chose a line to continue | **checkout** — that becomes the device's head |
+
+So the A → B, A → C case resolves itself: both devices pulled A, both wrote, both push with `parent = A`. The divergence is *detected structurally* rather than inferred, and neither side is discarded. Reconciliation is deferred indefinitely — branches can sit unmerged forever at no cost.
+
+**There is no merge.** Save files are opaque binaries; there is no three-way merge of a `.srm`. The available operations are branch, checkout, and abandon. The UI must not imply otherwise. What it *can* do is name branches, so users see "Kefka run (Deck)" versus "Kefka run (Pocket)" instead of two hashes.
+
+Recency survives only as a **display default** — "show me the tip of the most recently advanced branch" — never as a conflict-resolution rule.
+
+#### Slot numbers are a rendering concern
+
+Slot numbers on a device can be **renumbered** on delivery so save states appear in chronological order for RetroArch/MiSTer. The graph holds the truth; the number is a display artifact. Offered as an option — some users will want their numbers preserved.
 
 #### Possible modes (decide later)
 
@@ -703,34 +774,24 @@ user_library (
   last_played_at TEXT
 )
 
--- Query-based dynamic lists
+-- The one composite entity: a folder that answers a query.
+-- Replaces the former targets / target_profiles / target_systems trio.
 smart_collections (
   id INTEGER PRIMARY KEY,
   name TEXT,
-  query TEXT,            -- JSON: system filters, genre filters, rating thresholds, etc.
-  parent_id INTEGER REFERENCES smart_collections(id)
-)
-
--- Device destinations
-targets (
-  id INTEGER PRIMARY KEY,
-  name TEXT,
-  device_type TEXT,      -- references device profile
-  smart_collection_id INTEGER REFERENCES smart_collections(id),
-  size_budget_bytes INTEGER,
-  delivery_method TEXT,  -- symlink, syncthing, sd_card, smb, browser
+  query TEXT,            -- JSON: filters, operators, source (store or another collection)
+  source_id INTEGER REFERENCES smart_collections(id),  -- null = source is the store
+  layout TEXT,           -- JSON: templates, aliases, formats, sidecars, ordinals
+  path TEXT,             -- folder to write; transport is the OS's problem
+  materialization TEXT,  -- "virtual" | "materialized" — selects the ProjectionWriter layer
+  seed INTEGER,          -- persisted, so randomized selection is stable across retries
   system_weights TEXT,   -- JSON
   genre_weights TEXT     -- JSON
 )
 
-target_systems (
-  target_id INTEGER REFERENCES targets(id),
-  system TEXT
-)
-
 -- Save files. One row per upload. Rows are never updated or deleted —
 -- that's how we get history and safety without a separate backup system.
--- "Current save for this device + slot" is just the most recent row.
+-- parent_id makes this a DAG: two rows sharing a parent are a branch.
 saves (
   id INTEGER PRIMARY KEY,
   game_id INTEGER REFERENCES games(id),
@@ -738,9 +799,22 @@ saves (
   kind TEXT,             -- save_ram | save_state | auto_save
   slot TEXT,             -- filename on the device: "001", "auto", "Pre-Kefka"
   sha1 TEXT,             -- pointer to the blob in the CAS
+  parent_id INTEGER REFERENCES saves(id),  -- null = root of a line
+  branch_name TEXT,      -- user-facing label, auto-seeded from device name
   file_created_at TEXT,  -- on-device mtime (when the user actually wrote the file)
   uploaded_at TEXT,
   size_bytes INTEGER
+)
+
+-- What each device is currently holding, per game + slot. This is what makes
+-- parentage knowable: the next upload from a device descends from its head.
+device_heads (
+  device_id INTEGER,
+  game_id INTEGER REFERENCES games(id),
+  slot TEXT,
+  save_id INTEGER REFERENCES saves(id),
+  synced_at TEXT,
+  PRIMARY KEY (device_id, game_id, slot)
 )
 
 -- Target profiles: declarative documents describing how to deliver to a device.
@@ -793,24 +867,31 @@ The user should never need to understand DAT files, No-Intro, or Redump:
 
 ---
 
-## 10. Target Profiles
+## 10. Layout
 
-Target profiles are **user-editable declarative documents**, not a hardcoded device matrix in source. Users add, clone, and edit profiles for their own devices — RomServe ships seed profiles as data that can be overridden.
+Layout is the half of a Smart Collection that turns a resolved game list into files on disk. It is a **user-editable declarative document**, not a hardcoded device matrix in source.
 
 ### Why declarative
 
-There are too many devices, distros, and layouts to cover exhaustively in code: Cannoli, Knulli, Batocera, MiSTer FPGA, Analog Pocket, EmulationStation Desktop Edition, ROCKNIX, MuOS, AmberELEC, every flavor of handheld. The target landscape changes faster than we can ship releases. If a user wants to support a device we've never heard of, they write a profile — no pull request, no waiting for us.
+There are too many folder conventions to cover exhaustively in code: Cannoli, Knulli, Batocera, MiSTer FPGA, Analog Pocket, EmulationStation Desktop Edition, ROCKNIX, MuOS, AmberELEC, every flavor of handheld. The landscape changes faster than we can ship releases. If someone wants a folder shaped for a device we've never heard of, they write a layout — no pull request, no waiting for us.
 
-### Profile document shape
+This is also the only place device-shaped knowledge is allowed to exist, and it exists as *data describing a folder*, never as a device entity with behavior.
 
-A profile is one JSON/YAML document covering everything needed to deliver content to a device:
+### Layout document shape
+
+Layout is one JSON/YAML document describing how files are rendered:
 
 ```
 {
   id: "analog-pocket",
   name: "Analog Pocket",
-  delivery: "sd_card",              # sd_card | syncthing | smb | symlink | browser | copy
-  systemAliases: {                  # canonical system → this device's slug
+  materialization: "materialized",  # virtual | materialized — the only axis RomServe branches on
+  path: "/mnt/pocket-sd",           # a folder. SD card, SMB export, SyncThing dir — all the same here.
+  defaults: {                       # applied to every system unless overridden below
+    folderTemplate: "/Assets/{system}/common/",
+    filenameTemplate: "{title}.{ext}"
+  },
+  systemAliases: {                  # canonical system → the slug this folder wants
     "nes": "nes", "snes": "snes", "gb": "gb", ...
   },
   systems: {
@@ -838,17 +919,33 @@ Key points:
 
 - **System aliases** normalize the messy real-world naming (`snes` vs `SuperNintendo` vs `Super Nintendo Entertainment System`) to RomServe's canonical systems
 - **Templates** use `{title}`, `{region}`, `{ext}`, `{slot}` placeholders — the delivery engine renders paths at sync time
-- **Format conversion** is declared (e.g. `cue+bin → chd`) and runs on the server; devices receive exactly what the profile requests
+- **Format conversion** is declared (e.g. `cue+bin → chd`) and runs on the server; devices receive exactly what the profile requests. Conversion and zip-at-export are inherently materialized-only concerns and live inside `CopyProjection`.
 - **Saves paths live in the profile too** — bidirectional, because the sync client reads saves from the same paths it wrote them to
-- **Delivery method** tells RomServe whether to produce symlinks, a SyncThing-visible projection, an SD card image, or stream over the browser
+- **Materialization** selects which `ProjectionWriter` layer runs. It is a Layer choice made when the flow is constructed, not a runtime branch in the writing code.
+
+### Saves are never virtualized
+
+Even on a fully virtual target, **save files are always real files**. A symlink into the CAS would make the emulator write *through* the link and mutate a content-addressed blob in place — the hash would no longer describe the contents and the store's central invariant would break.
+
+So the rule is: **ROMs virtual where supported, saves always materialized**, then re-hashed and re-ingested on upload. This is also why the rename-in-lockstep invariant (§3.3) matters — the ROM link and the save file must be laid down under the same name in the same pass, because emulators locate `Zelda.srm` by its position next to `Zelda.sfc`.
 
 ### Editing
 
 A visual profile editor (form-driven, with live preview of what paths a given game would resolve to) is the goal. JSON/YAML editing remains a power-user escape hatch — and profiles are exportable/shareable as files, so communities can pass around profiles for niche devices.
 
-### Compatibility matrix
+### Sidecars and generated index files
 
-Derived, not declared. For each game, RomServe walks every enabled target profile and asks "can this profile deliver this game?" The answer produces the "which devices can play this?" matrix without any central device registry.
+A projection is not only ROM files. Some folders need a generated file *describing* the folder: `gamelist.xml` for ES-DE (including favorites), a menu index for GDEMU, `.m3u` files for multi-disc games. These are the same feature — the layout declares an index to emit and its format — so favorites-in-ES-DE and the Dreamcast menu stop being special cases.
+
+### Ordinals are stateful
+
+Some layouts number their folders (`/01/`, `/02/`) rather than naming them. The ordinal is assigned at projection time and is not derivable from game metadata, so a template alone cannot produce it — the layout declares *that* the folder is ordinal-numbered, and the manifest remembers *which* number each game got.
+
+Assignment must be stable: if a game is `03` today it must remain `03` after new games are added, or every sync renumbers the whole card and rewrites every file. This is the same pattern as the persisted shuffle seed — the rule is pure, its application to a particular folder accretes a little state.
+
+### No compatibility matrix
+
+An earlier draft derived a "which devices can play this game?" matrix by walking every profile. That feature is **cut**. It required exactly the device-capability registry this design eliminates, and nothing depends on it. A user restricting a collection to N64 already knows why.
 
 ---
 
@@ -978,6 +1075,8 @@ Each package README follows the same skeleton: one-line description, what it own
 | Cross-domain coordination | Top-level orchestrators | Explicit Effect pipelines over domain Services. No event bus until one is actually needed. |
 | Future extraction | `@effect/rpc` swap    | Service interfaces are Schema-typed; local Layer → RPC Layer, orchestrators unchanged. |
 | Test runner      | Vitest only           | Single runner for server + client + Storybook stories                |
+| Projection language | TypeScript, no Rust | Measured: 200k symlinks in **1.3s** (155k/sec) from plain JS on Linux. The work is `symlinkat`-bound, so a native rewrite saves ~1µs on a ~6.5µs op. Incremental diffing is a ~1000x win; a second language is a ~1.3x one. The `ProjectionWriter` Service boundary keeps a native swap available if it is ever measured to be needed. |
+| Effect granularity | Batch, not per-file | 200k fibers with per-file error channels cost more than the syscalls. Services take a batch, loop plainly inside, and chunk (~5k) for progress and interruption. |
 
 ### Legal Architecture
 
@@ -1010,8 +1109,22 @@ Week 1 — no code, just design:
 
 ## 16. Not Building Yet
 
+### Current scope: ROM delivery only
+
+The build focus is **delivering ROMs to folders and keeping that delivery correct** as the store grows and queries change. Nothing else. That means: import into the CAS, resolve a query, render a layout, write the projection, reconcile it on every subsequent run.
+
+Deferred — designed in this document, not being built now:
+
+- **Saves** (§3.4, §3.6). The DAG design stands; no code until ROM delivery is done.
+- **Firmware** (§3.8). Device-shaped by nature, so it becomes a **sister tool in the monorepo** with its own model. It must never reintroduce a device entity into collections.
+- Browser play (§3.7), Blockbuster mode (§3.9), Hype mode (§3.10)
+
+### Never
+
 - On-the-fly format conversion via FUSE (too CPU intensive)
-- Our own SyncThing replacement (leverage SyncThing)
-- FUSE virtual filesystem (symlinks + ignore lists work)
+- Our own SyncThing replacement (any folder-mover works; RomServe writes a path)
+- FUSE virtual filesystem (per-file symlinks + Samba `wide links` cover virtual delivery)
+- Merging save branches (impossible for opaque binaries — branch, checkout, abandon only)
+- Transport awareness of any kind (no `.stignore` management, no protocol plugins)
 - Event bus / outbox / PubSub — orchestrators cover every flow we have. Revisit when extracting a domain to its own process, when we add durable external IO that can fail independently (webhooks, external scrapers), or when a genuine fan-out pattern appears.
 - Multiple stored formats per system (one canonical format that works everywhere)
