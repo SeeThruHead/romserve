@@ -1,0 +1,158 @@
+import { catalogMigrations } from "@romserve/catalog"
+import type { Candidate, CollectionId, Layout, SmartCollectionRow } from "@romserve/collections"
+import {
+  CandidateSource,
+  collectionsMigrations,
+  SmartCollectionEngine,
+  SmartCollectionRepository,
+  TestDatabase
+} from "@romserve/collections"
+import { MemoryProjection } from "@romserve/targets"
+import { Effect, Layer } from "effect"
+import * as Tracer from "effect/Tracer"
+import { describe, expect, test } from "vitest"
+import { syncCollection } from "./SyncCollectionFlow.ts"
+
+type Recorded = {
+  readonly name: string
+  readonly attributes: ReadonlyMap<string, unknown>
+}
+
+const recordingTracer = (
+  recorded: Array<Recorded>
+): Layer.Layer<never> =>
+  Layer.succeed(
+    Tracer.Tracer,
+    Tracer.make({
+      span: (options) => {
+        const attributes = new Map<string, unknown>()
+        recorded.push({ name: options.name, attributes })
+        return {
+          _tag: "Span",
+          spanId: `span-${recorded.length}`,
+          traceId: "trace",
+          name: options.name,
+          sampled: options.sampled,
+          parent: options.parent,
+          annotations: options.annotations,
+          links: options.links,
+          status: { _tag: "Started", startTime: options.startTime },
+          kind: options.kind,
+          attributes,
+          attribute: (key: string, value: unknown) => {
+            attributes.set(key, value)
+          },
+          event: () => {},
+          addLinks: () => {},
+          end: () => {}
+        } satisfies Tracer.Span
+      }
+    })
+  )
+
+const layout: Layout = {
+  defaults: {
+    folderTemplate: "{system}/",
+    filenameTemplate: "{title}.{ext}",
+    allowedFormats: null,
+    convertFrom: null
+  },
+  systems: {},
+  systemAliases: {},
+  ordinalFolders: false,
+  sidecars: [],
+  sanitize: "none"
+}
+
+const collection: SmartCollectionRow = {
+  id: 1 as CollectionId,
+  name: "traced",
+  query: { filters: [], operators: [] },
+  sourceId: null,
+  layout,
+  path: "/mnt/traced",
+  materialization: "virtual",
+  seed: 1,
+  systemWeights: {},
+  genreWeights: {}
+}
+
+const candidate = (n: number): Candidate => ({
+  sha1: String(n).padStart(40, "0"),
+  gameId: n,
+  system: "snes",
+  title: `Game ${n}`,
+  format: "sfc",
+  region: "usa",
+  sizeBytes: 1024,
+  ratingIgdb: null,
+  ratingMoby: null,
+  ratingUser: null,
+  tags: [],
+  favorited: false,
+  status: null
+})
+
+describe("a full sync is traced", () => {
+  const run = async (): Promise<ReadonlyArray<Recorded>> => {
+    const recorded: Array<Recorded> = []
+    const base = SmartCollectionEngine.Default.pipe(
+      Layer.provideMerge(CandidateSource.fromArray([candidate(1), candidate(2)])),
+      Layer.provideMerge(SmartCollectionRepository.Default),
+      Layer.provide(TestDatabase.migratorFor({ ...catalogMigrations, ...collectionsMigrations })),
+      Layer.provideMerge(TestDatabase.memory)
+    )
+
+    await Effect.runPromise(
+      Effect.gen(function*() {
+        const repository = yield* SmartCollectionRepository
+        yield* repository.upsert(collection)
+        return yield* syncCollection(1 as CollectionId)
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(base, MemoryProjection.layer(MemoryProjection.emptyState()))
+        ),
+        Effect.provide(recordingTracer(recorded)),
+        Effect.orDie
+      ) as Effect.Effect<unknown>
+    )
+
+    return recorded
+  }
+
+  test("emits a span for the orchestrator, the engine, and the writer", async () => {
+    const names = (await run()).map((span) => span.name)
+
+    expect(names).toContain("workflows/syncCollection")
+    expect(names).toContain("collections/SmartCollectionEngine.resolve")
+    expect(names).toContain("targets/MemoryProjection.reconcile")
+  })
+
+  test("repository access is traced", async () => {
+    const names = (await run()).map((span) => span.name)
+    expect(names).toContain("collections/SmartCollectionRepository.findById")
+  })
+
+  test("the orchestrator span carries counts", async () => {
+    const recorded = await run()
+    const sync = recorded.find((span) => span.name === "workflows/syncCollection.run")
+
+    expect(sync).toBeDefined()
+    expect(sync!.attributes.get("sync.resolved")).toBe(2)
+    expect(sync!.attributes.get("sync.planned")).toBe(2)
+  })
+
+  test("collection.id propagates to spans beneath the flow", async () => {
+    const recorded = await run()
+    const annotated = recorded.filter((span) => span.attributes.get("collection.id") === 1)
+
+    expect(annotated.length).toBeGreaterThan(1)
+  })
+
+  test("the writer reports counts rather than one span per file", async () => {
+    const recorded = await run()
+    const writer = recorded.filter((span) => span.name.startsWith("targets/"))
+
+    expect(writer).toHaveLength(1)
+  })
+})

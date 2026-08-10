@@ -166,6 +166,7 @@ export class SmartCollectionEngine extends Context.Service<SmartCollectionEngine
         CollectionCycle | CollectionNotFound | Error
       > =>
         Effect.gen(function*() {
+          yield* Effect.annotateCurrentSpan("collection.depth", visiting.length)
           if (visiting.includes(id)) {
             return yield* Effect.fail(new CollectionCycle({ path: [...visiting, id] }))
           }
@@ -194,7 +195,16 @@ export class SmartCollectionEngine extends Context.Service<SmartCollectionEngine
           )
         })
 
-      return { resolve: (id: CollectionId) => resolveWith(id, []) }
+      return {
+        resolve: (id: CollectionId) =>
+          resolveWith(id, []).pipe(
+            Effect.tap((resolved) =>
+              Effect.annotateCurrentSpan("candidate.count", resolved.length)
+            ),
+            Effect.annotateSpans("collection.id", id),
+            Effect.withSpan("collections/SmartCollectionEngine.resolve")
+          )
+      }
     })
   )
 }

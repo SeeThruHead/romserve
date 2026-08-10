@@ -63,7 +63,9 @@ const loadIndex = (root: string): Effect.Effect<DatIndex, DatCatalogError> =>
         reason: `Failed to load DAT catalog from ${root}`,
         cause
       })
-    )
+    ),
+    Effect.tap((index) => Effect.annotateCurrentSpan("dat.systems", index.systems.length)),
+    Effect.withSpan("catalog/DatCatalog.loadIndex")
   )
 
 export const DatCatalogLive = (

@@ -23,28 +23,40 @@ export type SyncOutcome = {
   readonly collisions: ReadonlyArray<RenderCollision>
 }
 
-export const syncCollection = (id: CollectionId) =>
-  Effect.gen(function*() {
-    const repository = yield* SmartCollectionRepository
-    const engine = yield* SmartCollectionEngine
-    const writer = yield* ProjectionWriter
+const runSync = Effect.fn("workflows/syncCollection.run")(function*(id: CollectionId) {
+  const repository = yield* SmartCollectionRepository
+  const engine = yield* SmartCollectionEngine
+  const writer = yield* ProjectionWriter
 
-    const found = yield* repository.findById(id)
-    const collection = yield* Option.match(found, {
-      onNone: () => Effect.fail(new CollectionMissing({ id })),
-      onSome: (row) => Effect.succeed(row)
-    })
-
-    const candidates = yield* engine.resolve(id)
-    const { collisions, skipped, specs } = renderSpecs(candidates, collection.layout)
-    const report = yield* writer.reconcile(collection.path, specs)
-
-    return {
-      collectionId: id,
-      path: collection.path,
-      resolved: candidates.length,
-      report,
-      skipped,
-      collisions
-    } satisfies SyncOutcome
+  const found = yield* repository.findById(id)
+  const collection = yield* Option.match(found, {
+    onNone: () => Effect.fail(new CollectionMissing({ id })),
+    onSome: (row) => Effect.succeed(row)
   })
+
+  const candidates = yield* engine.resolve(id)
+  const { collisions, skipped, specs } = renderSpecs(candidates, collection.layout)
+  const report = yield* writer.reconcile(collection.path, specs)
+
+  yield* Effect.annotateCurrentSpan({
+    "sync.resolved": candidates.length,
+    "sync.planned": specs.length,
+    "sync.skipped": skipped.length,
+    "sync.collisions": collisions.length
+  })
+
+  return {
+    collectionId: id,
+    path: collection.path,
+    resolved: candidates.length,
+    report,
+    skipped,
+    collisions
+  } satisfies SyncOutcome
+})
+
+export const syncCollection = (id: CollectionId) =>
+  runSync(id).pipe(
+    Effect.annotateSpans("collection.id", id),
+    Effect.withSpan("workflows/syncCollection")
+  )

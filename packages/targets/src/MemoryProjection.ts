@@ -59,8 +59,14 @@ const write = (
 
 export const layer = (state: MemoryProjectionState): Layer.Layer<ProjectionWriter> =>
   Layer.succeed(ProjectionWriter)({
-    project: (path, specs) => Effect.sync(() => write(state, path, specs, false)),
-    reconcile: (path, desired) => Effect.sync(() => write(state, path, desired, true))
+    project: (path, specs) =>
+      Effect.sync(() => write(state, path, specs, false)).pipe(
+        Effect.withSpan("targets/MemoryProjection.project")
+      ),
+    reconcile: (path, desired) =>
+      Effect.sync(() => write(state, path, desired, true)).pipe(
+        Effect.withSpan("targets/MemoryProjection.reconcile")
+      )
   })
 
 export const emptyState = (): MemoryProjectionState => new Map()

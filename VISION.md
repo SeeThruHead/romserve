@@ -438,6 +438,18 @@ Each module exports its migrations **as data** — a plain record of id → Effe
 - **Migration ids are global, so each module owns a numeric block**: catalog `1000-1999`, collections `2000-2999`, library `3000-3999`, the next module takes `4000`. A single migrator requires globally unique ids; blocks give that without forcing modules to coordinate on every migration.
 - **Cross-module foreign keys are avoided.** `user_library.game_id` no longer declares `REFERENCES games(id)`, because that would couple two modules at the schema level and make one un-extractable without the other.
 
+### Telemetry
+
+Tracing is not optional and not selective: **every distinct action is a span.** Effect provides it for free, so there is no reason to instrument only the parts that seem interesting.
+
+- **`Effect.fn("domain/Service.method")` is the default** — a generator function wrapped in `Effect.fn` produces a span per call with no ceremony. Where a method is a pipeline rather than a generator, `Effect.withSpan` at the end of the pipe is the equivalent.
+- **`Effect.annotateCurrentSpan`** decorates the span you are in — use it for a value discovered mid-function, like a result count.
+- **`Effect.annotateSpans`** applies to _every_ span created downstream in that fiber. Use it once at flow entry so `collection.id` appears on everything beneath, rather than threading it through by hand.
+- **Span names are `<domain>/<Service>.<method>`**, matching the Service keys already used for Context tags.
+- **Never one span per item.** The projection writer processes up to 200k files; a span each would cost far more than the syscalls being measured. Instrument the operation and put counts on it as attributes (`projection.created`, `projection.unchanged`, `projection.removed`, `projection.failed`). ~1 span instead of 200,000, and every useful number survives.
+
+The tracer, like the database client, is **supplied by the shell**. Domains require it and never construct one.
+
 ### Domain Boundaries
 
 Each row is a package with a public Service (Effect Service + Schema-typed methods). Internals (repositories, queries, SQL) are private.

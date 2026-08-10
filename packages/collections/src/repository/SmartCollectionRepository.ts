@@ -62,10 +62,31 @@ export class SmartCollectionRepository extends Context.Service<SmartCollectionRe
       })
 
       return {
-        upsert: upsertSchema,
-        findById: findByIdSchema,
-        list: () => listSchema(undefined),
-        deleteById: deleteByIdSchema
+        upsert: Effect.fn("collections/SmartCollectionRepository.upsert")(
+          function*(collection: SmartCollectionRow) {
+            yield* Effect.annotateCurrentSpan("collection.id", collection.id)
+            return yield* upsertSchema(collection)
+          }
+        ),
+        findById: Effect.fn("collections/SmartCollectionRepository.findById")(
+          function*(id: CollectionId) {
+            yield* Effect.annotateCurrentSpan("collection.id", id)
+            return yield* findByIdSchema(id)
+          }
+        ),
+        list: Effect.fn("collections/SmartCollectionRepository.list")(
+          function*() {
+            const rows = yield* listSchema(undefined)
+            yield* Effect.annotateCurrentSpan("collection.count", rows.length)
+            return rows
+          }
+        ),
+        deleteById: Effect.fn("collections/SmartCollectionRepository.deleteById")(
+          function*(id: CollectionId) {
+            yield* Effect.annotateCurrentSpan("collection.id", id)
+            return yield* deleteByIdSchema(id)
+          }
+        )
       }
     })
   )

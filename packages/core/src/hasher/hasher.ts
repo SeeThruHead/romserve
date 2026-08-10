@@ -68,4 +68,10 @@ const hashFile = (path: string): Effect.Effect<FileHashes, HasherError> =>
     catch: (cause) => new HasherError({ path, cause })
   })
 
-export const HasherLive: Layer.Layer<Hasher> = Layer.succeed(Hasher, { hashFile })
+export const HasherLive: Layer.Layer<Hasher> = Layer.succeed(Hasher, {
+  hashFile: (path: string) =>
+    hashFile(path).pipe(
+      Effect.annotateSpans("hash.path", path),
+      Effect.withSpan("core/Hasher.hashFile")
+    )
+})

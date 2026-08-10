@@ -98,6 +98,25 @@ const prune = (root: string, existing: Existing, wanted: ReadonlySet<string>): n
     .map((name) => fs.rmSync(path.join(root, name), { force: true }))
     .length
 
+const reportSpan = (
+  root: string,
+  specs: ReadonlyArray<LinkSpec>,
+  effect: Effect.Effect<ProjectionReport, ProjectionFailure>
+): Effect.Effect<ProjectionReport, ProjectionFailure> =>
+  effect.pipe(
+    Effect.tap((report) =>
+      Effect.annotateCurrentSpan({
+        "projection.path": root,
+        "projection.requested": specs.length,
+        "projection.chunks": Math.ceil(specs.length / CHUNK_SIZE),
+        "projection.created": report.created,
+        "projection.unchanged": report.unchanged,
+        "projection.removed": report.removed,
+        "projection.failed": report.failed.length
+      })
+    )
+  )
+
 const write = (
   config: SymlinkProjectionConfig,
   root: string,
@@ -132,18 +151,28 @@ const attempt = (
   specs: ReadonlyArray<LinkSpec>,
   shouldPrune: boolean
 ): Effect.Effect<ProjectionReport, ProjectionFailure> =>
-  Effect.try({
-    try: () => write(config, root, specs, shouldPrune),
-    catch: (cause) =>
-      cause instanceof ProjectionFailure ? cause : new ProjectionFailure({
-        path: root,
-        reason: (cause as NodeJS.ErrnoException).code === "ENOSPC" ? "disk-full" : "unwritable",
-        detail: cause instanceof Error ? cause.message : String(cause)
-      })
-  })
+  reportSpan(
+    root,
+    specs,
+    Effect.try({
+      try: () => write(config, root, specs, shouldPrune),
+      catch: (cause) =>
+        cause instanceof ProjectionFailure ? cause : new ProjectionFailure({
+          path: root,
+          reason: (cause as NodeJS.ErrnoException).code === "ENOSPC" ? "disk-full" : "unwritable",
+          detail: cause instanceof Error ? cause.message : String(cause)
+        })
+    })
+  )
 
 export const layer = (config: SymlinkProjectionConfig): Layer.Layer<ProjectionWriter> =>
   Layer.succeed(ProjectionWriter)({
-    project: (root, specs) => attempt(config, root, specs, false),
-    reconcile: (root, desired) => attempt(config, root, desired, true)
+    project: (root, specs) =>
+      attempt(config, root, specs, false).pipe(
+        Effect.withSpan("targets/SymlinkProjection.project")
+      ),
+    reconcile: (root, desired) =>
+      attempt(config, root, desired, true).pipe(
+        Effect.withSpan("targets/SymlinkProjection.reconcile")
+      )
   })

@@ -106,7 +106,19 @@ const make = ({ storeRoot }: { readonly storeRoot: string }): CasWriter["Service
       { concurrency: 4 }
     )
 
-  return { write, writeAll }
+  return {
+    write: (input) =>
+      write(input).pipe(
+        Effect.tap((result) => Effect.annotateCurrentSpan("cas.skipped", result.skipped)),
+        Effect.annotateSpans("cas.sha1", input.expectedSha1),
+        Effect.withSpan("core/CasWriter.write")
+      ),
+    writeAll: (items) =>
+      writeAll(items).pipe(
+        Effect.tap(() => Effect.annotateCurrentSpan("cas.count", items.length)),
+        Effect.withSpan("core/CasWriter.writeAll")
+      )
+  }
 }
 
 const copyAndHash = async (source: string, tempPath: string): Promise<string> => {

@@ -5,6 +5,7 @@ import type { SqlError } from "effect/unstable/sql/SqlError"
 import * as SqlSchema from "effect/unstable/sql/SqlSchema"
 import { GameId } from "../schema/primitives.ts"
 import { Game } from "../schema/rows.ts"
+import { span } from "../tracing.ts"
 
 export class GameRepository extends Context.Service<GameRepository, {
   readonly upsert: (game: Game) => Effect.Effect<void, Schema.SchemaError | SqlError>
@@ -46,9 +47,9 @@ export class GameRepository extends Context.Service<GameRepository, {
       })
 
       return {
-        upsert: upsertSchema,
-        findById: findByIdSchema,
-        deleteById: deleteByIdSchema
+        upsert: span("catalog/GameRepository.upsert", upsertSchema),
+        findById: span("catalog/GameRepository.findById", findByIdSchema),
+        deleteById: span("catalog/GameRepository.deleteById", deleteByIdSchema)
       }
     })
   )

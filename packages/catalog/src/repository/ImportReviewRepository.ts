@@ -4,6 +4,7 @@ import type { SqlError } from "effect/unstable/sql/SqlError"
 import * as SqlSchema from "effect/unstable/sql/SqlSchema"
 import { Sha1, SystemSlug, TagString } from "../schema/primitives.ts"
 import type { ImportReview } from "../schema/rows.ts"
+import { span } from "../tracing.ts"
 
 const ProposedTags = Schema.fromJsonString(Schema.Array(TagString))
 
@@ -67,9 +68,12 @@ export class ImportReviewRepository extends Context.Service<ImportReviewReposito
 
       return {
         insert: (row) => insertSchema(row).pipe(Effect.catchTag("NoSuchElementError", Effect.die)),
-        findBySha1: findBySha1Schema,
-        findBySourcePath: findBySourcePathSchema,
-        deleteBySha1: deleteBySha1Schema
+        findBySha1: span("catalog/ImportReviewRepository.findBySha1", findBySha1Schema),
+        findBySourcePath: span(
+          "catalog/ImportReviewRepository.findBySourcePath",
+          findBySourcePathSchema
+        ),
+        deleteBySha1: span("catalog/ImportReviewRepository.deleteBySha1", deleteBySha1Schema)
       }
     })
   )

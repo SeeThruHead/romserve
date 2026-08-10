@@ -4,6 +4,7 @@ import type { SqlError } from "effect/unstable/sql/SqlError"
 import * as SqlSchema from "effect/unstable/sql/SqlSchema"
 import { Sha1 } from "../schema/primitives.ts"
 import { RomTag } from "../schema/rows.ts"
+import { span } from "../tracing.ts"
 
 export class RomTagRepository extends Context.Service<RomTagRepository, {
   readonly insertMany: (
@@ -38,9 +39,12 @@ export class RomTagRepository extends Context.Service<RomTagRepository, {
       })
 
       return {
-        insertMany: (tags) => tags.length === 0 ? Effect.void : insertManySchema(tags),
-        findBySha1: findBySha1Schema,
-        deleteBySha1: deleteBySha1Schema
+        insertMany: span(
+          "catalog/RomTagRepository.insertMany",
+          (tags) => tags.length === 0 ? Effect.void : insertManySchema(tags)
+        ),
+        findBySha1: span("catalog/RomTagRepository.findBySha1", findBySha1Schema),
+        deleteBySha1: span("catalog/RomTagRepository.deleteBySha1", deleteBySha1Schema)
       }
     })
   )

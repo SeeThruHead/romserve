@@ -90,7 +90,16 @@ export class GameCatalog extends Context.Service<GameCatalog, {
 
       return {
         persistImport: (outcomes) =>
-          sql.withTransaction(Effect.forEach(outcomes, writeOne, { discard: true }))
+          sql.withTransaction(Effect.forEach(outcomes, writeOne, { discard: true })).pipe(
+            Effect.tap(() =>
+              Effect.annotateCurrentSpan({
+                "import.outcomes": outcomes.length,
+                "import.matched": outcomes.filter((o) => o._tag === "Matched").length,
+                "import.unmatched": outcomes.filter((o) => o._tag === "Unmatched").length
+              })
+            ),
+            Effect.withSpan("catalog/GameCatalog.persistImport")
+          )
       }
     })
   )

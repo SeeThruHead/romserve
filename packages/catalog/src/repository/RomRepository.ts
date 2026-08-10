@@ -5,6 +5,7 @@ import type { SqlError } from "effect/unstable/sql/SqlError"
 import * as SqlSchema from "effect/unstable/sql/SqlSchema"
 import { Sha1 } from "../schema/primitives.ts"
 import { Rom } from "../schema/rows.ts"
+import { span } from "../tracing.ts"
 
 export class RomRepository extends Context.Service<RomRepository, {
   readonly upsert: (rom: Rom) => Effect.Effect<void, Schema.SchemaError | SqlError>
@@ -45,9 +46,9 @@ export class RomRepository extends Context.Service<RomRepository, {
       })
 
       return {
-        upsert: upsertSchema,
-        findBySha1: findBySha1Schema,
-        deleteBySha1: deleteBySha1Schema
+        upsert: span("catalog/RomRepository.upsert", upsertSchema),
+        findBySha1: span("catalog/RomRepository.findBySha1", findBySha1Schema),
+        deleteBySha1: span("catalog/RomRepository.deleteBySha1", deleteBySha1Schema)
       }
     })
   )

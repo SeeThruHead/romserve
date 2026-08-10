@@ -4,6 +4,7 @@ import type { SqlError } from "effect/unstable/sql/SqlError"
 import * as SqlSchema from "effect/unstable/sql/SqlSchema"
 import { GameId } from "../schema/primitives.ts"
 import { GameTag } from "../schema/rows.ts"
+import { span } from "../tracing.ts"
 
 export class GameTagRepository extends Context.Service<GameTagRepository, {
   readonly insertMany: (
@@ -40,9 +41,12 @@ export class GameTagRepository extends Context.Service<GameTagRepository, {
       })
 
       return {
-        insertMany: (tags) => tags.length === 0 ? Effect.void : insertManySchema(tags),
-        findByGameId: findByGameIdSchema,
-        deleteByGameId: deleteByGameIdSchema
+        insertMany: span(
+          "catalog/GameTagRepository.insertMany",
+          (tags) => tags.length === 0 ? Effect.void : insertManySchema(tags)
+        ),
+        findByGameId: span("catalog/GameTagRepository.findByGameId", findByGameIdSchema),
+        deleteByGameId: span("catalog/GameTagRepository.deleteByGameId", deleteByGameIdSchema)
       }
     })
   )
