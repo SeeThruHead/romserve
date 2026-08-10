@@ -7,16 +7,24 @@ packages:
 # Only toolchain binaries are allowed; §8's "post-install scripts stay disabled"
 # rule is about Playwright browsers, which are still installed explicitly.
 allowBuilds:
-  dprint: true             # downloads the formatter binary — format/format:check need it
-  esbuild: true            # vite + vitest
-  unrs-resolver: true      # native resolver for eslint-plugin-import-x
-  msgpackr-extract: false  # optional native accelerator, pure-JS fallback is fine
+  dprint: true # downloads the formatter binary — format/format:check need it
+  esbuild: true # vite + vitest
+  unrs-resolver: true # native resolver for eslint-plugin-import-x
+  msgpackr-extract: false # optional native accelerator, pure-JS fallback is fine
+  protobufjs: false # otel exporter uses http/json, not protobuf
 
 # Single-version policy: every package declares deps as `catalog:` so pnpm
 # enforces one resolved version across the entire monorepo. Bump versions
 # here and here only.
 catalog:
   "@effect/atom-react": 4.0.0-beta.50
+  "@effect/opentelemetry": 4.0.0-beta.50
+  "@opentelemetry/api": ^1.9.0
+  "@opentelemetry/exporter-trace-otlp-http": ^0.208.0
+  "@opentelemetry/resources": ^2.2.0
+  "@opentelemetry/sdk-trace-base": ^2.2.0
+  "@opentelemetry/sdk-trace-node": ^2.2.0
+  "@opentelemetry/semantic-conventions": ^1.38.0
   "@effect/platform-bun": 4.0.0-beta.50
   "@effect/sql-sqlite-bun": 4.0.0-beta.50
   "@eslint/js": ^10.0.1

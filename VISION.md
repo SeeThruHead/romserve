@@ -450,6 +450,18 @@ Tracing is not optional and not selective: **every distinct action is a span.** 
 
 The tracer, like the database client, is **supplied by the shell**. Domains require it and never construct one.
 
+The CLI shell wires OpenTelemetry in `apps/cli/src/platform/telemetry.ts` via `@effect/opentelemetry`'s `NodeSdk`. Import the submodule (`@effect/opentelemetry/NodeSdk`), not the package barrel — the barrel pulls in `WebSdk`, which fails to resolve `@opentelemetry/sdk-trace-web` under Bun. Two env vars control it, and tracing is off unless one is set:
+
+| Variable                      | Effect                                                      |
+| ----------------------------- | ----------------------------------------------------------- |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | batch-exports spans over OTLP/HTTP to `$ENDPOINT/v1/traces` |
+| `ROMSERVE_TRACE_CONSOLE=1`    | prints spans to stdout                                      |
+| `OTEL_SERVICE_NAME`           | service name, defaults to `romserve-cli`                    |
+
+A real `romserve import` emits, alongside the free `sql.execute` / `sql.transaction` / migrator spans: `catalog/DatCatalog.loadIndex` (`dat.systems`), `core/Hasher.hashFile` per file, `core/CasWriter.writeAll` (`cas.count`), `catalog/GameCatalog.persistImport` (`import.outcomes`, `import.matched`, `import.unmatched`), and the repository spans beneath it.
+
+Note that `CasWriter.writeAll` is the traced unit and individual blob writes are not — deliberately, since that path can run to 200k items.
+
 ### Domain Boundaries
 
 Each row is a package with a public Service (Effect Service + Schema-typed methods). Internals (repositories, queries, SQL) are private.
