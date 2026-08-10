@@ -5,5 +5,5 @@ export {
   type ImportFlowError,
   ImportScanError
 } from "./ImportFlow.ts"
-export * from "./renderSpecs.ts"
+export * from "./planProjection.ts"
 export * from "./SyncCollectionFlow.ts"

@@ -3,8 +3,8 @@ import { SmartCollectionEngine, SmartCollectionRepository } from "@romserve/coll
 import type { ProjectionReport } from "@romserve/targets"
 import { ProjectionWriter } from "@romserve/targets"
 import { Data, Effect, Option } from "effect"
-import type { RenderCollision, SkippedCandidate } from "./renderSpecs.ts"
-import { renderSpecs } from "./renderSpecs.ts"
+import type { PlannedCollision, SkippedCandidate } from "./planProjection.ts"
+import { planProjection } from "./planProjection.ts"
 
 export class CollectionMissing extends Data.TaggedError("CollectionMissing")<{
   readonly id: CollectionId
@@ -20,7 +20,7 @@ export type SyncOutcome = {
   readonly resolved: number
   readonly report: ProjectionReport
   readonly skipped: ReadonlyArray<SkippedCandidate>
-  readonly collisions: ReadonlyArray<RenderCollision>
+  readonly collisions: ReadonlyArray<PlannedCollision>
 }
 
 const runSync = Effect.fn("workflows/syncCollection.run")(function*(id: CollectionId) {
@@ -35,7 +35,7 @@ const runSync = Effect.fn("workflows/syncCollection.run")(function*(id: Collecti
   })
 
   const candidates = yield* engine.resolve(id)
-  const { collisions, skipped, specs } = renderSpecs(candidates, collection.layout)
+  const { collisions, skipped, specs } = planProjection(candidates, collection.layout)
   const report = yield* writer.reconcile(collection.path, specs)
 
   yield* Effect.annotateCurrentSpan({

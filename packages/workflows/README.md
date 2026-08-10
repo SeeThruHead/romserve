@@ -20,7 +20,7 @@ Resolve a collection, render its layout, write the projection:
 ```
 SmartCollectionRepository.findById
   → SmartCollectionEngine.resolve      (which games)
-    → renderSpecs                      (what bytes go where)
+    → planProjection                   (what they are called)
       → ProjectionWriter.reconcile     (put them there)
 ```
 
@@ -38,8 +38,13 @@ the sync itself failing.
 
 ## Helpers
 
-### `renderSpecs`
+### `planProjection`
 
-`(candidates, layout) => { specs, skipped, collisions }` — pure, no IO. It lives
-here rather than in `targets` because it bridges a `Layout` (collections) and a
-`LinkSpec` (targets), which only an orchestrator may do.
+`(candidates, layout) => ProjectionPlan` — pure, no IO, where `ProjectionPlan`
+is `{ specs, skipped, collisions }`.
+
+The three steps read: the **engine** picks _which games_, **planProjection**
+decides _what they are called_, the **writer** puts them there.
+
+It lives here rather than in `targets` because it bridges a `Layout`
+(collections) and a `LinkSpec` (targets), which only an orchestrator may do.

@@ -1,6 +1,6 @@
 import type { Candidate, Layout } from "@romserve/collections"
 import { describe, expect, test } from "vitest"
-import { renderSpecs } from "./renderSpecs.ts"
+import { planProjection } from "./planProjection.ts"
 
 const sha = (n: number): string => String(n).padStart(40, "0")
 
@@ -36,14 +36,14 @@ const layout = (overrides: Partial<Layout> = {}): Layout => ({
   ...overrides
 })
 
-describe("renderSpecs", () => {
+describe("planProjection", () => {
   test("renders folder and filename templates", () => {
-    const { specs } = renderSpecs([candidate(1)], layout())
+    const { specs } = planProjection([candidate(1)], layout())
     expect(specs[0]!.name).toBe("roms/snes/Game 1.sfc")
   })
 
   test("systemAliases map the canonical slug to the folder's slug", () => {
-    const { specs } = renderSpecs(
+    const { specs } = planProjection(
       [candidate(1, { system: "genesis", format: "md" })],
       layout({ systemAliases: { genesis: "megadrive" } })
     )
@@ -51,7 +51,7 @@ describe("renderSpecs", () => {
   })
 
   test("a sparse per-system override wins over defaults", () => {
-    const { specs } = renderSpecs(
+    const { specs } = planProjection(
       [candidate(1, { system: "pcenginecd", format: "chd" })],
       layout({
         systems: { pcenginecd: { folderTemplate: "/roms/pcecd/" } }
@@ -61,7 +61,7 @@ describe("renderSpecs", () => {
   })
 
   test("{region} renders and an absent region collapses cleanly", () => {
-    const withRegion = renderSpecs(
+    const withRegion = planProjection(
       [candidate(1)],
       layout({
         defaults: {
@@ -74,7 +74,7 @@ describe("renderSpecs", () => {
     )
     expect(withRegion.specs[0]!.name).toBe("roms/snes/Game 1 (usa).sfc")
 
-    const withoutRegion = renderSpecs(
+    const withoutRegion = planProjection(
       [candidate(1, { region: null })],
       layout({
         defaults: {
@@ -99,24 +99,24 @@ describe("renderSpecs", () => {
     })
 
     test("an allowed format passes through", () => {
-      const { skipped, specs } = renderSpecs([candidate(1)], restrictive)
+      const { skipped, specs } = planProjection([candidate(1)], restrictive)
       expect(specs).toHaveLength(1)
       expect(skipped).toEqual([])
     })
 
     test("a declared conversion changes the rendered extension", () => {
-      const { specs } = renderSpecs([candidate(1, { format: "smc" })], restrictive)
+      const { specs } = planProjection([candidate(1, { format: "smc" })], restrictive)
       expect(specs[0]!.name).toBe("roms/snes/Game 1.sfc")
     })
 
     test("a null conversion skips the game entirely", () => {
-      const { skipped, specs } = renderSpecs([candidate(1, { format: "fds" })], restrictive)
+      const { skipped, specs } = planProjection([candidate(1, { format: "fds" })], restrictive)
       expect(specs).toEqual([])
       expect(skipped[0]!.reason).toBe("conversion-declined")
     })
 
     test("an undeclared format is skipped and reported", () => {
-      const { skipped, specs } = renderSpecs([candidate(1, { format: "zip" })], restrictive)
+      const { skipped, specs } = planProjection([candidate(1, { format: "zip" })], restrictive)
       expect(specs).toEqual([])
       expect(skipped[0]!.reason).toBe("format-not-allowed")
     })
@@ -126,7 +126,7 @@ describe("renderSpecs", () => {
     const fat = layout({ sanitize: "fat32" })
 
     test("illegal characters are replaced", () => {
-      const { specs } = renderSpecs(
+      const { specs } = planProjection(
         [candidate(1, { title: "Pro?Wrestling: \"Star\" <2>" })],
         fat
       )
@@ -134,23 +134,23 @@ describe("renderSpecs", () => {
     })
 
     test("a trailing dot is stripped", () => {
-      const { specs } = renderSpecs([candidate(1, { title: "Mr. Do." })], fat)
+      const { specs } = planProjection([candidate(1, { title: "Mr. Do." })], fat)
       expect(specs[0]!.name).toBe("roms/snes/Mr. Do.sfc")
     })
 
     test("a reserved device name is prefixed", () => {
-      const { specs } = renderSpecs([candidate(1, { title: "CON" })], fat)
+      const { specs } = planProjection([candidate(1, { title: "CON" })], fat)
       expect(specs[0]!.name).toBe("roms/snes/_CON.sfc")
     })
 
     test("sanitising does not run when the layout does not ask for it", () => {
-      const { specs } = renderSpecs([candidate(1, { title: "Pro?Wrestling" })], layout())
+      const { specs } = planProjection([candidate(1, { title: "Pro?Wrestling" })], layout())
       expect(specs[0]!.name).toBe("roms/snes/Pro?Wrestling.sfc")
     })
   })
 
   test("two games rendering to one name are reported with both titles", () => {
-    const { collisions } = renderSpecs(
+    const { collisions } = planProjection(
       [
         candidate(1, { title: "Zelda" }),
         candidate(2, { title: "Zelda" }),
@@ -165,14 +165,14 @@ describe("renderSpecs", () => {
   })
 
   test("the same blob under one name is not a collision", () => {
-    const { collisions } = renderSpecs([candidate(1), candidate(1)], layout())
+    const { collisions } = planProjection([candidate(1), candidate(1)], layout())
     expect(collisions).toEqual([])
   })
 
   test("is pure: same input renders the same output", () => {
     const candidates = Array.from({ length: 50 }, (_, i) => candidate(i))
-    const first = renderSpecs(candidates, layout())
-    const second = renderSpecs(candidates, layout())
+    const first = planProjection(candidates, layout())
+    const second = planProjection(candidates, layout())
     expect(first.specs).toEqual(second.specs)
   })
 })
