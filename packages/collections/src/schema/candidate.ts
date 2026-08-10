@@ -15,6 +15,8 @@ export const Candidate = Schema.Struct({
   gameId: Schema.NullOr(Schema.Number),
   system: SystemSlug,
   title: Schema.String,
+  format: Schema.String,
+  region: Schema.NullOr(Schema.String),
   sizeBytes: Schema.Number,
   ratingIgdb: Schema.NullOr(Schema.Number),
   ratingMoby: Schema.NullOr(Schema.Number),

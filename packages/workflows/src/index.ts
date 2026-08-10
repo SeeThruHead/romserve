@@ -5,3 +5,4 @@ export {
   type ImportFlowError,
   ImportScanError
 } from "./ImportFlow.ts"
+export * from "./renderSpecs.ts"

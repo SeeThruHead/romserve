@@ -36,6 +36,8 @@ const candidate = (
   gameId: n,
   system: "snes",
   title: `Game ${n}`,
+  format: "sfc",
+  region: "usa",
   sizeBytes: 1000,
   ratingIgdb: 10 - (n % 10),
   ratingMoby: null,

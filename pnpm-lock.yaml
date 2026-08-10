@@ -450,9 +450,15 @@ importers:
       '@romserve/catalog':
         specifier: workspace:*
         version: link:../catalog
+      '@romserve/collections':
+        specifier: workspace:*
+        version: link:../collections
       '@romserve/core':
         specifier: workspace:*
         version: link:../core
+      '@romserve/targets':
+        specifier: workspace:*
+        version: link:../targets
       effect:
         specifier: 'catalog:'
         version: 4.0.0-beta.50

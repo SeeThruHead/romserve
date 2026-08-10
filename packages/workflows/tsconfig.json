@@ -8,7 +8,13 @@
       "path": "../catalog"
     },
     {
+      "path": "../collections"
+    },
+    {
       "path": "../core"
+    },
+    {
+      "path": "../targets"
     }
   ],
   "compilerOptions": {

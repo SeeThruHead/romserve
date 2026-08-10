@@ -9,7 +9,9 @@
   "dependencies": {
     "@romserve/catalog": "workspace:*",
     "@romserve/core": "workspace:*",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "@romserve/collections": "workspace:*",
+    "@romserve/targets": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
