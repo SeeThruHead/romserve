@@ -18,13 +18,16 @@ export class RomserveCi {
       // checkout carries one in.
       .withEnvVariable("CI", "true")
       .withMountedCache("/root/.local/share/pnpm/store", dag.cacheVolume("pnpm-store"))
-      .withMountedCache("/repo/.moon/cache", dag.cacheVolume("moon-cache"))
       .withMountedDirectory("/repo", source)
       .withWorkdir("/repo")
+      // The host's moon cache rides in on the mount, and moon believes it:
+      // every task reports as cached and nothing actually runs. A green CI that
+      // executed no tests is worse than a red one.
+      .withExec(["sh", "-c", "rm -rf .moon/cache"])
       .withExec([
         "sh",
         "-c",
-        "apt-get update -qq && apt-get install -y -qq curl unzip xz-utils git rsync >/dev/null"
+        "apt-get update -qq && apt-get install -y -qq curl unzip xz-utils git rsync mame-tools >/dev/null"
       ])
       .withExec(["sh", "-c", "curl -fsSL https://bun.sh/install | bash >/dev/null"])
       // moon is installed on the developer's machine, not a dependency, so CI

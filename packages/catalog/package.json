@@ -14,7 +14,6 @@
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@romserve/collections": "workspace:*",
     "@fast-check/vitest": "catalog:",
     "@types/bun": "catalog:",
     "fast-check": "catalog:",

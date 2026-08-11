@@ -75,3 +75,20 @@ only ever been green is a pipeline nobody has tested.
 Traces land in Tempo under `service.name=forgejo-ci` — two `pipeline` roots at
 115s and 130s — so the runs appear on the existing Grafana dashboard alongside
 homelab's.
+
+## CI was reporting green without running anything — 2026-08-11
+
+Found while adding the chd tests. `dagger call test` printed
+`32 completed (32 cached)` in under two seconds: moon's cache directory rode in
+on the mounted source, and moon believed it. Every task reported as cached and
+nothing executed.
+
+So every green run before this one proved only that the container could start.
+The red proof on run 59 passed because the branch had never been built before, so
+there was no cache entry to inherit — which is exactly why it did not surface.
+
+Fixed by clearing `.moon/cache` inside the container before running. The
+`.dockerignore` did not help: dagger's `--source .` does not read it.
+
+With the cache cleared the suite genuinely runs, and it immediately failed for a
+real reason — `chdman` was missing from the image. Added `mame-tools`.
