@@ -34,3 +34,28 @@ Do not tune anything in response. This is a measurement, and the numbers decide 
 - Nothing written outside the scratch directories
 - Any crash captured with the offending file
 
+
+## Blocked overnight 2026-08-11 — no route to the library
+
+Unraid (192.168.0.9) answers ping, but the library is not reachable from this Mac:
+
+- `showmount -e 192.168.0.9` lists `/mnt/user/sync` as exported to `192.168.0.88`,
+  `192.168.0.17` (a dead address) and `192.168.0.29` only. This machine is not in
+  the list, so it cannot NFS mount it. Adding an export is a change to the NAS
+  configuration and was not authorised for an unattended run.
+- The one host that does have the share mounted — the Bazzite box at
+  `192.168.0.88`, mounted at `/mnt/unraid/sync` — is powered off (SSH times out).
+  It is a living-room console, so that is its normal state.
+- SMB would need credentials and an interactive prompt.
+
+Not troubleshooting further, per the ticket. Two ways to unblock, both requiring
+the user:
+
+1. Power on the Bazzite box. It already has the mount and passwordless sudo, but
+   it would also need `bun` and a copy of the repo to run the importer.
+2. Add this Mac's address to the `sync` share's NFS host list in Unraid, which
+   also lets the CLI read the library directly.
+
+Option 2 is the better one — it is where the importer will eventually run from
+anyway, and the stale `192.168.0.17` entry in that export list wants removing
+regardless.
