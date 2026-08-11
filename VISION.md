@@ -100,6 +100,21 @@ virtual target does, storing zipped costs nothing and saves a lot. CHD is the
 same question asked of disc images. Neither is a property of the game — both are
 encodings of one store entry.
 
+**Encoding support is per system as well as per target.** A target may read
+zipped carts for one console and refuse them for another, so "does this target
+support zip" is not a single boolean — it is a property of the pair. Targets
+declare what they can read, per system, and the tool derives the rest.
+
+**The store's encoding is the user's choice, and the tool never changes it on
+its own.** The default is compressed, because it is right for nearly every
+fleet. When a target cannot read what is stored, romserve says so — naming the
+target, the system and the encoding — and leaves the decision alone. Silently
+re-encoding a library because one device disagreed is not a thing it does.
+
+Because targets declare their support, this is a check rather than a
+documentation note: the conflict is computed from the fleet, not guessed at by
+the user reading a README.
+
 Content-addressable store, SHA1-sharded (`store/ab/abcdef...`). **CAS is the only storage model** — for ROMs _and_ saves. Every blob (ROM, save file, save state) is addressed by its hash. No duplication. No per-system directories on disk. The filesystem layout users see on their devices is a **projection** generated at delivery time (symlinks or copies into a target's layout). The Store is the source of truth; everything else is a view.
 
 ### Library

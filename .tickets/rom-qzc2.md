@@ -38,3 +38,29 @@ Normalising the file on disk is also valid and is often better: the NES headers 
 - A materialized projection can emit an encoding different from the stored one
 - A virtual projection of an encoding not held fails clearly rather than silently delivering something unreadable
 - VISION records the rule that stored encoding is chosen by the virtual targets
+
+## Encoding support is per (target, system) — 2026-08-11
+
+Refined with the user.
+
+A target does not simply "support zip". It may read zipped carts for one console
+and refuse them for another, so support is a property of the pair. Targets
+declare what they can read per system, and everything else is derived.
+
+Worked example from the fleet: the MiSTer mounts roms over SMB, which makes it a
+**virtual** target — it reads the store's blobs through the projection's
+symlinks. So whatever the MiSTer cannot open cannot be stored, for the systems it
+runs. Systems it has no core for are unconstrained by it.
+
+**The store's encoding is the user's choice and is never changed automatically.**
+Compressed is the default because it suits nearly every fleet. When a target
+cannot read what is stored, romserve reports the conflict — naming target, system
+and encoding — and stops there. It does not re-encode a library because one
+device disagreed.
+
+Because support is declared rather than assumed, that guidance is a check the
+tool runs against the actual fleet, not a paragraph in a README the user has to
+map onto their own hardware.
+
+How the user then acts on it — a global setting, a per-system override, a
+one-shot conversion command — is still open.
