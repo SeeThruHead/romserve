@@ -1,6 +1,6 @@
 ---
 id: rom-3ywg
-status: open
+status: closed
 deps: [rom-k117]
 links: []
 created: 2026-08-11T05:09:52Z
@@ -37,3 +37,41 @@ Copy homelab's otel-setup / span / otel-end scripts so both repos report into on
 - The pipeline is red when a test fails and green when it passes, proven by pushing a deliberate failure once
 - Per-step timings appear in Tempo under service.name forgejo-ci
 - A second run with no changes is meaningfully faster than the first
+
+## Outcome
+
+`dagger/src/index.ts` exposes `check` (typecheck, oxlint, eslint, dprint) and
+`test` (`moon run :test`). `.forgejo/workflows/dagger.yml` runs both on the
+`homelab` runner, wrapped in the same `scripts/ci/span` as homelab.
+
+**Base is node with Bun installed on top.** The repo needs both: the tests run
+under Bun for `bun:sqlite`, and pnpm 11 needs `node:sqlite`, which Bun does not
+provide. `oven/bun:1` alone cannot install pnpm.
+
+Four things had to be added to the image because they live on the developer's
+machine and are not dependencies: **moon** (pinned to 2.1.4), **rsync** (the
+Rsync service shells out to it — 14 tests failed without it), **chromium** via
+playwright (packages/ui runs in a real browser), and **xz-utils** (moon's
+installer untars `.tar.xz`).
+
+`node:24-trixie-slim`, not bookworm: dprint's prebuilt binary needs glibc 2.39.
+
+`.moon/workspace.yml` said `defaultBranch: main`. This repo's is `master`, and
+moon shells out to git and fails outright when it cannot resolve it — so this
+was only ever going to work on a machine that never checked.
+
+Caches: pnpm store, `.moon/cache`, playwright download.
+
+### Proven both ways
+
+```
+run 58  projection-slice  success
+run 59  ci-red-proof      failure   (a deliberately failing assertion)
+```
+
+The red branch was pushed, observed failing, and deleted. A pipeline that has
+only ever been green is a pipeline nobody has tested.
+
+Traces land in Tempo under `service.name=forgejo-ci` — two `pipeline` roots at
+115s and 130s — so the runs appear on the existing Grafana dashboard alongside
+homelab's.
