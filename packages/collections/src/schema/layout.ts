@@ -38,8 +38,14 @@ export type PartialLayoutRules = typeof PartialLayoutRules.Type
 
 export const Layout = Schema.Struct({
   defaults: LayoutRules,
-  systems: Schema.Record(SystemSlug, PartialLayoutRules),
-  systemAliases: Schema.Record(SystemSlug, SystemSlug),
+  // Both partial: a layout overrides the systems it cares about and inherits
+  // the defaults for the rest.
+  systems: Schema.Record(SystemSlug, Schema.optionalKey(PartialLayoutRules)),
+  // The folder a device expects for a system, not another system: a MiSTer
+  // wants genesis under `megadrive/`. It is a path segment and is typed as one
+  // — calling it a SystemSlug said `megadrive` was a system you could import
+  // into, which it is not.
+  systemAliases: Schema.Record(SystemSlug, Schema.optionalKey(RelativePath)),
   ordinalFolders: Schema.Boolean,
   sidecars: Schema.Array(Sidecar),
   sanitize: Sanitize

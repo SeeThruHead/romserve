@@ -1,9 +1,10 @@
 import { Schema } from "effect"
 import { describe, expect, test } from "vitest"
 import { Crc32, Md5, Sha1 } from "./hashes.ts"
-import { Region, SystemSlug, TagString } from "./identity.ts"
+import { Region, TagString } from "./identity.ts"
 import { AbsolutePath, RelativePath, RomFormat } from "./paths.ts"
 import { ByteSize, Rating, Year } from "./quantities.ts"
+import { canonicalSystem, SystemSlug } from "./systems.ts"
 
 const decode = <A, I>(schema: Schema.Codec<A, I>) => (input: I) =>
   Schema.decodeUnknownSync(schema)(input)
@@ -64,9 +65,10 @@ describe("paths", () => {
 })
 
 describe("identity", () => {
-  test("system slugs are lowercase alphanumeric and open-ended", () => {
+  test("system slugs are the EmulationStation names", () => {
     expect(decode(SystemSlug)("pcenginecd")).toBe("pcenginecd")
-    expect(() => decode(SystemSlug)("PC Engine")).toThrow()
+    expect(decode(SystemSlug)("sg-1000")).toBe("sg-1000")
+    expect(() => decode(SystemSlug)("PC Engine" as never)).toThrow()
   })
 
   test("tags are namespace-prefixed", () => {
@@ -76,9 +78,23 @@ describe("identity", () => {
 
   test("a region is not a system", () => {
     const region: Region = decode(Region)("usa")
-    // @ts-expect-error distinct brands
+    // @ts-expect-error a region is not one of the known systems
     const system: SystemSlug = region
     expect(system).toBeDefined()
+  })
+
+  test("systems are a closed set", () => {
+    expect(decode(SystemSlug)("snes")).toBe("snes")
+    expect(() => decode(SystemSlug)("Test System" as never)).toThrow()
+    expect(() => decode(SystemSlug)("" as never)).toThrow()
+  })
+
+  test("another market's name for the same hardware resolves to one system", () => {
+    expect(canonicalSystem("megadrive")).toBe("genesis")
+    expect(canonicalSystem("MegaDrive")).toBe("genesis")
+    expect(canonicalSystem("sfc")).toBe("snes")
+    expect(canonicalSystem("snes")).toBe("snes")
+    expect(canonicalSystem("not-a-system")).toBe(null)
   })
 })
 

@@ -4,7 +4,9 @@ import { Layout } from "./layout.ts"
 import { CollectionId, Seed } from "./primitives.ts"
 import { MaterializedQuery, VirtualQuery } from "./query.ts"
 
-const Weights = Schema.Record(SystemSlug, Weight)
+// Partial: a collection weights the handful of systems it cares about, not all
+// 144. The key type stays closed, so a typo is still a compile error.
+const Weights = Schema.Record(SystemSlug, Schema.optionalKey(Weight))
 
 const Common = {
   id: CollectionId,

@@ -1,10 +1,5 @@
 import { Schema } from "effect"
 
-export const SystemSlug = Schema.String
-  .check(Schema.isPattern(/^[a-z0-9]{2,20}$/))
-  .pipe(Schema.brand("SystemSlug"))
-export type SystemSlug = typeof SystemSlug.Type
-
 export const Region = Schema.String
   .check(Schema.isPattern(/^[a-z]{2,12}$/))
   .pipe(Schema.brand("Region"))

@@ -1,5 +1,13 @@
 import type { Layout, LibraryEntry } from "@romserve/collections"
-import { ByteSize, PathTemplate, Region, RomFormat, Sha1, SystemSlug } from "@romserve/kernel"
+import {
+  ByteSize,
+  PathTemplate,
+  Region,
+  RelativePath,
+  RomFormat,
+  Sha1,
+  SystemSlug
+} from "@romserve/kernel"
 import { describe, expect, test } from "vitest"
 import { planProjection } from "./planProjection.ts"
 
@@ -43,7 +51,7 @@ describe("planProjection", () => {
   test("systemAliases map the canonical slug to the folder's slug", () => {
     const { specs } = planProjection(
       [entry(1, { system: SystemSlug.make("genesis"), format: RomFormat.make("md") })],
-      layout({ systemAliases: { [SystemSlug.make("genesis")]: SystemSlug.make("megadrive") } })
+      layout({ systemAliases: { [SystemSlug.make("genesis")]: RelativePath.make("megadrive") } })
     )
     expect(specs[0]!.name).toBe("roms/megadrive/Game 1.md")
   })

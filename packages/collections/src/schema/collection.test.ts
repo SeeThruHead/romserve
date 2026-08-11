@@ -4,6 +4,7 @@ import {
   Count,
   PathTemplate,
   Rating,
+  RelativePath,
   RomFormat,
   Seed,
   SystemSlug
@@ -29,7 +30,7 @@ const layout: Layout = {
       allowedFormats: [RomFormat.make("chd")]
     }
   },
-  systemAliases: { [SystemSlug.make("genesis")]: SystemSlug.make("megadrive") },
+  systemAliases: { [SystemSlug.make("genesis")]: RelativePath.make("megadrive") },
   ordinalFolders: false,
   sidecars: [],
   sanitize: "none"
