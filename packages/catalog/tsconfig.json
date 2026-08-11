@@ -5,6 +5,9 @@
   ],
   "references": [
     {
+      "path": "../collections"
+    },
+    {
       "path": "../core"
     },
     {

@@ -38,6 +38,8 @@ export class GameCatalog extends Context.Service<GameCatalog, {
           const rom: Rom = {
             _tag: "Unidentified",
             sha1: o.sha1,
+            canonicalSha1: o.canonicalSha1,
+            encoding: o.encoding,
             system: o.system,
             sourcePath: o.sourcePath,
             displayNameOverride: o.canonicalName,
@@ -45,7 +47,11 @@ export class GameCatalog extends Context.Service<GameCatalog, {
             sizeBytes: o.sizeBytes,
             format: formatFromPath(o.sourcePath)
           }
-          yield* roms.upsert(rom)
+          const stored = yield* roms.upsert(rom)
+          // Its tags reference the rom by sha1. If the rom was not stored,
+          // because another encoding of this game already is, the tags would be
+          // a foreign key to nothing.
+          if (stored === "already-held") return
           const tags: ReadonlyArray<RomTag> = o.tags.map((t) => ({
             sha1: o.sha1,
             tag: t,
@@ -61,6 +67,8 @@ export class GameCatalog extends Context.Service<GameCatalog, {
           const rom: Rom = {
             _tag: "Unidentified",
             sha1: o.sha1,
+            canonicalSha1: o.canonicalSha1,
+            encoding: o.encoding,
             system: o.system,
             sourcePath: o.sourcePath,
             displayNameOverride: null,
@@ -68,7 +76,8 @@ export class GameCatalog extends Context.Service<GameCatalog, {
             sizeBytes: o.sizeBytes,
             format: formatFromPath(o.sourcePath)
           }
-          yield* roms.upsert(rom)
+          const stored = yield* roms.upsert(rom)
+          if (stored === "already-held") return
 
           const existing = yield* reviews.findBySha1(o.sha1)
           if (Option.isNone(existing)) {

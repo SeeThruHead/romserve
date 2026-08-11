@@ -36,6 +36,8 @@ const tag = (v: string): TagString => v as TagString
 const matched = (c: string, gameId: number, path: string): Matched => ({
   _tag: "Matched",
   sha1: sha(c),
+  canonicalSha1: sha(c),
+  encoding: "raw",
   canonicalName: `Game ${gameId} (World)`,
   system: SystemSlug.make("snes"),
   sizeBytes: ByteSize.make(1024),
@@ -46,6 +48,8 @@ const matched = (c: string, gameId: number, path: string): Matched => ({
 const unmatched = (c: string, path: string): Unmatched => ({
   _tag: "Unmatched",
   sha1: sha(c),
+  canonicalSha1: sha(c),
+  encoding: "raw",
   sourcePath: AbsolutePath.make(path),
   system: SystemSlug.make("snes"),
   sizeBytes: ByteSize.make(1024),
@@ -111,6 +115,44 @@ describe("GameCatalog.persistImport", () => {
     })
     expect(JSON.parse(result.reviews[0]!.proposedTags)).toEqual(["source:romhack"])
     expect(result.tags[0]!.n).toBe(0)
+  })
+
+  // One game, one entry. A chd and its cue+bin, or a zipped and an unzipped
+  // copy, are two blobs of one game — the second must not become a second rom.
+  test("a second encoding of a game already held does not add a row", async () => {
+    const first: Matched = { ...matched("a", 1, "/a.sfc"), canonicalSha1: sha("f") }
+    const second: Matched = { ...matched("b", 1, "/a.zip"), canonicalSha1: sha("f") }
+
+    const result = await Effect.runPromise(
+      Effect.gen(function*() {
+        const catalog = yield* GameCatalog
+        const sql = yield* Client.SqlClient
+        yield* catalog.persistImport([first])
+        yield* catalog.persistImport([second])
+        return yield* sql<{ sha1: string; canonicalSha1: string; encoding: string }>`
+          SELECT sha1, canonical_sha1 AS "canonicalSha1", encoding FROM roms
+        `
+      }).pipe(Effect.provide(TestLayer))
+    )
+
+    expect(result).toEqual([
+      { sha1: sha("a"), canonicalSha1: sha("f"), encoding: "raw" }
+    ])
+  })
+
+  test("a rom stored raw has the same hash twice", async () => {
+    const result = await Effect.runPromise(
+      Effect.gen(function*() {
+        const catalog = yield* GameCatalog
+        const sql = yield* Client.SqlClient
+        yield* catalog.persistImport([matched("a", 1, "/a.sfc")])
+        return yield* sql<{ sha1: string; canonicalSha1: string }>`
+          SELECT sha1, canonical_sha1 AS "canonicalSha1" FROM roms
+        `
+      }).pipe(Effect.provide(TestLayer))
+    )
+
+    expect(result[0]!.canonicalSha1).toBe(result[0]!.sha1)
   })
 
   test("failure mid-batch rolls back every row", async () => {
@@ -212,6 +254,8 @@ const sourcePathArb = fc.stringMatching(/^\/[a-z0-9._\-/]{1,40}$/).map(AbsoluteP
 const matchedArb: fc.Arbitrary<Matched> = fc.record({
   _tag: fc.constant("Matched" as const),
   sha1: sha1Arb as fc.Arbitrary<Sha1>,
+  canonicalSha1: sha1Arb as fc.Arbitrary<Sha1>,
+  encoding: fc.constantFrom("raw" as const, "zip" as const, "chd" as const),
   system: systemSlugArb,
   sourcePath: sourcePathArb,
   sizeBytes: fc.integer({ min: 0, max: 2 ** 32 }).map(ByteSize.make),
@@ -222,6 +266,8 @@ const matchedArb: fc.Arbitrary<Matched> = fc.record({
 const unmatchedArb: fc.Arbitrary<Unmatched> = fc.record({
   _tag: fc.constant("Unmatched" as const),
   sha1: sha1Arb as fc.Arbitrary<Sha1>,
+  canonicalSha1: sha1Arb as fc.Arbitrary<Sha1>,
+  encoding: fc.constantFrom("raw" as const, "zip" as const, "chd" as const),
   sourcePath: sourcePathArb,
   system: systemSlugArb,
   sizeBytes: fc.integer({ min: 0, max: 2 ** 32 }).map(ByteSize.make),

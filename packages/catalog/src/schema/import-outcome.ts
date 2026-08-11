@@ -1,6 +1,7 @@
 import { AbsolutePath, ByteSize } from "@romserve/kernel"
 import { Schema } from "effect"
 import { Sha1, SystemSlug, TagString } from "./primitives.ts"
+import { RomEncoding } from "./rows.ts"
 
 /**
  * A DAT recognised the file and gave us the name it publishes for it.
@@ -13,6 +14,9 @@ import { Sha1, SystemSlug, TagString } from "./primitives.ts"
  */
 export const Matched = Schema.TaggedStruct("Matched", {
   sha1: Sha1,
+  /** What the DAT identified: the game's hash, not necessarily the blob's. */
+  canonicalSha1: Sha1,
+  encoding: RomEncoding,
   system: SystemSlug,
   sourcePath: AbsolutePath,
   sizeBytes: ByteSize,
@@ -29,6 +33,9 @@ export type Matched = typeof Matched.Type
  */
 export const Unmatched = Schema.TaggedStruct("Unmatched", {
   sha1: Sha1,
+  /** Nothing identified it, so the blob's own hash is the best identity we have. */
+  canonicalSha1: Sha1,
+  encoding: RomEncoding,
   system: SystemSlug,
   sourcePath: AbsolutePath,
   sizeBytes: ByteSize,

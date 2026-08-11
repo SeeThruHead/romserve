@@ -137,6 +137,10 @@ export const buildClassifier = (
   const match = catalog.identify(hashes)
   const common = {
     sha1: hashes.sha1,
+    // Nothing is unwrapped at import yet, so what is stored is the canonical
+    // dump and the two hashes are the same value.
+    canonicalSha1: hashes.sha1,
+    encoding: "raw" as const,
     sourcePath: path,
     sizeBytes: hashes.sizeBytes
   }

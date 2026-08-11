@@ -9,7 +9,13 @@ import { romFromRow, RomRow, rowFromRom } from "../schema/rows.ts"
 import { span } from "../tracing.ts"
 
 export class RomRepository extends Context.Service<RomRepository, {
-  readonly upsert: (rom: Rom) => Effect.Effect<void, Schema.SchemaError | SqlError>
+  /**
+   * Says whether the rom was stored. A caller that also writes rows referencing
+   * it — tags, review — has to know, or it writes a foreign key to nothing.
+   */
+  readonly upsert: (
+    rom: Rom
+  ) => Effect.Effect<"stored" | "already-held", Schema.SchemaError | SqlError>
   readonly findBySha1: (
     sha1: Sha1
   ) => Effect.Effect<Option.Option<Rom>, Schema.SchemaError | SqlError>
@@ -25,6 +31,8 @@ export class RomRepository extends Context.Service<RomRepository, {
           sql`
             INSERT INTO roms ${sql.insert(request)}
             ON CONFLICT(sha1) DO UPDATE SET
+              canonical_sha1 = excluded.canonical_sha1,
+              encoding = excluded.encoding,
               game_id = excluded.game_id,
               system = excluded.system,
               source_path = excluded.source_path,
@@ -33,6 +41,12 @@ export class RomRepository extends Context.Service<RomRepository, {
               size_bytes = excluded.size_bytes,
               format = excluded.format
           `
+      })
+
+      const heldSha1ForSchema = SqlSchema.findOneOption({
+        Request: Sha1,
+        Result: RomRow,
+        execute: (canonicalSha1) => sql`SELECT * FROM roms WHERE canonical_sha1 = ${canonicalSha1}`
       })
 
       const findBySha1Schema = SqlSchema.findOneOption({
@@ -47,7 +61,23 @@ export class RomRepository extends Context.Service<RomRepository, {
       })
 
       return {
-        upsert: (rom) => span("catalog/RomRepository.upsert", upsertSchema)(rowFromRom(rom)),
+        /**
+         * One game, one entry. A second encoding of a game already held is a
+         * no-op — the blob that arrived first stays.
+         *
+         * The check is a read rather than a second ON CONFLICT clause: SQLite
+         * will not take two conflict targets on this statement, and the read
+         * says plainly what the rule is.
+         */
+        upsert: (rom) =>
+          Effect.gen(function*() {
+            const row = rowFromRom(rom)
+            const held = yield* heldSha1ForSchema(row.canonicalSha1)
+            const heldElsewhere = Option.isSome(held) && held.value.sha1 !== row.sha1
+            if (heldElsewhere) return "already-held" as const
+            yield* span("catalog/RomRepository.upsert", upsertSchema)(row)
+            return "stored" as const
+          }),
         findBySha1: (sha1) =>
           span("catalog/RomRepository.findBySha1", findBySha1Schema)(sha1).pipe(
             Effect.map(Option.map(romFromRow))

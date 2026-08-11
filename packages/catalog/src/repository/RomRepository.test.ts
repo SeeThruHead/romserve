@@ -18,6 +18,8 @@ const sha1B = "b".repeat(40) as Sha1
 const romA: Rom = {
   _tag: "Unidentified",
   sha1: sha1A,
+  canonicalSha1: sha1A,
+  encoding: "raw",
   system: SystemSlug.make("snes"),
   sourcePath: AbsolutePath.make("/roms/zelda.sfc"),
   displayNameOverride: null,

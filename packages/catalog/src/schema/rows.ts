@@ -2,8 +2,19 @@ import { AbsolutePath, Rating, RomFormat, TagOrigin, Year } from "@romserve/kern
 import { Schema } from "effect"
 import { GameId, ImportReviewId, Iso8601, Sha1, SystemSlug, TagString } from "./primitives.ts"
 
+/**
+ * How a stored blob encodes the game. `raw` is the canonical dump itself; the
+ * others wrap it, so the blob's own hash is not the game's identity.
+ */
+export const RomEncoding = Schema.Literals(["raw", "zip", "chd"])
+export type RomEncoding = typeof RomEncoding.Type
+
 const RomFields = {
+  /** The blob's address in the CAS: sha1 of the bytes on disk. */
   sha1: Sha1,
+  /** The game's identity: the hash the DAT publishes. Equal to sha1 when raw. */
+  canonicalSha1: Sha1,
+  encoding: RomEncoding,
   system: SystemSlug,
   sourcePath: AbsolutePath,
   displayNameOverride: Schema.NullOr(Schema.String),

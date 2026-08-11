@@ -33,6 +33,8 @@ describe("primitive round-trips", () => {
 
 const romRowArb = fc.record({
   sha1: sha1Arb,
+  canonicalSha1: sha1Arb,
+  encoding: fc.constantFrom("raw" as const, "zip" as const, "chd" as const),
   gameId: fc.option(gameIdArb, { nil: null }).map((id) => id === null ? null : GameId.make(id)),
   system: systemSlugArb,
   sourcePath: fc.stringMatching(/^\/[a-z0-9._\-/]{1,40}$/).map(AbsolutePath.make),
@@ -97,6 +99,8 @@ describe("row round-trips", () => {
 const matchedArb = fc.record({
   _tag: fc.constant("Matched" as const),
   sha1: sha1Arb,
+  canonicalSha1: sha1Arb,
+  encoding: fc.constantFrom("raw" as const, "zip" as const, "chd" as const),
   system: systemSlugArb,
   sourcePath: fc.stringMatching(/^\/[a-z0-9._\-/]{1,40}$/).map(AbsolutePath.make),
   sizeBytes: fc.integer({ min: 0, max: 2 ** 32 }),
@@ -107,6 +111,8 @@ const matchedArb = fc.record({
 const unmatchedArb = fc.record({
   _tag: fc.constant("Unmatched" as const),
   sha1: sha1Arb,
+  canonicalSha1: sha1Arb,
+  encoding: fc.constantFrom("raw" as const, "zip" as const, "chd" as const),
   sourcePath: fc.stringMatching(/^\/[a-z0-9._\-/]{1,40}$/).map(AbsolutePath.make),
   system: systemSlugArb,
   sizeBytes: fc.integer({ min: 0, max: 2 ** 32 }),

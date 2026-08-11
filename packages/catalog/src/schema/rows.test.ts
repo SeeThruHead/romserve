@@ -10,6 +10,8 @@ describe("Rom", () => {
   test("a row with a gameId becomes an Identified rom", () => {
     const row = {
       sha1,
+      canonicalSha1: sha1,
+      encoding: "raw" as const,
       gameId: GameId.make(1),
       system: SystemSlug.make("snes"),
       sourcePath: AbsolutePath.make("/roms/zelda.sfc"),
@@ -27,6 +29,8 @@ describe("Rom", () => {
   test("a row without one becomes an Unidentified rom, which has no gameId", () => {
     const row = {
       sha1,
+      canonicalSha1: sha1,
+      encoding: "raw" as const,
       gameId: null,
       system: SystemSlug.make("snes"),
       sourcePath: AbsolutePath.make("/roms/homebrew.sfc"),
@@ -46,6 +50,8 @@ describe("Rom", () => {
     expect(() =>
       Schema.decodeUnknownSync(RomRow)({
         sha1,
+        canonicalSha1: sha1,
+        encoding: "raw",
         gameId: null,
         system: SystemSlug.make("snes"),
         sourcePath: AbsolutePath.make("/x"),

@@ -85,6 +85,8 @@ const buildClassifier = async (): Promise<{
       return {
         _tag: "Matched",
         sha1: hashes.sha1 as CatalogSha1,
+        canonicalSha1: hashes.sha1 as CatalogSha1,
+        encoding: "raw",
         canonicalName: `Game ${gid} (World)`,
         system: SystemSlug.make("snes"),
         sourcePath: p,
@@ -95,6 +97,8 @@ const buildClassifier = async (): Promise<{
     return {
       _tag: "Unmatched",
       sha1: hashes.sha1 as CatalogSha1,
+      canonicalSha1: hashes.sha1 as CatalogSha1,
+      encoding: "raw",
       sourcePath: p,
       system: SystemSlug.make("snes"),
       sizeBytes: hashes.sizeBytes,

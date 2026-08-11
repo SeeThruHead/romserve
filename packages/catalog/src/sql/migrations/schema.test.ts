@@ -18,7 +18,9 @@ const expectedTables: Record<string, ReadonlyArray<string>> = {
     "display_name_override",
     "part",
     "size_bytes",
-    "format"
+    "format",
+    "canonical_sha1",
+    "encoding"
   ],
   rom_tags: ["sha1", "tag", "origin"],
   game_tags: ["game_id", "tag", "origin"],
@@ -33,7 +35,8 @@ const expectedTables: Record<string, ReadonlyArray<string>> = {
   dats: ["id", "source", "system", "name", "version", "file_sha1", "imported_at"]
 }
 
-describe("001_initial migration", () => {
+// Asserts the schema after every migration has run, not just the first.
+describe("catalog schema", () => {
   test.each(Object.entries(expectedTables))(
     "%s has the expected columns",
     async (table, expectedColumns) => {
@@ -94,6 +97,7 @@ describe("001_initial migration", () => {
       "idx_games_system",
       "idx_import_review_sha1",
       "idx_rom_tags_tag",
+      "idx_roms_canonical_sha1",
       "idx_roms_game_id",
       "idx_roms_system"
     ])

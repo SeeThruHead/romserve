@@ -11,6 +11,8 @@ describe("ImportOutcome", () => {
     const m = {
       _tag: "Matched" as const,
       sha1,
+      canonicalSha1: sha1,
+      encoding: "raw" as const,
       canonicalName: "The Legend of Zelda - A Link to the Past (USA)",
       system: SystemSlug.make("snes"),
       sourcePath: AbsolutePath.make("/roms/zelda.sfc"),
@@ -24,6 +26,8 @@ describe("ImportOutcome", () => {
     const u = {
       _tag: "Unmatched" as const,
       sha1,
+      canonicalSha1: sha1,
+      encoding: "raw" as const,
       sourcePath: AbsolutePath.make("/roms/hacks/kaizo.sfc"),
       system: SystemSlug.make("snes"),
       sizeBytes: ByteSize.make(1024),
@@ -37,6 +41,8 @@ describe("ImportOutcome", () => {
     const u = {
       _tag: "Unmatched" as const,
       sha1,
+      canonicalSha1: sha1,
+      encoding: "raw" as const,
       system: SystemSlug.make("snes"),
       sourcePath: AbsolutePath.make("/roms/mystery.bin"),
       sizeBytes: ByteSize.make(1024),
@@ -50,6 +56,8 @@ describe("ImportOutcome", () => {
       Schema.decodeUnknownSync(Unmatched)({
         _tag: "Unmatched",
         sha1,
+        canonicalSha1: sha1,
+        encoding: "raw" as const,
         sourcePath: "/roms/mystery.bin",
         proposedTags: []
       })
@@ -72,6 +80,8 @@ describe("ImportOutcome", () => {
     const u: Unmatched = {
       _tag: "Unmatched",
       sha1,
+      canonicalSha1: sha1,
+      encoding: "raw" as const,
       sourcePath: AbsolutePath.make("/x"),
       system: SystemSlug.make("snes"),
       sizeBytes: ByteSize.make(1024),

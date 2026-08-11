@@ -41,6 +41,8 @@ afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }))
 const classify: Classifier = ({ hashes, path: source }) => ({
   _tag: "Unmatched",
   sha1: hashes.sha1,
+  canonicalSha1: hashes.sha1,
+  encoding: "raw",
   sourcePath: source,
   system: SystemSlug.make("snes"),
   sizeBytes: hashes.sizeBytes,

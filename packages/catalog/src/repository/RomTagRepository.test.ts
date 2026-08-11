@@ -19,6 +19,8 @@ const sha1B = "b".repeat(40) as Sha1
 const romA: Rom = {
   _tag: "Unidentified",
   sha1: sha1A,
+  canonicalSha1: sha1A,
+  encoding: "raw",
   system: SystemSlug.make("snes"),
   sourcePath: AbsolutePath.make("/roms/a.sfc"),
   displayNameOverride: null,
@@ -27,7 +29,12 @@ const romA: Rom = {
   format: RomFormat.make("sfc")
 }
 
-const romB: Rom = { ...romA, sha1: sha1B, sourcePath: AbsolutePath.make("/roms/b.sfc") }
+const romB: Rom = {
+  ...romA,
+  sha1: sha1B,
+  canonicalSha1: sha1B,
+  sourcePath: AbsolutePath.make("/roms/b.sfc")
+}
 
 const tag = (v: string) => v as TagString
 

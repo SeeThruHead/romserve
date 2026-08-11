@@ -304,6 +304,9 @@ importers:
       '@fast-check/vitest':
         specifier: 'catalog:'
         version: 0.4.0(vitest@4.1.4)
+      '@romserve/collections':
+        specifier: workspace:*
+        version: link:../collections
       '@types/bun':
         specifier: 'catalog:'
         version: 1.3.14
