@@ -260,11 +260,30 @@ describe("DatIndex.identify", () => {
     expect(index.identify(hashes(sha("b"), md5("b"), crc("b")))?.game.name).toBe("Game 0")
   })
 
-  test("a CRC32 collision resolves itself when the entry carries a stronger hash", () => {
-    // Same CRC, different file: the entry's SHA1 disagrees with ours.
+  test("a CRC hit on an entry with a different SHA1 returns nothing, not the wrong game", () => {
     const index = DatIndex.from(datOf([{ sha1: sha("b"), md5: md5("b"), crc32: crc("d") }]))
 
     expect(index.identify(hashes(sha("e"), md5("e"), crc("d")))).toBeUndefined()
+  })
+
+  test("two CRC-only entries sharing a CRC are ambiguous, so neither is guessed", () => {
+    const index = DatIndex.from(datOf([
+      { sha1: null, md5: null, crc32: crc("9") },
+      { sha1: null, md5: null, crc32: crc("9") }
+    ]))
+
+    expect(index.identify(hashes(sha("1"), md5("1"), crc("9")))).toBeUndefined()
+  })
+
+  test("an entry is not lost when another shares its CRC", () => {
+    // The old index kept one entry per key, silently discarding the rest.
+    const index = DatIndex.from(datOf([
+      { sha1: sha("2"), md5: md5("2"), crc32: crc("8") },
+      { sha1: sha("3"), md5: md5("3"), crc32: crc("8") }
+    ]))
+
+    expect(index.identify(hashes(sha("2"), md5("2"), crc("8")))?.game.name).toBe("Game 0")
+    expect(index.identify(hashes(sha("3"), md5("3"), crc("8")))?.game.name).toBe("Game 1")
   })
 
   test("an unknown file matches nothing", () => {

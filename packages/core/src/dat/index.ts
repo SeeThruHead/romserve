@@ -10,16 +10,16 @@ export type DatMatch = {
 }
 
 export class DatIndex {
-  readonly #bySha1: Map<string, DatMatch>
-  readonly #byCrc32: Map<string, DatMatch>
-  readonly #byMd5: Map<string, DatMatch>
+  readonly #bySha1: Map<string, Array<DatMatch>>
+  readonly #byCrc32: Map<string, Array<DatMatch>>
+  readonly #byMd5: Map<string, Array<DatMatch>>
   readonly #systems: Array<string>
   readonly #size: number
 
   private constructor(
-    bySha1: Map<string, DatMatch>,
-    byCrc32: Map<string, DatMatch>,
-    byMd5: Map<string, DatMatch>,
+    bySha1: Map<string, Array<DatMatch>>,
+    byCrc32: Map<string, Array<DatMatch>>,
+    byMd5: Map<string, Array<DatMatch>>,
     systems: Array<string>,
     size: number
   ) {
@@ -41,12 +41,18 @@ export class DatIndex {
       )
     )
 
-    const indexBy = (key: (match: DatMatch) => string | null): Map<string, DatMatch> =>
-      new Map(
-        matches
-          .filter((match) => key(match) !== null)
-          .map((match) => [key(match)!.toLowerCase(), match] as const)
-      )
+    const indexBy = (
+      key: (match: DatMatch) => string | null
+    ): Map<string, Array<DatMatch>> =>
+      matches
+        .filter((match) => key(match) !== null)
+        .reduce((index, match) => {
+          const k = key(match)!.toLowerCase()
+          const existing = index.get(k)
+          if (existing === undefined) index.set(k, [match])
+          else existing.push(match)
+          return index
+        }, new Map<string, Array<DatMatch>>())
 
     return new DatIndex(
       indexBy((match) => match.rom.sha1),
@@ -66,38 +72,48 @@ export class DatIndex {
   }
 
   lookupBySha1(sha1: string): DatMatch | undefined {
-    return this.#bySha1.get(sha1.toLowerCase())
+    return this.#bySha1.get(sha1.toLowerCase())?.[0]
   }
 
   lookupByCrc32(crc32: string): DatMatch | undefined {
-    return this.#byCrc32.get(crc32.toLowerCase())
+    return this.#byCrc32.get(crc32.toLowerCase())?.[0]
   }
 
   lookupByMd5(md5: string): DatMatch | undefined {
-    return this.#byMd5.get(md5.toLowerCase())
+    return this.#byMd5.get(md5.toLowerCase())?.[0]
   }
 
   /**
    * Identify a file by whatever the DAT actually published. Many entries carry
-   * only a CRC32 — roughly a quarter of `Atari - ST.dat` — and would otherwise
-   * be unreachable despite us holding the CRC.
+   * only a CRC32 — roughly a quarter of `Atari - ST.dat` — and would be
+   * unreachable through a SHA1 lookup despite us holding the CRC that matches.
    *
-   * A weaker hash is corroborated against every stronger one the entry does
-   * carry, so a CRC32 collision resolves itself rather than returning the wrong
-   * game. Once identified the file enters the CAS under the SHA1 we computed,
-   * and the DAT's gaps stop mattering.
+   * Candidates reached by a weaker hash are filtered against every stronger
+   * hash they carry. That can only ever REJECT: if our SHA1 were present we
+   * would have returned at the first step, so a candidate carrying a different
+   * SHA1 is a different file. It turns a confidently wrong answer into none.
+   *
+   * Genuinely ambiguous survivors return nothing rather than a guess. Across
+   * the shipped DATs exactly two CRC32s are shared by different files, so this
+   * is a guard, not a common path.
    */
   identify(hashes: FileHashes): DatMatch | undefined {
-    const bySha1 = this.#bySha1.get(hashes.sha1)
+    const bySha1 = this.#bySha1.get(hashes.sha1)?.[0]
     if (bySha1 !== undefined) return bySha1
 
-    const byMd5 = this.#byMd5.get(hashes.md5)
-    if (byMd5 !== undefined && corroborates(byMd5, hashes)) return byMd5
-
-    const byCrc32 = this.#byCrc32.get(hashes.crc32)
-    return byCrc32 !== undefined && corroborates(byCrc32, hashes) ? byCrc32 : undefined
+    return single(candidates(this.#byMd5.get(hashes.md5), hashes)) ??
+      single(candidates(this.#byCrc32.get(hashes.crc32), hashes))
   }
 }
+
+const candidates = (
+  found: ReadonlyArray<DatMatch> | undefined,
+  hashes: FileHashes
+): ReadonlyArray<DatMatch> => (found ?? []).filter((match) => corroborates(match, hashes))
+
+/** One survivor is an identification; several is an ambiguity, not a guess. */
+const single = (matches: ReadonlyArray<DatMatch>): DatMatch | undefined =>
+  matches.length === 1 ? matches[0] : undefined
 
 const corroborates = (match: DatMatch, hashes: FileHashes): boolean =>
   (match.rom.sha1 === null || match.rom.sha1 === hashes.sha1) &&
