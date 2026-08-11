@@ -1,3 +1,4 @@
+export * as CatalogLibrary from "./CatalogLibrary.ts"
 export {
   type Classifier,
   type HashedFile,
