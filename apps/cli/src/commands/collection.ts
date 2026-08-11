@@ -1,5 +1,5 @@
 import { SmartCollection, SmartCollectionRepository } from "@romserve/collections"
-import type { CollectionId, SmartCollectionRow } from "@romserve/collections"
+import type { SmartCollectionRow } from "@romserve/collections"
 import { AbsolutePath } from "@romserve/kernel"
 import { Console, Effect, Layer, Option, Schema } from "effect"
 import * as Argument from "effect/unstable/cli/Argument"
@@ -8,7 +8,7 @@ import * as Flag from "effect/unstable/cli/Flag"
 import { readFile } from "node:fs/promises"
 import * as Database from "../platform/database.ts"
 import * as Migrator from "../platform/migrator.ts"
-import { defaultDb } from "./paths.ts"
+import { collectionIdOf, defaultDb } from "./paths.ts"
 
 /**
  * Crude on purpose. There is no UI yet, and a collection has to exist before a
@@ -72,7 +72,7 @@ const showCommand = Command.make(
   ({ db, id }) =>
     Effect.gen(function*() {
       const collections = yield* SmartCollectionRepository
-      const found = yield* collections.findById(id as CollectionId)
+      const found = yield* collections.findById(yield* collectionIdOf(id))
       yield* Option.match(found, {
         onNone: () => Console.log(`No collection ${id}.`),
         onSome: (row) => Console.log(JSON.stringify(row, null, 2))

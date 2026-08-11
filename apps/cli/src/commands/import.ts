@@ -134,7 +134,7 @@ const buildClassifier = (catalog: DatCatalog["Service"]): Classifier => ({ path,
     : null
   return {
     _tag: "Unmatched",
-    sha1: hashes.sha1 as Sha1,
+    sha1: hashes.sha1,
     sourcePath: path,
     proposedSystem,
     proposedTags: []

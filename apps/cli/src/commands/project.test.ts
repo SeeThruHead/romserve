@@ -1,4 +1,4 @@
-import { SmartCollection, SmartCollectionRepository } from "@romserve/collections"
+import { CollectionId, SmartCollection, SmartCollectionRepository } from "@romserve/collections"
 import { AbsolutePath } from "@romserve/kernel"
 import { Effect, Layer, Schema } from "effect"
 import * as fs from "node:fs"
@@ -111,7 +111,7 @@ describe("project --dry-run", () => {
     await createCollection()
 
     const output = await Effect.runPromise(
-      previewProjection(1 as never, config) as Effect.Effect<string>
+      previewProjection(CollectionId.make(1), config) as Effect.Effect<string>
     )
 
     expect(output).toContain(targetPath)
@@ -127,7 +127,7 @@ describe("project --dry-run", () => {
     // No rsync, no ProjectionFs, no card: the query is answered from the
     // catalog alone. That is the whole point of the dry run.
     const output = await Effect.runPromise(
-      previewProjection(1 as never, config) as Effect.Effect<string>
+      previewProjection(CollectionId.make(1), config) as Effect.Effect<string>
     )
 
     expect(output).toContain("collection 1")
@@ -141,7 +141,7 @@ describe("project", () => {
     await createCollection()
 
     const output = await Effect.runPromise(
-      runProjection(1 as never, config) as Effect.Effect<string>
+      runProjection(CollectionId.make(1), config) as Effect.Effect<string>
     )
 
     expect(output).toContain("written")
@@ -155,9 +155,17 @@ describe("project", () => {
     await importFixtures()
 
     const failure = await Effect.runPromise(
-      Effect.flip(runProjection(99 as never, config) as Effect.Effect<string, Error>)
+      Effect.flip(runProjection(CollectionId.make(99), config) as Effect.Effect<string, Error>)
     )
 
     expect(String(failure)).toContain("99")
+  })
+})
+
+describe("collection ids from argv", () => {
+  test("zero and negatives are refused before they reach a query", async () => {
+    const { collectionIdOf } = await import("./paths.ts")
+    const refused = await Effect.runPromise(Effect.flip(collectionIdOf(0)))
+    expect(refused.message).toContain("positive integers")
   })
 })

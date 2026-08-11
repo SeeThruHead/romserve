@@ -154,7 +154,7 @@ Schemas. They were left that way on purpose:
   applies: every one of these is constructed in TypeScript from already-decoded
   values, so a Schema would add a validation pass that can only re-check what the
   branded fields already guarantee.
-- The things that *are* persisted or crossing a wire — `DomainEvent`,
+- The things that _are_ persisted or crossing a wire — `DomainEvent`,
   `ContentAdded`, every row schema, `LinkSpec`, `ProjectionReport`,
   `ImportOutcome`, `SmartCollection` — are Schemas, with round-trip property
   tests.

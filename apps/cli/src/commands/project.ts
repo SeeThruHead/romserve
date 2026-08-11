@@ -16,7 +16,7 @@ import * as Command from "effect/unstable/cli/Command"
 import * as Flag from "effect/unstable/cli/Flag"
 import * as Database from "../platform/database.ts"
 import * as Migrator from "../platform/migrator.ts"
-import { defaultDb, defaultStagingRoot, defaultStoreRoot } from "./paths.ts"
+import { collectionIdOf, defaultDb, defaultStagingRoot, defaultStoreRoot } from "./paths.ts"
 import { renderPreview } from "./renderProjection.ts"
 
 export type ProjectConfig = {
@@ -131,13 +131,13 @@ export const projectCommand = Command.make(
   },
   ({ collection, db, dryRun, stagingRoot, storeRoot }) => {
     const config: ProjectConfig = { db, storeRoot, stagingRoot }
-    const id = collection as CollectionId
 
-    return (dryRun ? previewProjection(id, config) : runProjection(id, config)).pipe(
+    return collectionIdOf(collection).pipe(
+      Effect.flatMap((id) => dryRun ? previewProjection(id, config) : runProjection(id, config)),
       Effect.flatMap(Console.log),
       Effect.tap(() => dryRun ? Console.log("\n(dry-run: nothing was written.)") : Effect.void),
       Effect.withSpan("cli/project", {
-        attributes: { "project.collection": id, "project.dryRun": dryRun }
+        attributes: { "project.collection": collection, "project.dryRun": dryRun }
       })
     )
   }
