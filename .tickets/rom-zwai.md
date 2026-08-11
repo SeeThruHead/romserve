@@ -44,14 +44,14 @@ a scratch store and database under `/private/tmp`. Nothing written to the NAS,
 Four directories imported, `--system` never passed — the directory name was the
 default and the DATs overrode it where they disagreed.
 
-| system       | roms | titled from a DAT |  size |
-|--------------|------|-------------------|-------|
-| gb           |  554 |               551 | 109MB |
-| gbc          |  491 |               488 | 627MB |
-| mastersystem |  123 |               113 |  23MB |
-| pcengine     |   95 |                94 |  37MB |
-| gamegear     |    6 |                 6 |   1MB |
-| **total**    | 1269 |              1252 | 799MB |
+| system       | roms | titled from a DAT | size  |
+| ------------ | ---- | ----------------- | ----- |
+| gb           | 554  | 551               | 109MB |
+| gbc          | 491  | 488               | 627MB |
+| mastersystem | 123  | 113               | 23MB  |
+| pcengine     | 95   | 94                | 37MB  |
+| gamegear     | 6    | 6                 | 1MB   |
+| **total**    | 1269 | 1252              | 799MB |
 
 **No `--system gamegear` was given.** Six files sat in `mastersystem/`; the DATs
 identified them as Game Gear and they were filed as `gamegear`. That is the

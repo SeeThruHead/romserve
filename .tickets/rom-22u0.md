@@ -61,7 +61,7 @@ could tell the difference afterwards.
 1. Replace the NES set with a headerless one, so what we store is what No-Intro
    published.
 2. Strip the header at import as a declared conversion, so the blob written to
-   the CAS *is* the canonical dump and its hash is the DAT's hash. Its provenance
+   the CAS _is_ the canonical dump and its hash is the DAT's hash. Its provenance
    is then recorded — the file we ingested is not the file we stored, and that
    has to be visible rather than silent.
 
