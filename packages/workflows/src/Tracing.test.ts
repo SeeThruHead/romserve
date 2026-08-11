@@ -1,5 +1,10 @@
 import { catalogMigrations } from "@romserve/catalog"
-import type { Candidate, CollectionId, Layout, SmartCollectionRow } from "@romserve/collections"
+import type {
+  Candidate,
+  CollectionId,
+  Layout,
+  MaterializedCollectionRow
+} from "@romserve/collections"
 import {
   CandidateSource,
   collectionsMigrations,
@@ -74,14 +79,14 @@ const layout: Layout = {
   sanitize: "none"
 }
 
-const collection: SmartCollectionRow = {
+const collection: MaterializedCollectionRow = {
   id: 1 as CollectionId,
   name: "traced",
   query: { filters: [], operators: [] },
   sourceId: null,
   layout,
   path: AbsolutePath.make("/mnt/traced"),
-  materialization: "virtual",
+  materialization: "materialized" as const,
   seed: Seed.make(1),
   systemWeights: {},
   genreWeights: {}

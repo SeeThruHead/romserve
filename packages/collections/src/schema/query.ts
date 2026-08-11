@@ -26,23 +26,38 @@ export const Filter = Schema.TaggedUnion({
 })
 export type Filter = typeof Filter.Type
 
+const TopNFields = { n: Count, perSystem: Schema.Boolean }
+const ShuffleFields = { keepPinned: Schema.Boolean }
+
+/** Operators available to any collection. Fit is absent: a size budget is
+ * meaningless where the projection consumes no space. */
+export const SizelessOperator = Schema.TaggedUnion({
+  TopN: TopNFields,
+  Shuffle: ShuffleFields
+})
+export type SizelessOperator = typeof SizelessOperator.Type
+
 export const Operator = Schema.TaggedUnion({
-  TopN: {
-    n: Count,
-    perSystem: Schema.Boolean
-  },
+  TopN: TopNFields,
   Fit: { bytes: ByteSize },
-  Shuffle: { keepPinned: Schema.Boolean }
+  Shuffle: ShuffleFields
 })
 export type Operator = typeof Operator.Type
 
-export const QueryNode = Schema.Struct({
+export const VirtualQuery = Schema.Struct({
+  filters: Schema.Array(Filter),
+  operators: Schema.Array(SizelessOperator)
+})
+export type VirtualQuery = typeof VirtualQuery.Type
+
+export const MaterializedQuery = Schema.Struct({
   filters: Schema.Array(Filter),
   operators: Schema.Array(Operator)
 })
-export type QueryNode = typeof QueryNode.Type
+export type MaterializedQuery = typeof MaterializedQuery.Type
 
-export const hasFit = (query: QueryNode): boolean => query.operators.some((op) => op._tag === "Fit")
+export const QueryNode = Schema.Union([VirtualQuery, MaterializedQuery])
+export type QueryNode = VirtualQuery | MaterializedQuery
 
 export const referencedCollections = (query: QueryNode): ReadonlyArray<CollectionId> =>
   query.filters.flatMap((filter) => filter._tag === "NotIn" ? [filter.collectionId] : [])

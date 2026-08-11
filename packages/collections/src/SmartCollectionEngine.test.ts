@@ -18,10 +18,10 @@ import { describe, expect, test } from "vitest"
 import { CandidateSource } from "./CandidateSource.ts"
 import { SmartCollectionRepository } from "./repository/SmartCollectionRepository.ts"
 import type { Candidate } from "./schema/candidate.ts"
-import type { SmartCollectionRow } from "./schema/collection.ts"
+import type { MaterializedCollectionRow } from "./schema/collection.ts"
 import type { Layout } from "./schema/layout.ts"
 import type { CollectionId } from "./schema/primitives.ts"
-import type { QueryNode } from "./schema/query.ts"
+import type { MaterializedQuery } from "./schema/query.ts"
 import { SmartCollectionEngine } from "./SmartCollectionEngine.ts"
 import type { CollectionCycle } from "./SmartCollectionEngine.ts"
 import { migrations as collectionsMigrations } from "./sql/migrations/index.ts"
@@ -64,16 +64,16 @@ const candidate = (
 
 const collection = (
   id: number,
-  query: QueryNode,
-  overrides: Partial<SmartCollectionRow> = {}
-): SmartCollectionRow => ({
+  query: MaterializedQuery,
+  overrides: Partial<MaterializedCollectionRow> = {}
+): MaterializedCollectionRow => ({
   id: id as CollectionId,
   name: `collection ${id}`,
   query,
   sourceId: null,
   layout,
   path: AbsolutePath.make(`/mnt/${id}`),
-  materialization: "materialized",
+  materialization: "materialized" as const,
   seed: Seed.make(1),
   systemWeights: {},
   genreWeights: {},
@@ -90,7 +90,7 @@ const harness = (candidates: ReadonlyArray<Candidate>) =>
 
 const runWith = <A, E>(
   candidates: ReadonlyArray<Candidate>,
-  rows: ReadonlyArray<SmartCollectionRow>,
+  rows: ReadonlyArray<MaterializedCollectionRow>,
   effect: Effect.Effect<A, E, SmartCollectionEngine | SmartCollectionRepository>
 ) =>
   Effect.runPromise(

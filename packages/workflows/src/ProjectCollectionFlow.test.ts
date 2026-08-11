@@ -5,7 +5,12 @@ import {
   SmartCollectionRepository,
   TestDatabase
 } from "@romserve/collections"
-import type { Candidate, CollectionId, Layout, SmartCollectionRow } from "@romserve/collections"
+import type {
+  Candidate,
+  CollectionId,
+  Layout,
+  MaterializedCollectionRow
+} from "@romserve/collections"
 import {
   AbsolutePath,
   ByteSize,
@@ -61,15 +66,15 @@ const layout: Layout = {
 
 const collection = (
   targetPath: string,
-  overrides: Partial<SmartCollectionRow> = {}
-): SmartCollectionRow => ({
+  overrides: Partial<MaterializedCollectionRow> = {}
+): MaterializedCollectionRow => ({
   id: 1 as CollectionId,
   name: "test",
   query: { filters: [], operators: [] },
   sourceId: null,
   layout,
   path: AbsolutePath.make(targetPath),
-  materialization: "virtual",
+  materialization: "materialized" as const,
   seed: Seed.make(1),
   systemWeights: {},
   genreWeights: {},
@@ -107,7 +112,7 @@ const base = (candidates: ReadonlyArray<Candidate>) =>
 
 const run = <A, E>(
   candidates: ReadonlyArray<Candidate>,
-  rows: ReadonlyArray<SmartCollectionRow>,
+  rows: ReadonlyArray<MaterializedCollectionRow>,
   writer: Layer.Layer<ProjectionWriter>,
   effect: Effect.Effect<A, E, SmartCollectionEngine | SmartCollectionRepository | ProjectionWriter>
 ) =>

@@ -1,5 +1,6 @@
 import {
   AbsolutePath,
+  ByteSize,
   Count,
   PathTemplate,
   Rating,
@@ -9,10 +10,11 @@ import {
 } from "@romserve/kernel"
 import { Effect, Schema } from "effect"
 import { describe, expect, test } from "vitest"
-import { SmartCollection, SmartCollectionRow } from "./collection.ts"
+import { MaterializedCollectionRow, SmartCollection, SmartCollectionRow } from "./collection.ts"
+import type { VirtualCollection } from "./collection.ts"
 import { type Layout, rulesFor } from "./layout.ts"
 import type { CollectionId } from "./primitives.ts"
-import type { QueryNode } from "./query.ts"
+import type { MaterializedQuery } from "./query.ts"
 
 const layout: Layout = {
   defaults: {
@@ -40,7 +42,7 @@ const base = {
   sourceId: null,
   layout,
   path: AbsolutePath.make("/mnt/mister"),
-  materialization: "virtual" as const,
+  materialization: "materialized" as const,
   seed: Seed.make(42),
   systemWeights: {},
   genreWeights: {}
@@ -69,12 +71,32 @@ describe("SmartCollection refinement", () => {
     expect(Schema.decodeUnknownSync(SmartCollection)(collection)).toBeDefined()
   })
 
-  test("rejects a Fit operator on a virtual collection", () => {
-    const collection = {
+  test("a virtual collection cannot be given a Fit operator — it does not typecheck", () => {
+    const fit = { _tag: "Fit" as const, bytes: ByteSize.make(256_000_000) }
+
+    const virtual: VirtualCollection = {
       ...base,
-      query: { filters: [], operators: [{ _tag: "Fit" as const, bytes: 256_000_000 }] }
+      materialization: "virtual",
+      query: {
+        filters: [],
+        // @ts-expect-error Fit is not a member of a virtual collection's operators
+        operators: [fit]
+      }
     }
-    expect(() => Schema.decodeUnknownSync(SmartCollection)(collection)).toThrow()
+
+    expect(virtual).toBeDefined()
+  })
+
+  test("untrusted data claiming virtual + Fit is rejected on decode", () => {
+    const row = {
+      ...base,
+      materialization: "virtual",
+      query: JSON.stringify({
+        filters: [],
+        operators: [{ _tag: "Fit", bytes: 256_000_000 }]
+      })
+    }
+    expect(() => Schema.decodeUnknownSync(SmartCollectionRow)(row)).toThrow()
   })
 
   test("rejects an empty path", () => {
@@ -88,8 +110,8 @@ describe("SmartCollection refinement", () => {
   })
 })
 
-describe("SmartCollectionRow JSON columns", () => {
-  const query: QueryNode = {
+describe("MaterializedCollectionRow JSON columns", () => {
+  const query: MaterializedQuery = {
     filters: [
       { _tag: "System", systems: [SystemSlug.make("snes"), SystemSlug.make("gb")] },
       { _tag: "Rating", source: "igdb", min: Rating.make(7), max: null },
@@ -101,18 +123,18 @@ describe("SmartCollectionRow JSON columns", () => {
   test("encodes query and layout to JSON strings and decodes them back", async () => {
     const row = { ...base, query }
 
-    const encoded = await Effect.runPromise(Schema.encodeEffect(SmartCollectionRow)(row))
+    const encoded = await Effect.runPromise(Schema.encodeEffect(MaterializedCollectionRow)(row))
     expect(typeof encoded.query).toBe("string")
     expect(typeof encoded.layout).toBe("string")
 
-    const decoded = await Effect.runPromise(Schema.decodeEffect(SmartCollectionRow)(encoded))
+    const decoded = await Effect.runPromise(Schema.decodeEffect(MaterializedCollectionRow)(encoded))
     expect(decoded).toEqual(row)
   })
 
   test("rejects malformed JSON in the query column", async () => {
-    const encoded = await Effect.runPromise(Schema.encodeEffect(SmartCollectionRow)(base))
+    const encoded = await Effect.runPromise(Schema.encodeEffect(MaterializedCollectionRow)(base))
     const exit = await Effect.runPromiseExit(
-      Schema.decodeEffect(SmartCollectionRow)({ ...encoded, query: "{not json" })
+      Schema.decodeEffect(MaterializedCollectionRow)({ ...encoded, query: "{not json" })
     )
     expect(exit._tag).toBe("Failure")
   })

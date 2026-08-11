@@ -1,6 +1,6 @@
 ---
 id: rom-p0aq
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-08-11T02:09:17Z

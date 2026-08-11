@@ -1,57 +1,65 @@
 import { AbsolutePath, SystemSlug, Weight } from "@romserve/kernel"
 import { Schema } from "effect"
 import { Layout } from "./layout.ts"
-import { CollectionId, Materialization, Seed } from "./primitives.ts"
-import { hasFit, QueryNode } from "./query.ts"
+import { CollectionId, Seed } from "./primitives.ts"
+import { MaterializedQuery, VirtualQuery } from "./query.ts"
 
 const Weights = Schema.Record(SystemSlug, Weight)
 
-const Fields = {
+const Common = {
   id: CollectionId,
   name: Schema.String.check(Schema.isMinLength(1)),
-  query: QueryNode,
   sourceId: Schema.NullOr(CollectionId),
   layout: Layout,
   path: AbsolutePath,
-  materialization: Materialization,
   seed: Seed,
   systemWeights: Weights,
   genreWeights: Weights
 }
 
-const queryOf = (value: unknown): QueryNode | undefined => {
-  if (typeof value === "string") {
-    try {
-      return queryOf(JSON.parse(value))
-    } catch {
-      return undefined
-    }
-  }
-  return typeof value === "object" && value !== null &&
-      Array.isArray((value as QueryNode).operators)
-    ? value as QueryNode
-    : undefined
-}
-
-const fitOnlyWhenMaterialized = Schema.makeFilter<{
-  readonly materialization: Materialization
-  readonly query: unknown
-}>((collection) => {
-  if (collection.materialization !== "virtual") return undefined
-  const query = queryOf(collection.query)
-  return query !== undefined && hasFit(query)
-    ? "a Fit(bytes) operator is meaningless on a virtual collection — symlinks consume no space"
-    : undefined
-})
-
-export const SmartCollection = Schema.Struct(Fields).check(fitOnlyWhenMaterialized)
-export type SmartCollection = typeof SmartCollection.Type
-
-export const SmartCollectionRow = Schema.Struct({
-  ...Fields,
-  query: Schema.fromJsonString(QueryNode),
+const JsonColumns = {
   layout: Schema.fromJsonString(Layout),
   systemWeights: Schema.fromJsonString(Weights),
   genreWeights: Schema.fromJsonString(Weights)
-}).check(fitOnlyWhenMaterialized)
+}
+
+export const VirtualCollection = Schema.Struct({
+  ...Common,
+  materialization: Schema.Literal("virtual"),
+  query: VirtualQuery
+})
+export type VirtualCollection = typeof VirtualCollection.Type
+
+export const MaterializedCollection = Schema.Struct({
+  ...Common,
+  materialization: Schema.Literal("materialized"),
+  query: MaterializedQuery
+})
+export type MaterializedCollection = typeof MaterializedCollection.Type
+
+export const SmartCollection = Schema.Union([VirtualCollection, MaterializedCollection])
+export type SmartCollection = VirtualCollection | MaterializedCollection
+
+export const VirtualCollectionRow = Schema.Struct({
+  ...Common,
+  ...JsonColumns,
+  materialization: Schema.Literal("virtual"),
+  query: Schema.fromJsonString(VirtualQuery)
+})
+
+export type VirtualCollectionRow = typeof VirtualCollectionRow.Type
+
+export const MaterializedCollectionRow = Schema.Struct({
+  ...Common,
+  ...JsonColumns,
+  materialization: Schema.Literal("materialized"),
+  query: Schema.fromJsonString(MaterializedQuery)
+})
+
+export type MaterializedCollectionRow = typeof MaterializedCollectionRow.Type
+
+export const SmartCollectionRow = Schema.Union([
+  VirtualCollectionRow,
+  MaterializedCollectionRow
+])
 export type SmartCollectionRow = typeof SmartCollectionRow.Type

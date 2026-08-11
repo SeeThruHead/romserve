@@ -5,13 +5,13 @@ import {
   SmartCollectionRepository,
   TestDatabase
 } from "@romserve/collections"
-import type { CollectionId, SmartCollectionRow } from "@romserve/collections"
+import type { CollectionId, MaterializedCollectionRow } from "@romserve/collections"
 import { AbsolutePath, PathTemplate, Seed, SystemSlug, Year } from "@romserve/kernel"
 import { Effect, Layer } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"
 import { describe, expect, test } from "vitest"
 
-const collectionRow: SmartCollectionRow = {
+const collectionRow: MaterializedCollectionRow = {
   id: 1 as CollectionId,
   name: "spans",
   query: { filters: [], operators: [] },
@@ -30,7 +30,7 @@ const collectionRow: SmartCollectionRow = {
     sanitize: "none"
   },
   path: AbsolutePath.make("/mnt/spans"),
-  materialization: "virtual",
+  materialization: "materialized" as const,
   seed: Seed.make(1),
   systemWeights: {},
   genreWeights: {}
