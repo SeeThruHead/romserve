@@ -6,4 +6,4 @@ export {
   ImportScanError
 } from "./ImportFlow.ts"
 export * from "./planProjection.ts"
-export * from "./SyncCollectionFlow.ts"
+export * from "./ProjectCollectionFlow.ts"

@@ -11,7 +11,7 @@ import { MemoryProjection } from "@romserve/targets"
 import { Effect, Layer } from "effect"
 import * as Tracer from "effect/Tracer"
 import { describe, expect, test } from "vitest"
-import { syncCollection } from "./SyncCollectionFlow.ts"
+import { projectCollection } from "./ProjectCollectionFlow.ts"
 
 type Recorded = {
   readonly name: string
@@ -107,7 +107,7 @@ describe("a full sync is traced", () => {
       Effect.gen(function*() {
         const repository = yield* SmartCollectionRepository
         yield* repository.upsert(collection)
-        return yield* syncCollection(1 as CollectionId)
+        return yield* projectCollection(1 as CollectionId)
       }).pipe(
         Effect.provide(
           Layer.mergeAll(base, MemoryProjection.layer(MemoryProjection.emptyState()))
@@ -123,7 +123,7 @@ describe("a full sync is traced", () => {
   test("emits a span for the orchestrator, the engine, and the writer", async () => {
     const names = (await run()).map((span) => span.name)
 
-    expect(names).toContain("workflows/syncCollection")
+    expect(names).toContain("workflows/projectCollection")
     expect(names).toContain("collections/SmartCollectionEngine.resolve")
     expect(names).toContain("targets/MemoryProjection.reconcile")
   })
@@ -135,11 +135,11 @@ describe("a full sync is traced", () => {
 
   test("the orchestrator span carries counts", async () => {
     const recorded = await run()
-    const sync = recorded.find((span) => span.name === "workflows/syncCollection.run")
+    const sync = recorded.find((span) => span.name === "workflows/projectCollection.run")
 
     expect(sync).toBeDefined()
-    expect(sync!.attributes.get("sync.resolved")).toBe(2)
-    expect(sync!.attributes.get("sync.planned")).toBe(2)
+    expect(sync!.attributes.get("projection.resolved")).toBe(2)
+    expect(sync!.attributes.get("projection.planned")).toBe(2)
   })
 
   test("collection.id propagates to spans beneath the flow", async () => {

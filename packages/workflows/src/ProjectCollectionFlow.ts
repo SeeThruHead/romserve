@@ -14,7 +14,7 @@ export class CollectionMissing extends Data.TaggedError("CollectionMissing")<{
   }
 }
 
-export type SyncOutcome = {
+export type ProjectionOutcome = {
   readonly collectionId: CollectionId
   readonly path: string
   readonly resolved: number
@@ -23,7 +23,7 @@ export type SyncOutcome = {
   readonly collisions: ReadonlyArray<PlannedCollision>
 }
 
-const runSync = Effect.fn("workflows/syncCollection.run")(function*(id: CollectionId) {
+const runProjection = Effect.fn("workflows/projectCollection.run")(function*(id: CollectionId) {
   const repository = yield* SmartCollectionRepository
   const engine = yield* SmartCollectionEngine
   const writer = yield* ProjectionWriter
@@ -39,10 +39,10 @@ const runSync = Effect.fn("workflows/syncCollection.run")(function*(id: Collecti
   const report = yield* writer.reconcile(collection.path, specs)
 
   yield* Effect.annotateCurrentSpan({
-    "sync.resolved": candidates.length,
-    "sync.planned": specs.length,
-    "sync.skipped": skipped.length,
-    "sync.collisions": collisions.length
+    "projection.resolved": candidates.length,
+    "projection.planned": specs.length,
+    "projection.skipped": skipped.length,
+    "projection.collisions": collisions.length
   })
 
   return {
@@ -52,11 +52,11 @@ const runSync = Effect.fn("workflows/syncCollection.run")(function*(id: Collecti
     report,
     skipped,
     collisions
-  } satisfies SyncOutcome
+  } satisfies ProjectionOutcome
 })
 
-export const syncCollection = (id: CollectionId) =>
-  runSync(id).pipe(
+export const projectCollection = (id: CollectionId) =>
+  runProjection(id).pipe(
     Effect.annotateSpans("collection.id", id),
-    Effect.withSpan("workflows/syncCollection")
+    Effect.withSpan("workflows/projectCollection")
   )

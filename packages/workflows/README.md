@@ -9,10 +9,10 @@ domain — every other package talks solely to its own repositories and Services
 
 `importDirectory(path)` — scan, hash, DAT-classify, write to the CAS, persist.
 
-### `SyncCollectionFlow`
+### `ProjectCollectionFlow`
 
 ```
-syncCollection (id: CollectionId) => Effect<SyncOutcome, ...>
+projectCollection (id: CollectionId) => Effect<ProjectionOutcome, ...>
 ```
 
 Resolve a collection, render its layout, write the projection:
@@ -32,7 +32,7 @@ selects which `ProjectionWriter` Layer is provided when the flow is constructed.
 The test suite proves this by running one test body twice, changing only the
 Layer — if the abstraction leaked, the shared body could not pass for both.
 
-`SyncOutcome` carries the projection report plus the render-time `skipped` and
+`ProjectionOutcome` carries the projection report plus the render-time `skipped` and
 `collisions` lists, so a caller can surface "these games did not make it" without
 the sync itself failing.
 

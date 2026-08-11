@@ -99,7 +99,7 @@ Nesting is arbitrary depth, guarded by cycle detection. (An earlier draft capped
 
 #### Resolution is a pure function
 
-Same inputs, same output, always. Randomized selection — "surprise me with 15 games, but keep my favorites pinned" — is achieved by taking a **seed as an input**, not by resolution being impure. Rotating the shuffle means changing the seed. The seed is persisted per collection so that a sync interrupted halfway does not reshuffle on retry.
+Same inputs, same output, always. Randomized selection — "surprise me with 15 games, but keep my favorites pinned" — is achieved by taking a **seed as an input**, not by resolution being impure. Rotating the shuffle means changing the seed. The seed is persisted per collection so that a projection interrupted halfway does not reshuffle on retry.
 
 #### Weighting System
 
@@ -606,19 +606,19 @@ Effect HttpApi definition (Schema-first)
 
 Define endpoints once with Effect Schema. Get: server handlers with validation, OpenAPI docs, a typed JS client with Atom integration, and a public spec anyone can consume.
 
-Real-time updates (download progress, sync status) via WebSocket endpoints.
+Real-time updates (download progress, projection status) via WebSocket endpoints.
 
 ### SDK
 
 - npm package: `@romserve/sdk`
 - Generated from the same HttpApi types — fully typed, zero drift
-- Covers every API endpoint: search, library, collections, targets, sync, settings
+- Covers every API endpoint: search, library, collections, projection, settings
 
 ### CLI
 
 - Wraps the SDK. Every API operation is a CLI command.
 - **Structured output**: JSON when piped, pretty-printed when interactive (TTY detection)
-- **Composable**: pipe commands — search → add → create collection → sync target
+- **Composable**: pipe commands — search → add → create collection → project it
 - **Discoverable**: `romserve --help` is comprehensive
 - **Idempotent**: running the same command twice doesn't double-add games
 
@@ -629,7 +629,7 @@ romserve search --system gba,nes,snes,gb,gbc,pce \
 romserve library add <ids>
 romserve collection create "Pocket Platformers" \
   --query '{"systems":["gba","nes","snes","gb","gbc","pce"],"genre":"platformer","top":10}'
-romserve target sync analog-pocket
+romserve collection project analog-pocket
 ```
 
 ### AI Agent Usage
@@ -655,8 +655,8 @@ Bun serves: static frontend bundle + HttpApi + WebSocket connections. All routin
 
 - **Forms everywhere**: Settings, target config, collection builder. Mantine form handling, submitted to HttpApi endpoints.
 - **Server-driven data**: Game lists, collection results, search — all from the server. Frontend displays, doesn't compute.
-- **Commands**: Thumb up/down, sync, import, download. Fire-and-forget mutations.
-- **Real-time**: WebSocket for download progress, sync status, import progress.
+- **Commands**: Thumb up/down, project, import, download. Fire-and-forget mutations.
+- **Real-time**: WebSocket for download progress, projection status, import progress.
 - **Virtualized lists**: Thousands of ROMs — virtualized grid (box art) and table (list view).
 - **Mobile-first**: Responsive, works great on phone. Rich desktop experience.
 
@@ -665,7 +665,7 @@ Bun serves: static frontend bundle + HttpApi + WebSocket connections. All routin
 Effect Atom (`effect/unstable/reactivity/Atom`) handles the thin layer of client state:
 
 - **AtomHttpApi queries**: Fetch game lists, search results. Returns `AsyncResult<A, E>` with suspense.
-- **AtomHttpApi mutations**: Thumb up/down, sync, import. Reactivity keys auto-invalidate related queries.
+- **AtomHttpApi mutations**: Thumb up/down, project, import. Reactivity keys auto-invalidate related queries.
 - **UI state atoms**: View mode (grid/list), sidebar state, modal state.
 - **Real-time atoms**: WebSocket-backed atoms for live status.
 
@@ -985,7 +985,7 @@ Layout is one JSON/YAML document describing how files are rendered:
 Key points:
 
 - **System aliases** normalize the messy real-world naming (`snes` vs `SuperNintendo` vs `Super Nintendo Entertainment System`) to RomServe's canonical systems
-- **Templates** use `{title}`, `{region}`, `{ext}`, `{slot}` placeholders — the delivery engine renders paths at sync time
+- **Templates** use `{title}`, `{region}`, `{ext}`, `{slot}` placeholders — the delivery engine renders paths at projection time
 - **Format conversion** is declared (e.g. `cue+bin → chd`) and runs on the server; devices receive exactly what the profile requests. Conversion and zip-at-export are inherently materialized-only concerns and live inside `CopyProjection`.
 - **Saves paths live in the profile too** — bidirectional, because the sync client reads saves from the same paths it wrote them to
 - **Materialization** selects which `ProjectionWriter` layer runs. It is a Layer choice made when the flow is constructed, not a runtime branch in the writing code.
@@ -1008,7 +1008,7 @@ A projection is not only ROM files. Some folders need a generated file _describi
 
 Some layouts number their folders (`/01/`, `/02/`) rather than naming them. The ordinal is assigned at projection time and is not derivable from game metadata, so a template alone cannot produce it — the layout declares _that_ the folder is ordinal-numbered, and the manifest remembers _which_ number each game got.
 
-Assignment must be stable: if a game is `03` today it must remain `03` after new games are added, or every sync renumbers the whole card and rewrites every file. This is the same pattern as the persisted shuffle seed — the rule is pure, its application to a particular folder accretes a little state.
+Assignment must be stable: if a game is `03` today it must remain `03` after new games are added, or every projection renumbers the whole card and rewrites every file. This is the same pattern as the persisted shuffle seed — the rule is pure, its application to a particular folder accretes a little state.
 
 ### No compatibility matrix
 
@@ -1067,6 +1067,42 @@ Rationale:
 - **HttpApi integration**: Schema _is_ the API contract — OpenAPI falls out automatically.
 
 Plain TS types are allowed only for internal helpers that never escape a module (e.g., a local tuple type inside one function).
+
+### Make illegal states unrepresentable
+
+This project follows the modelling discipline from Scott Wlaschin's _Domain Modeling Made Functional_. The point of a type system is that code which does not make sense should not compile. If a combination of values is meaningless in the domain, the types must not permit it — not validate it, not document it, **not permit it**.
+
+Validation is the fallback for data arriving from outside. Inside the domain, prefer a shape that cannot be wrong:
+
+- A union of variants beats a struct of optional fields. `Matched { system, canonicalName } | Unknown {}` beats `{ status, system?, canonicalName? }`, which permits an unknown file with a canonical name.
+- A parse at the boundary beats a check at every use. Decode once into a type that carries its guarantees.
+- Where this document already relies on a refinement to reject a combination, that is a modelling debt, not a design. Two current examples: `SmartCollection` uses a check to reject `Fit(bytes)` on a `virtual` collection instead of splitting the variants, and the CLI's `ImportPlan` uses an optional-field struct instead of a tagged union.
+
+#### No primitive obsession
+
+> **If an operation that is valid on the primitive is not valid on the domain value, it must not be that primitive.**
+
+A phone number is not a number: multiplying one by two does not produce a phone number. A SHA1 is not a string: uppercasing one, concatenating one, or slicing one does not produce a SHA1. If two values of the same primitive type can be passed to each other's function and the compiler shrugs, the type is wrong.
+
+So every domain value gets a **branded, refined Schema** rather than a bare `string` or `number`:
+
+```ts
+export const Sha1 = Schema.String
+  .check(Schema.isPattern(/^[a-f0-9]{40}$/))
+  .pipe(Schema.brand("Sha1"))
+export type Sha1 = typeof Sha1.Type
+```
+
+That single declaration buys four things at once, which is the whole argument for Schema over a TS type alias:
+
+1. **Runtime validation** — malformed values fail at the boundary, not three layers in.
+2. **A compile-time brand** — a `Sha1` cannot be passed where a `Crc32` is expected, even though both are 40-ish hex strings.
+3. **A derived TS type** — no duplicate declaration to drift.
+4. **Encode/decode** — the same definition serves SQLite, JSON columns, and the wire.
+
+Applies to identifiers (`Sha1`, `CollectionId`, `GameId`), slugs (`SystemSlug`, `TagString`), filesystem values (paths, filenames, extensions), and any bounded number (byte sizes, seeds, ratings). A value that is genuinely free text — a game's title, a user's note — stays a string, because concatenating two titles really does produce a title.
+
+The failure this prevents is not hypothetical: `core`'s `FileHashes` declares `sha1: string` while `catalog` has a branded `Sha1`, so a CRC32 and a SHA1 are interchangeable across that boundary today.
 
 ### Services everywhere
 

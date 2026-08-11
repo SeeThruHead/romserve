@@ -9,6 +9,7 @@ priority: 2
 assignee: Shane Keulen
 tags: [collections]
 ---
+
 # Guard collection references against deletion
 
 A NotIn filter references another collection from inside the query JSON, where the foreign key system cannot see it. sourceId is a real column with an FK; NotIn is not. Two ways to reference a collection, one protected.
@@ -30,4 +31,3 @@ Open choice, pick the simpler: block deletion with a typed error listing depende
 - Deleting an unreferenced collection still works
 - Rewriting a query to drop a NotIn filter releases the reference
 - sourceId and NotIn references are both tracked
-

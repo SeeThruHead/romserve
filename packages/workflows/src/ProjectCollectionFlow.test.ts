@@ -13,7 +13,7 @@ import * as fs from "node:fs"
 import * as os from "node:os"
 import * as path from "node:path"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
-import { syncCollection } from "./SyncCollectionFlow.ts"
+import { projectCollection } from "./ProjectCollectionFlow.ts"
 
 const sha = (n: number): string => String(n).padStart(40, "0")
 
@@ -110,7 +110,7 @@ const run = <A, E>(
     ) as Effect.Effect<A, E>
   )
 
-describe("syncCollection", () => {
+describe("projectCollection", () => {
   const writers = [
     {
       name: "SymlinkProjection",
@@ -131,7 +131,7 @@ describe("syncCollection", () => {
         candidates,
         [collection(targetPath)],
         writer.make(),
-        syncCollection(1 as CollectionId)
+        projectCollection(1 as CollectionId)
       )
 
       expect(outcome.resolved).toBe(2)
@@ -151,13 +151,13 @@ describe("syncCollection", () => {
       candidates,
       rows,
       SymlinkProjection.layer({ storeRoot }),
-      syncCollection(1 as CollectionId)
+      projectCollection(1 as CollectionId)
     )
     const second = await run(
       candidates,
       rows,
       SymlinkProjection.layer({ storeRoot }),
-      syncCollection(1 as CollectionId)
+      projectCollection(1 as CollectionId)
     )
 
     expect(first.report.created).toBe(2)
@@ -183,7 +183,7 @@ describe("syncCollection", () => {
       candidates,
       rows,
       SymlinkProjection.layer({ storeRoot }),
-      syncCollection(1 as CollectionId)
+      projectCollection(1 as CollectionId)
     )
 
     expect(outcome.report.created).toBe(1)
@@ -199,7 +199,7 @@ describe("syncCollection", () => {
       candidates,
       [collection(targetPath)],
       SymlinkProjection.layer({ storeRoot }),
-      syncCollection(1 as CollectionId)
+      projectCollection(1 as CollectionId)
     )
 
     const narrowed = await run(
@@ -210,7 +210,7 @@ describe("syncCollection", () => {
         })
       ],
       SymlinkProjection.layer({ storeRoot }),
-      syncCollection(1 as CollectionId)
+      projectCollection(1 as CollectionId)
     )
 
     expect(narrowed.report.removed).toBe(1)
@@ -230,7 +230,7 @@ describe("syncCollection", () => {
       candidates,
       [collection(targetPath, { layout: restricted })],
       SymlinkProjection.layer({ storeRoot }),
-      syncCollection(1 as CollectionId)
+      projectCollection(1 as CollectionId)
     )
 
     expect(outcome.report.created).toBe(1)
@@ -240,7 +240,7 @@ describe("syncCollection", () => {
 
   test("a missing collection fails with a typed error", async () => {
     const exit = await Effect.runPromiseExit(
-      syncCollection(99 as CollectionId).pipe(
+      projectCollection(99 as CollectionId).pipe(
         Effect.provide(
           Layer.mergeAll(base([]), MemoryProjection.layer(MemoryProjection.emptyState()))
         )
