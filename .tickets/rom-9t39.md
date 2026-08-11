@@ -11,25 +11,42 @@ parent: rom-5pf8
 tags: [targets]
 ---
 
-# CopyProjection layer + on-disk manifest
+# CopyProjection: staging tree plus rsync
 
-ProjectionWriter implementation that copies real files out of the CAS onto removable media. Same interface as SymlinkProjection, very different cost model. VISION §2, §3.5.
+A materialized target is the virtual projection, copied. Build the named tree, then let `rsync` move it. VISION §2.
 
 ## Design
 
-The interface is identical; the staleness problem is not. For symlinks 'is this correct?' is a readlink. For copies the honest answer requires hashing every byte on the card, which is minutes-to-hours and destroys incremental sync.
+```
+build staging tree (the existing projection writer)
+  → rsync -aL --delete --modify-window=2 staging/ target/
+```
 
-So the manifest becomes load-bearing rather than a nicety (VISION §3.5 'text manifest on card'). Write a manifest file at the target root: { filename -> {sha1, size, written_at} }. reconcile reads the manifest, diffs against desired, and only falls back to hashing when the manifest is missing or a size mismatch suggests corruption — which is exactly the 'EverDrive card corrupted a year ago' case from §1.
+**The staging tree is not scaffolding — it is how the rename is expressed.** Our source is a CAS blob at `store/ab/abcdef…`; the destination needs `snes/Chrono Trigger.sfc`. `rsync` has no per-file rename: `--files-from` preserves relative paths, verified — a blob listed that way lands at `dest/store/ab/abcdef…`, not under its projected name. So the source handed to rsync must already carry the right names, which is exactly what the projection writer produces. It costs ~1.3s per 200k entries and no disk space.
 
-Materialized-only concerns live here and stay invisible to the orchestrator: size budget enforcement, format conversion (cue+bin -> chd), zip-at-export. Never store zipped in the CAS; zip on the way out.
+Use **hard links** when the staging directory shares a filesystem with the CAS (rsync then needs no `-L`, and the entries are ordinary files); symlinks plus `-L` otherwise.
 
-Size budget must be checked BEFORE writing, not discovered at ENOSPC.
+## What this deletes from the original design
+
+- **The manifest.** It existed to detect staleness without rehashing the card. `rsync` compares size and mtime, which is the same trick, already written and far better tested.
+- **Ordinal persistence.** Resolution is a pure function of `(library, collection, seed)`, so a game lands in the same numbered folder every run with nothing remembered. Adding an earlier-sorting game shifts the rest and the copy rewrites most of the card — that is churn, not incorrectness, and not worth state until measured.
+- **Per-file copy logic**, resume, and progress reporting. All rsync's.
+
+## Two flags that matter
+
+- `--modify-window=2` — every SD card in the fleet is FAT32, which stores mtimes at 2-second granularity. Without this, rsync sees every file as changed and re-copies the whole card on every run.
+- `--delete` is destructive against a wrong path. Guard it: refuse unless the target is a directory we projected into, ideally verified by a marker file we drop there.
+
+## Still ours, not rsync's
+
+- Format conversion (`cue+bin → chd`, zip-at-export) — happens while building the staging tree.
+- Size budgets — a query concern, resolved before anything is written.
+- Sidecar files (`gamelist.xml`, GDEMU menu index) — generated into the staging tree.
 
 ## Acceptance Criteria
 
-- Manifest written and re-read; second reconcile is a no-op without hashing anything
-- Missing manifest triggers a full rehash rebuild rather than blind overwrite
-- Size mismatch against manifest triggers rehash of that file only
-- Exceeding size_budget_bytes fails before any bytes are written, with a report of what did not fit
-- Removing a game deletes the real file and its manifest entry
-- Interrupted copy leaves no half-written file claimed as complete in the manifest (write temp, fsync, rename, then record)
+- A materialized projection produces real files under the projected names on the target
+- A second run copies nothing (proven with a FAT32-granularity mtime, i.e. `--modify-window` actually applied)
+- Removing a game from the collection removes the file from the target
+- A missing or non-projection target refuses rather than deleting
+- Same test body passes for virtual and materialized, changing only the Layer — the abstraction proof from rom-xtlh still holds

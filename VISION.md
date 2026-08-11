@@ -152,11 +152,25 @@ The only axis that changes RomServe's behavior is **materialization**:
 | Mode           | What is written                  | Cost        | Reconcile via | Used for                                                             |
 | -------------- | -------------------------------- | ----------- | ------------- | -------------------------------------------------------------------- |
 | `virtual`      | Symlinks pointing into the CAS   | ~6.5µs/file | `readlink`    | SMB shares, local frontends, anything on the server's own filesystem |
-| `materialized` | Real files copied out of the CAS | I/O bound   | manifest      | SD cards, EverDrives, GDEMU, anything physically removable           |
+| `materialized` | Real files copied out of the CAS | I/O bound   | `rsync`       | SD cards, EverDrives, GDEMU, anything physically removable           |
 
 Both modes are driven by the _same_ Smart Collection and the _same_ writer interface (see `ProjectionWriter` in `packages/targets`). Selection logic never learns which mode it's feeding.
 
 **Virtual delivery over SMB needs no userspace filesystem.** Samba resolves symlinks server-side when configured with `follow symlinks = yes`, `wide links = yes`, and `unix extensions = no` — the client sees ordinary files and never knows a link was involved. Because `wide links` allows reads through links pointing anywhere the Samba user can reach, the projection should be a dedicated export.
+
+#### Materialized delivery is a staging tree plus `rsync`
+
+A materialized target is the virtual projection, copied. Build the named tree first — hard links into the CAS where the staging directory shares a filesystem with it, symlinks otherwise — then hand it to `rsync`:
+
+```
+rsync -aL --delete --modify-window=2 staging/ /mnt/pocket-sd/
+```
+
+The staging tree exists because **`rsync` cannot rename**. Our source is `store/ab/abcdef…` and the destination needs `snes/Chrono Trigger.sfc`; `--files-from` preserves relative paths rather than remapping them, so the only way to express the rename is a tree that already carries the right names. That tree costs ~1.3s per 200k entries and no disk space.
+
+Everything else comes free: `rsync` compares size and mtime, so no manifest is needed to detect staleness; `--delete` prunes; partial transfers resume. Two flags matter — `--modify-window=2` because FAT32 stores mtimes at 2-second granularity and without it every run re-copies the entire card, and `--delete` needs a guard so a missing mount cannot empty the wrong directory.
+
+Format conversion (`cue+bin → chd`, zip-at-export) happens while building the staging tree, not during the copy.
 
 **Projections are always per-file, never per-folder.** The CAS is sharded by hash (`store/ab/abcdef…`), so there is no per-system directory to link at; and a Smart Collection is by definition a subset, so a folder link would deliver everything and defeat the query. Per-file links are also what makes renaming free: a blob has no name, so the link name _is_ the filename, and renaming a game relinks one entry without moving a byte.
 
@@ -1017,11 +1031,11 @@ A visual profile editor (form-driven, with live preview of what paths a given ga
 
 A projection is not only ROM files. Some folders need a generated file _describing_ the folder: `gamelist.xml` for ES-DE (including favorites), a menu index for GDEMU, `.m3u` files for multi-disc games. These are the same feature — the layout declares an index to emit and its format — so favorites-in-ES-DE and the Dreamcast menu stop being special cases.
 
-### Ordinals are stateful
+### Ordinals need no state
 
-Some layouts number their folders (`/01/`, `/02/`) rather than naming them. The ordinal is assigned at projection time and is not derivable from game metadata, so a template alone cannot produce it — the layout declares _that_ the folder is ordinal-numbered, and the manifest remembers _which_ number each game got.
+Some layouts number their folders (`/01/`, `/02/`) rather than naming them. The ordinal is position in the resolved list, and resolution is a pure function of `(library, collection, seed)` — so a game lands in the same folder every run without anything being remembered. The layout declares only _that_ the folder is ordinal-numbered.
 
-Assignment must be stable: if a game is `03` today it must remain `03` after new games are added, or every projection renumbers the whole card and rewrites every file. This is the same pattern as the persisted shuffle seed — the rule is pure, its application to a particular folder accretes a little state.
+Adding a game that sorts earlier shifts everything after it, and the copy then rewrites most of the card. That is churn, not incorrectness, and it is not worth persisting assignments to avoid until it is measured to hurt. The case where it stops being theoretical is a **shuffled, ordinal, materialized** collection: rotating the seed reorders everything by design, so every projection rewrites the whole card.
 
 ### No compatibility matrix
 
