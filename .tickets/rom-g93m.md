@@ -1,16 +1,16 @@
 ---
 id: rom-g93m
 status: open
-deps: []
+deps: [rom-p314]
 links: []
 created: 2026-08-11T01:59:40Z
-type: task
+type: epic
 priority: 2
 assignee: Shane Keulen
 tags: [architecture]
 ---
 
-# Effect Schema for every domain type, and no primitive obsession
+# Modelling audit: illegal states and primitive obsession
 
 VISION §12 requires Effect Schema for every type that crosses a module boundary, represents a domain entity, or touches IO. An audit found 14 plain type declarations, several of which qualify.
 
@@ -82,3 +82,33 @@ Branding is half of it. The other half is shape — a struct of optional fields 
 - **`ImportPlan`** (apps/cli) is `{ status: "MATCHED" | "UNKNOWN", system?, canonicalName?, ... }`, which permits `UNKNOWN` with a canonical name and `MATCHED` with neither. Make it a tagged union.
 
 Both are worth doing in this ticket — the branding work touches the same declarations.
+
+
+## Audit complete — every finding has a ticket
+
+Full sweep of `packages/*/src` and `apps/*/src` (UI design tokens excluded — they are styling constants, not domain values).
+
+**Duplicate definitions of one concept — the worst class, because the type system is actively lying:**
+
+| Concept | Where | Problem |
+| --- | --- | --- |
+| `Sha1` | `catalog/schema/primitives.ts` **and** `core/cas/CasWriter.ts` | Declared twice, identically, as two incompatible brands |
+| `SystemSlug` | catalog (closed `Literals` of 6) **vs** collections (open `String.check`, unbranded) **vs** `core/dat` (plain `string`) | Same field, three different types, two different semantics |
+| `TagString` | catalog (branded) **vs** collections (unbranded) | Declared twice |
+| `/^[a-f0-9]{40}$/` | catalog primitives, core CasWriter, targets projection | The same regex copy-pasted into three files |
+
+**Children:**
+
+| Ticket | Scope |
+| --- | --- |
+| `rom-p314` | `packages/kernel` — shared branded primitives. **Blocks everything below.** |
+| `rom-85s6` | Primitives: core (hasher, cas, dat, events) |
+| `rom-y7ip` | Primitives: catalog |
+| `rom-l82v` | Primitives: collections |
+| `rom-dasi` | Primitives: targets, workflows, cli |
+| `rom-pi35` | Illegal states: `ImportPlan` flag + optional fields |
+| `rom-p0aq` | Illegal states: virtual collections and size budgets |
+| `rom-f3dc` | Illegal states: matched-ness as nullable `gameId` |
+| `rom-lbbr` | Illegal states: sentinels and boolean flags (4 sites) |
+
+**Deliberately left as plain types**, recorded so they are not "fixed" later: free text (`title`, `name`, `detail`, DAT `description`), `MemoryProjectionState` (a `Map`, test infrastructure), `Classifier` (a function type — cannot be a Schema), `ImportFlowError` (a union of `Data.TaggedError` classes, already idiomatic), and `packages/ui` design tokens.
