@@ -1,6 +1,6 @@
 ---
 id: cli-1jxp
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-04-18T19:09:15Z
