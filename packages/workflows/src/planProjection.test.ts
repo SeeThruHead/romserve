@@ -196,3 +196,50 @@ describe("planProjection", () => {
     expect(first.specs).toEqual(second.specs)
   })
 })
+
+// GDEMU wants sequentially numbered directories, one game each, rather than
+// named files. If the template system cannot express that without a special
+// case in code, the template system is wrong.
+describe("ordinal folders", () => {
+  const gdemu = layout({
+    defaults: {
+      folderTemplate: PathTemplate.make("{ordinal}/"),
+      filenameTemplate: PathTemplate.make("disc.{ext}"),
+      allowedFormats: null,
+      convertFrom: null
+    },
+    ordinalFolders: true
+  })
+
+  test("each game lands in its own numbered folder", () => {
+    const { specs } = planProjection([entry(1), entry(2), entry(3)], gdemu)
+
+    expect(specs.map((s) => s.name)).toEqual([
+      "01/disc.sfc",
+      "02/disc.sfc",
+      "03/disc.sfc"
+    ])
+  })
+
+  test("numbering is zero-padded past nine", () => {
+    const many = Array.from({ length: 11 }, (_, i) => entry(i + 1))
+
+    expect(planProjection(many, gdemu).specs.at(-1)!.name).toBe("11/disc.sfc")
+  })
+
+  test("without ordinalFolders the token is left alone", () => {
+    const { specs } = planProjection(
+      [entry(1)],
+      layout({
+        defaults: {
+          folderTemplate: PathTemplate.make("{ordinal}/"),
+          filenameTemplate: PathTemplate.make("disc.{ext}"),
+          allowedFormats: null,
+          convertFrom: null
+        }
+      })
+    )
+
+    expect(specs[0]!.name).toBe("{ordinal}/disc.sfc")
+  })
+})

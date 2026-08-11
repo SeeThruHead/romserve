@@ -1,0 +1,50 @@
+{
+  "id": 2,
+  "name": "MiSTer FPGA (SMB)",
+  "query": {
+    "filters": [
+      {
+        "_tag": "System",
+        "systems": [
+          "nes",
+          "snes",
+          "gb",
+          "gbc",
+          "gba",
+          "genesis",
+          "mastersystem",
+          "pcengine"
+        ]
+      }
+    ],
+    "operators": []
+  },
+  "sourceId": null,
+  "layout": {
+    "defaults": {
+      "folderTemplate": "{system}/",
+      "filenameTemplate": "{title}.{ext}",
+      "allowedFormats": null,
+      "convertFrom": null
+    },
+    "systems": {},
+    "systemAliases": {
+      "genesis": "Genesis",
+      "snes": "SNES",
+      "nes": "NES",
+      "gb": "GameBoy",
+      "gbc": "GameBoyColor",
+      "gba": "GBA",
+      "mastersystem": "SMS",
+      "pcengine": "TGFX16"
+    },
+    "ordinalFolders": false,
+    "sidecars": [],
+    "sanitize": "none"
+  },
+  "path": "/mnt/user/sync/projections/mister",
+  "materialization": "virtual",
+  "seed": 1,
+  "systemWeights": {},
+  "genreWeights": {}
+}

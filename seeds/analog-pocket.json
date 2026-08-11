@@ -1,0 +1,41 @@
+{
+  "id": 3,
+  "name": "Analogue Pocket",
+  "query": {
+    "filters": [
+      {
+        "_tag": "System",
+        "systems": [
+          "gb",
+          "gbc",
+          "gba"
+        ]
+      }
+    ],
+    "operators": [
+      {
+        "_tag": "Fit",
+        "bytes": 60000000000
+      }
+    ]
+  },
+  "sourceId": null,
+  "layout": {
+    "defaults": {
+      "folderTemplate": "Assets/{system}/common/",
+      "filenameTemplate": "{title}.{ext}",
+      "allowedFormats": null,
+      "convertFrom": null
+    },
+    "systems": {},
+    "systemAliases": {},
+    "ordinalFolders": false,
+    "sidecars": [],
+    "sanitize": "fat32"
+  },
+  "path": "/Volumes/POCKET",
+  "materialization": "materialized",
+  "seed": 1,
+  "systemWeights": {},
+  "genreWeights": {}
+}

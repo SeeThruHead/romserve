@@ -1,0 +1,44 @@
+{
+  "id": 1,
+  "name": "Bazzite (ES-DE over SMB)",
+  "query": {
+    "filters": [
+      {
+        "_tag": "System",
+        "systems": [
+          "nes",
+          "snes",
+          "gb",
+          "gbc",
+          "gba",
+          "genesis",
+          "mastersystem",
+          "pcengine",
+          "psx",
+          "pcenginecd",
+          "psp"
+        ]
+      }
+    ],
+    "operators": []
+  },
+  "sourceId": null,
+  "layout": {
+    "defaults": {
+      "folderTemplate": "{system}/",
+      "filenameTemplate": "{title}.{ext}",
+      "allowedFormats": null,
+      "convertFrom": null
+    },
+    "systems": {},
+    "systemAliases": {},
+    "ordinalFolders": false,
+    "sidecars": [],
+    "sanitize": "none"
+  },
+  "path": "/mnt/user/sync/projections/bazzite",
+  "materialization": "virtual",
+  "seed": 1,
+  "systemWeights": {},
+  "genreWeights": {}
+}

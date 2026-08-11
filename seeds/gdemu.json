@@ -1,0 +1,40 @@
+{
+  "id": 5,
+  "name": "GDEMU (Dreamcast)",
+  "query": {
+    "filters": [
+      {
+        "_tag": "System",
+        "systems": [
+          "dreamcast"
+        ]
+      }
+    ],
+    "operators": [
+      {
+        "_tag": "TopN",
+        "n": 99,
+        "perSystem": false
+      }
+    ]
+  },
+  "sourceId": null,
+  "layout": {
+    "defaults": {
+      "folderTemplate": "{ordinal}/",
+      "filenameTemplate": "disc.{ext}",
+      "allowedFormats": null,
+      "convertFrom": null
+    },
+    "systems": {},
+    "systemAliases": {},
+    "ordinalFolders": true,
+    "sidecars": [],
+    "sanitize": "fat32"
+  },
+  "path": "/Volumes/GDEMU",
+  "materialization": "materialized",
+  "seed": 1,
+  "systemWeights": {},
+  "genreWeights": {}
+}

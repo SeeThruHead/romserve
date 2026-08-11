@@ -1,6 +1,6 @@
 ---
 id: rom-v570
-status: open
+status: closed
 deps: [rom-1u9l, rom-e07c]
 links: []
 created: 2026-08-09T20:17:47Z
@@ -43,3 +43,30 @@ Real ROM library for testing lives at /mnt/user/sync/rp5-backup-roms on unraid (
 - Each profile declares its systems, aliases, formats, and save paths
 - A test renders a known game through every profile and snapshots the resulting path
 - Profiles load from data, not from a compiled registry
+
+## Outcome
+
+Five seed collections in `seeds/`, as ordinary JSON documents: `bazzite` and
+`mister` virtual, `analog-pocket`, `everdrive-gb` and `gdemu` materialized. A
+test decodes every one against `SmartCollection` and asserts their ids are
+unique, so a seed cannot rot into a broken example shipped as documentation.
+
+**GDEMU was the stress test and it found a gap.** `ordinalFolders` was a boolean
+on `Layout` that nothing read, so numbered directories were not expressible at
+all. `{ordinal}` is a template token now, zero-padded to two digits, resolved
+from the entry's position in the resolved list. No code special-cases GDEMU —
+its seed is the same shape as every other, and switching `ordinalFolders` off
+leaves the token untouched rather than silently producing a folder called
+`{ordinal}`.
+
+Verified against real files: a GDEMU-shaped seed over five real pcengine roms
+renders `01/disc.pce` through `05/disc.pce`.
+
+**There is no TargetProfile document, and the acceptance criterion asking for one
+is obsolete.** It dissolved in rom-5pf8: a target's identity is the collection —
+path, layout, materialization. These seeds are collections, which is why they
+need no new schema.
+
+The numbering is stable for a fixed query and seed. Adding an earlier-sorting
+game renumbers what follows, which is churn on the card rather than corruption,
+and is the trade VISION already accepted for ordinals.
