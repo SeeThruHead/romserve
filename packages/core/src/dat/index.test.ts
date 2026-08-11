@@ -1,6 +1,8 @@
+import { ByteSize, Crc32, Md5, Sha1 } from "@romserve/kernel"
 import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { describe, expect, test } from "vitest"
+import type { FileHashes } from "../hasher/hasher.ts"
 import { DatIndex } from "./index.ts"
 import { type DatFile, parseDat } from "./parse.ts"
 
@@ -207,5 +209,67 @@ describe("DatIndex", () => {
         expect(result!.rom.md5).toBe(rom.md5)
       })
     })
+  })
+})
+
+// ---------------------------------------------------------------------------
+// identify — match on whatever the DAT actually published
+// ---------------------------------------------------------------------------
+
+const sha = (c: string): string => c.repeat(40)
+const md5 = (c: string): string => c.repeat(32)
+const crc = (c: string): string => c.repeat(8)
+
+describe("DatIndex.identify", () => {
+  const hashes = (sha1: string, md5: string, crc32: string): FileHashes => ({
+    sha1: Sha1.make(sha1),
+    md5: Md5.make(md5),
+    crc32: Crc32.make(crc32)
+  })
+
+  const datOf = (
+    roms: ReadonlyArray<{ sha1: string | null; md5: string | null; crc32: string }>
+  ): DatFile => ({
+    header: { name: "Test", description: "Test", version: "1" },
+    games: roms.map((rom, i) => ({
+      name: `Game ${i}`,
+      description: `Game ${i}`,
+      roms: [{
+        name: `game-${i}.bin`,
+        size: ByteSize.make(1024),
+        crc32: Crc32.make(rom.crc32),
+        md5: rom.md5 === null ? null : Md5.make(rom.md5),
+        sha1: rom.sha1 === null ? null : Sha1.make(rom.sha1)
+      }]
+    }))
+  })
+
+  test("a CRC-only entry is reachable — it would be invisible to a SHA1 lookup", () => {
+    const index = DatIndex.from(datOf([{ sha1: null, md5: null, crc32: crc("a") }]))
+
+    expect(index.lookupBySha1(sha("f"))).toBeUndefined()
+    expect(index.identify(hashes(sha("f"), md5("f"), crc("a")))?.game.name).toBe("Game 0")
+  })
+
+  test("SHA1 wins when the entry carries one", () => {
+    const index = DatIndex.from(datOf([
+      { sha1: sha("b"), md5: md5("b"), crc32: crc("b") },
+      { sha1: null, md5: null, crc32: crc("c") }
+    ]))
+
+    expect(index.identify(hashes(sha("b"), md5("b"), crc("b")))?.game.name).toBe("Game 0")
+  })
+
+  test("a CRC32 collision resolves itself when the entry carries a stronger hash", () => {
+    // Same CRC, different file: the entry's SHA1 disagrees with ours.
+    const index = DatIndex.from(datOf([{ sha1: sha("b"), md5: md5("b"), crc32: crc("d") }]))
+
+    expect(index.identify(hashes(sha("e"), md5("e"), crc("d")))).toBeUndefined()
+  })
+
+  test("an unknown file matches nothing", () => {
+    const index = DatIndex.from(datOf([{ sha1: sha("b"), md5: md5("b"), crc32: crc("b") }]))
+
+    expect(index.identify(hashes(sha("e"), md5("e"), crc("e")))).toBeUndefined()
   })
 })

@@ -76,7 +76,7 @@ export const dryRunImport = (
       hasher.hashFile(path).pipe(
         Effect.map((hashes): ImportPlan => {
           const filename = relative(romsDir, path)
-          const match = catalog.lookupBySha1(hashes.sha1)
+          const match = catalog.identify(hashes)
           const base = {
             filename,
             sourcePath: path,
@@ -128,7 +128,7 @@ export const renderPlan = (plans: ReadonlyArray<ImportPlan>): string => {
 const decodeSystemSlug = Schema.decodeUnknownOption(SystemSlug)
 
 const buildClassifier = (catalog: DatCatalog["Service"]): Classifier => ({ path, hashes }) => {
-  const match = catalog.lookupBySha1(hashes.sha1)
+  const match = catalog.identify(hashes)
   const proposedSystem = Option.isSome(match)
     ? Option.getOrNull(decodeSystemSlug(match.value.datName))
     : null

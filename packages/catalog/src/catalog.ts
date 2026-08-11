@@ -1,4 +1,4 @@
-import { type DatFile, DatIndex, type DatMatch, parseAnyDat } from "@romserve/core"
+import { type DatFile, DatIndex, type DatMatch, type FileHashes, parseAnyDat } from "@romserve/core"
 import { Context, Data, Effect, Layer, Option } from "effect"
 import { readdir, readFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
@@ -10,6 +10,7 @@ export class DatCatalogError extends Data.TaggedError("DatCatalogError")<{
 }> {}
 
 export class DatCatalog extends Context.Service<DatCatalog, {
+  readonly identify: (hashes: FileHashes) => Option.Option<DatMatch>
   readonly lookupBySha1: (sha1: string) => Option.Option<DatMatch>
   readonly lookupByCrc32: (crc32: string) => Option.Option<DatMatch>
   readonly lookupByMd5: (md5: string) => Option.Option<DatMatch>
@@ -76,6 +77,7 @@ export const DatCatalogLive = (
     loadIndex(root).pipe(
       Effect.map((index) =>
         DatCatalog.of({
+          identify: (hashes) => Option.fromNullishOr(index.identify(hashes)),
           lookupBySha1: (sha1) => Option.fromNullishOr(index.lookupBySha1(sha1)),
           lookupByCrc32: (crc) => Option.fromNullishOr(index.lookupByCrc32(crc)),
           lookupByMd5: (md5) => Option.fromNullishOr(index.lookupByMd5(md5)),
