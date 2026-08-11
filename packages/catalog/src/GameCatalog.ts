@@ -36,6 +36,7 @@ export class GameCatalog extends Context.Service<GameCatalog, {
       const writeMatched = (o: Matched): Effect.Effect<void, Schema.SchemaError | SqlError> =>
         Effect.gen(function*() {
           const rom: Rom = {
+            _tag: "Identified",
             sha1: o.sha1,
             gameId: o.gameId,
             system: o.system,
@@ -61,8 +62,8 @@ export class GameCatalog extends Context.Service<GameCatalog, {
           // sha1 either way, which is what the invariant hangs on.
           if (o.proposedSystem !== null) {
             const rom: Rom = {
+              _tag: "Unidentified",
               sha1: o.sha1,
-              gameId: null,
               system: o.proposedSystem,
               sourcePath: o.sourcePath,
               displayNameOverride: null,

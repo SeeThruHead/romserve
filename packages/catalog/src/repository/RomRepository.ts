@@ -1,10 +1,11 @@
-import { Context, Effect, Layer, type Option } from "effect"
+import { Context, Effect, Layer, Option } from "effect"
 import type * as Schema from "effect/Schema"
 import * as Client from "effect/unstable/sql/SqlClient"
 import type { SqlError } from "effect/unstable/sql/SqlError"
 import * as SqlSchema from "effect/unstable/sql/SqlSchema"
 import { Sha1 } from "../schema/primitives.ts"
-import { Rom } from "../schema/rows.ts"
+import type { Rom } from "../schema/rows.ts"
+import { romFromRow, RomRow, rowFromRom } from "../schema/rows.ts"
 import { span } from "../tracing.ts"
 
 export class RomRepository extends Context.Service<RomRepository, {
@@ -19,7 +20,7 @@ export class RomRepository extends Context.Service<RomRepository, {
       const sql = yield* Client.SqlClient
 
       const upsertSchema = SqlSchema.void({
-        Request: Rom,
+        Request: RomRow,
         execute: (request) =>
           sql`
             INSERT INTO roms ${sql.insert(request)}
@@ -36,7 +37,7 @@ export class RomRepository extends Context.Service<RomRepository, {
 
       const findBySha1Schema = SqlSchema.findOneOption({
         Request: Sha1,
-        Result: Rom,
+        Result: RomRow,
         execute: (sha1) => sql`SELECT * FROM roms WHERE sha1 = ${sha1}`
       })
 
@@ -46,8 +47,11 @@ export class RomRepository extends Context.Service<RomRepository, {
       })
 
       return {
-        upsert: span("catalog/RomRepository.upsert", upsertSchema),
-        findBySha1: span("catalog/RomRepository.findBySha1", findBySha1Schema),
+        upsert: (rom) => span("catalog/RomRepository.upsert", upsertSchema)(rowFromRom(rom)),
+        findBySha1: (sha1) =>
+          span("catalog/RomRepository.findBySha1", findBySha1Schema)(sha1).pipe(
+            Effect.map(Option.map(romFromRow))
+          ),
         deleteBySha1: span("catalog/RomRepository.deleteBySha1", deleteBySha1Schema)
       }
     })

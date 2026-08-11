@@ -9,6 +9,7 @@ priority: 1
 assignee: Shane Keulen
 tags: [core]
 ---
+
 # CHD disc images can never match a DAT by file hash
 
 Measured in rom-dk60: psx matched 0 of 137 and pcenginecd matched 5 of 117. Both directories are .chd files.
@@ -30,4 +31,3 @@ Redump DATs list per-track hashes for bin/cue sets, so the CHD's whole-data SHA1
 - A CHD is identified from its embedded hash rather than its file hash
 - Measured match rate for psx and pcenginecd after the change
 - A CHD whose header cannot be read fails as unidentified, not as a crash
-

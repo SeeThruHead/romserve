@@ -9,6 +9,7 @@ priority: 2
 assignee: Shane Keulen
 tags: [core]
 ---
+
 # NES roms match at 1.1% despite the DAT holding the games
 
 Measured in rom-dk60: nes matched 10 of 937.
@@ -27,4 +28,3 @@ Do not special-case it in the hasher. Identification is the DAT layer's problem:
 
 - The header hypothesis confirmed or refuted with bytes, not reasoning
 - If confirmed, nes match rate measured after headerless matching
-

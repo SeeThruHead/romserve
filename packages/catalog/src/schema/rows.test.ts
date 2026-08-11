@@ -2,12 +2,12 @@ import { AbsolutePath, ByteSize, Rating, RomFormat, SystemSlug, Year } from "@ro
 import { Schema } from "effect"
 import { describe, expect, test } from "vitest"
 import { GameId, Iso8601 } from "../schema/primitives.ts"
-import { Game, GameTag, ImportReview, Rom, RomTag } from "./rows.ts"
+import { Game, GameTag, ImportReview, romFromRow, RomRow, RomTag } from "./rows.ts"
 
 const sha1 = "a".repeat(40)
 
 describe("Rom", () => {
-  test("decodes a matched row", () => {
+  test("a row with a gameId becomes an Identified rom", () => {
     const row = {
       sha1,
       gameId: GameId.make(1),
@@ -18,10 +18,13 @@ describe("Rom", () => {
       sizeBytes: ByteSize.make(1048576),
       format: RomFormat.make("sfc")
     }
-    expect(Schema.decodeUnknownSync(Rom)(row)).toEqual(row)
+    expect(romFromRow(Schema.decodeUnknownSync(RomRow)(row))).toEqual({
+      _tag: "Identified",
+      ...row
+    })
   })
 
-  test("decodes an unmatched row (gameId null)", () => {
+  test("a row without one becomes an Unidentified rom, which has no gameId", () => {
     const row = {
       sha1,
       gameId: null,
@@ -32,12 +35,16 @@ describe("Rom", () => {
       sizeBytes: ByteSize.make(32768),
       format: RomFormat.make("sfc")
     }
-    expect(Schema.decodeUnknownSync(Rom)(row)).toEqual(row)
+    const { gameId: _gameId, ...fields } = row
+    expect(romFromRow(Schema.decodeUnknownSync(RomRow)(row))).toEqual({
+      _tag: "Unidentified",
+      ...fields
+    })
   })
 
   test("rejects negative sizeBytes", () => {
     expect(() =>
-      Schema.decodeUnknownSync(Rom)({
+      Schema.decodeUnknownSync(RomRow)({
         sha1,
         gameId: null,
         system: SystemSlug.make("snes"),

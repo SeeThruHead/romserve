@@ -2,22 +2,63 @@ import { AbsolutePath, Rating, RomFormat, TagOrigin, Year } from "@romserve/kern
 import { Schema } from "effect"
 import { GameId, ImportReviewId, Iso8601, Sha1, SystemSlug, TagString } from "./primitives.ts"
 
-export const Rom = Schema.Struct({
+const RomFields = {
   sha1: Sha1,
-  gameId: Schema.NullOr(GameId),
   system: SystemSlug,
   sourcePath: AbsolutePath,
   displayNameOverride: Schema.NullOr(Schema.String),
   part: Schema.NullOr(Schema.String),
   sizeBytes: Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0)),
   format: Schema.NullOr(RomFormat)
+}
+
+/**
+ * A rom is identified or it is not, and only one of those carries a game.
+ * `ImportOutcome` has always said this; the row said it with a nullable column
+ * and left "matched but with no game" representable.
+ */
+export const Rom = Schema.TaggedUnion({
+  Identified: { ...RomFields, gameId: GameId },
+  Unidentified: RomFields
 })
 export type Rom = typeof Rom.Type
 
+/**
+ * How it is stored. SQL has no union: one table, one nullable `game_id`. The
+ * flatness stops at the repository, which decodes rows into `Rom`.
+ */
+export const RomRow = Schema.Struct({
+  ...RomFields,
+  gameId: Schema.NullOr(GameId)
+})
+export type RomRow = typeof RomRow.Type
+
+/**
+ * The two shapes meet here rather than in a Schema transformation: both
+ * directions are total, and two obvious functions read better than a pair of
+ * getters threading branded and unbranded forms past each other.
+ */
+export const romFromRow = ({ gameId, ...fields }: RomRow): Rom =>
+  gameId === null
+    ? { _tag: "Unidentified", ...fields }
+    : { _tag: "Identified", ...fields, gameId }
+
+const withoutTag = ({ _tag, ...fields }: Rom) => fields
+
+export const rowFromRom = (rom: Rom): RomRow =>
+  rom._tag === "Identified"
+    ? { ...withoutTag(rom), gameId: rom.gameId }
+    : { ...withoutTag(rom), gameId: null }
+
+/**
+ * A game is a title on a system. Both were nullable, which made a game with
+ * neither representable and meaningless — and made every reader of `title`
+ * invent its own fallback. Ratings stay nullable: unrated is a real state.
+ */
 export const Game = Schema.Struct({
   id: GameId,
-  title: Schema.NullOr(Schema.String),
-  system: Schema.NullOr(SystemSlug),
+  title: Schema.String.check(Schema.isMinLength(1)),
+  system: SystemSlug,
   year: Schema.NullOr(Year),
   ratingIgdb: Schema.NullOr(Rating),
   ratingMoby: Schema.NullOr(Rating),

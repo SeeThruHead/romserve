@@ -4,7 +4,7 @@ import { SmartCollectionRepository } from "./repository/SmartCollectionRepositor
 import type { SmartCollectionRow } from "./schema/collection.ts"
 import type { LibraryEntry } from "./schema/library-entry.ts"
 import type { CollectionId } from "./schema/primitives.ts"
-import type { Filter, Operator, QueryNode } from "./schema/query.ts"
+import type { Filter, Operator, QueryNode, RatingSource } from "./schema/query.ts"
 
 export class CollectionCycle extends Data.TaggedError("CollectionCycle")<{
   readonly path: ReadonlyArray<CollectionId>
@@ -40,15 +40,15 @@ const shuffled = <A>(items: ReadonlyArray<A>, seed: number): ReadonlyArray<A> =>
     .map(({ item }) => item)
 }
 
-const ratingOf = (entry: LibraryEntry, source: "igdb" | "moby" | "user"): number | null => {
-  if (source === "igdb") return entry.ratingIgdb
-  if (source === "moby") return entry.ratingMoby
-  return entry.ratingUser
-}
+const ratingOf = (entry: LibraryEntry, source: RatingSource): number | null => entry.ratings[source]
+
+// igdb first, then moby, then the user's own — an unrated game sorts last.
+const bestRating = (entry: LibraryEntry): number =>
+  entry.ratings.igdb ?? entry.ratings.moby ?? entry.ratings.user ?? 0
 
 const byRatingThenSha1 = (a: LibraryEntry, b: LibraryEntry): number => {
-  const ra = a.ratingIgdb ?? a.ratingMoby ?? a.ratingUser ?? 0
-  const rb = b.ratingIgdb ?? b.ratingMoby ?? b.ratingUser ?? 0
+  const ra = bestRating(a)
+  const rb = bestRating(b)
   if (ra !== rb) return rb - ra
   return a.sha1 < b.sha1 ? -1 : a.sha1 > b.sha1 ? 1 : 0
 }

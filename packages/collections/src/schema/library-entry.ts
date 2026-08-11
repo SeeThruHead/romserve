@@ -11,6 +11,21 @@ export const LibraryStatus = Schema.Literals([
 ])
 export type LibraryStatus = typeof LibraryStatus.Type
 
+/**
+ * One slot per source, rather than three parallel fields named after their
+ * sources. A rating is looked up by source everywhere it is used, and three
+ * fields made that a chain of comparisons. `null` is unrated, which is a
+ * different thing from rated zero.
+ */
+export const Ratings = Schema.Struct({
+  igdb: Schema.NullOr(Rating),
+  moby: Schema.NullOr(Rating),
+  user: Schema.NullOr(Rating)
+})
+export type Ratings = typeof Ratings.Type
+
+export const noRatings: Ratings = { igdb: null, moby: null, user: null }
+
 export const LibraryEntry = Schema.Struct({
   sha1: Sha1,
   system: SystemSlug,
@@ -18,9 +33,7 @@ export const LibraryEntry = Schema.Struct({
   format: Schema.NullOr(RomFormat),
   region: Schema.NullOr(Region),
   sizeBytes: ByteSize,
-  ratingIgdb: Schema.NullOr(Rating),
-  ratingMoby: Schema.NullOr(Rating),
-  ratingUser: Schema.NullOr(Rating),
+  ratings: Ratings,
   tags: Schema.Array(TagString),
   favorited: Schema.Boolean,
   status: Schema.NullOr(LibraryStatus)

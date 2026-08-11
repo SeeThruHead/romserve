@@ -5,7 +5,7 @@ import * as fc from "fast-check"
 import { describe, expect } from "vitest"
 import { ImportOutcome, Matched, Unmatched } from "./import-outcome.ts"
 import { GameId, Iso8601, Sha1, SystemSlug, TagString } from "./primitives.ts"
-import { Game, GameTag, ImportReview, Rom, RomTag } from "./rows.ts"
+import { Game, GameTag, ImportReview, romFromRow, RomRow, RomTag, rowFromRom } from "./rows.ts"
 
 const sha1Arb = fc.stringMatching(/^[a-f0-9]{40}$/).map(Sha1.make)
 const gameIdArb = fc.integer({ min: 1, max: 1_000_000 })
@@ -31,9 +31,9 @@ describe("primitive round-trips", () => {
   fcTest.prop([tagArb])("TagString", (v) => roundTrip(TagString, v))
 })
 
-const romArb = fc.record({
+const romRowArb = fc.record({
   sha1: sha1Arb,
-  gameId: fc.option(gameIdArb, { nil: null }),
+  gameId: fc.option(gameIdArb, { nil: null }).map((id) => id === null ? null : GameId.make(id)),
   system: systemSlugArb,
   sourcePath: fc.stringMatching(/^\/[a-z0-9._\-/]{1,40}$/).map(AbsolutePath.make),
   displayNameOverride: fc.option(fc.string({ maxLength: 80 }), { nil: null }),
@@ -44,8 +44,8 @@ const romArb = fc.record({
 
 const gameArb = fc.record({
   id: gameIdArb,
-  title: fc.option(fc.string({ maxLength: 80 }), { nil: null }),
-  system: fc.option(systemSlugArb, { nil: null }),
+  title: fc.string({ minLength: 1, maxLength: 80 }),
+  system: systemSlugArb,
   year: fc.option(fc.integer({ min: 1970, max: 2030 }).map(Year.make), { nil: null }),
   ratingIgdb: fc.option(fc.double({ min: 0, max: 10, noNaN: true }).map(Rating.make), {
     nil: null
@@ -82,7 +82,12 @@ const importReviewArb = fc.record({
 })
 
 describe("row round-trips", () => {
-  fcTest.prop([romArb])("Rom", (v) => roundTrip(Rom, v))
+  fcTest.prop([romRowArb])("RomRow", (v) => roundTrip(RomRow, v))
+  // The union and the row are two views of the same value; mapping either way
+  // and back must land where it started.
+  fcTest.prop([romRowArb])("RomRow → Rom → RomRow", (v) => {
+    expect(rowFromRom(romFromRow(v))).toEqual(v)
+  })
   fcTest.prop([gameArb])("Game", (v) => roundTrip(Game, v))
   fcTest.prop([romTagArb])("RomTag", (v) => roundTrip(RomTag, v))
   fcTest.prop([gameTagArb])("GameTag", (v) => roundTrip(GameTag, v))

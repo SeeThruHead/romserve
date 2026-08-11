@@ -19,6 +19,7 @@ import { Library } from "./Library.ts"
 import { SmartCollectionRepository } from "./repository/SmartCollectionRepository.ts"
 import type { MaterializedCollectionRow } from "./schema/collection.ts"
 import type { Layout } from "./schema/layout.ts"
+import { noRatings } from "./schema/library-entry.ts"
 import type { LibraryEntry } from "./schema/library-entry.ts"
 import type { CollectionId } from "./schema/primitives.ts"
 import type { MaterializedQuery } from "./schema/query.ts"
@@ -53,9 +54,7 @@ const entry = (
   format: RomFormat.make("sfc"),
   region: Region.make("usa"),
   sizeBytes: ByteSize.make(1000),
-  ratingIgdb: Rating.make(10 - (n % 10)),
-  ratingMoby: null,
-  ratingUser: null,
+  ratings: { igdb: Rating.make(10 - (n % 10)), moby: null, user: null },
   tags: [],
   favorited: false,
   status: null,
@@ -131,31 +130,31 @@ describe("SmartCollectionEngine", () => {
       entry(1, {
         system: SystemSlug.make("snes"),
         tags: [TagString.make("genre:rpg")],
-        ratingIgdb: Rating.make(9),
+        ratings: { ...noRatings, igdb: Rating.make(9) },
         status: "playing"
       }),
       entry(2, {
         system: SystemSlug.make("snes"),
         tags: [TagString.make("genre:rpg")],
-        ratingIgdb: Rating.make(4),
+        ratings: { ...noRatings, igdb: Rating.make(4) },
         status: "playing"
       }),
       entry(3, {
         system: SystemSlug.make("gb"),
         tags: [TagString.make("genre:rpg")],
-        ratingIgdb: Rating.make(9),
+        ratings: { ...noRatings, igdb: Rating.make(9) },
         status: "playing"
       }),
       entry(4, {
         system: SystemSlug.make("snes"),
         tags: [TagString.make("genre:puzzle")],
-        ratingIgdb: Rating.make(9),
+        ratings: { ...noRatings, igdb: Rating.make(9) },
         status: "playing"
       }),
       entry(5, {
         system: SystemSlug.make("snes"),
         tags: [TagString.make("genre:rpg")],
-        ratingIgdb: Rating.make(9),
+        ratings: { ...noRatings, igdb: Rating.make(9) },
         status: "finished"
       })
     ]
@@ -176,10 +175,16 @@ describe("SmartCollectionEngine", () => {
   test("top-N per system applies across a multi-system collection", async () => {
     const entries = [
       ...[1, 2, 3].map((n) =>
-        entry(n, { system: SystemSlug.make("snes"), ratingIgdb: Rating.make(10 - n) })
+        entry(n, {
+          system: SystemSlug.make("snes"),
+          ratings: { ...noRatings, igdb: Rating.make(10 - n) }
+        })
       ),
       ...[4, 5, 6].map((n) =>
-        entry(n, { system: SystemSlug.make("gb"), ratingIgdb: Rating.make(10 - n) })
+        entry(n, {
+          system: SystemSlug.make("gb"),
+          ratings: { ...noRatings, igdb: Rating.make(10 - n) }
+        })
       )
     ]
     const row = collection(1, {
@@ -218,7 +223,7 @@ describe("SmartCollectionEngine", () => {
     const entries = [1, 2, 3, 4].map((n) =>
       entry(n, {
         system: SystemSlug.make(n === 4 ? "gba" : "snes"),
-        ratingIgdb: Rating.make(10 - n)
+        ratings: { ...noRatings, igdb: Rating.make(10 - n) }
       })
     )
     const rows = [

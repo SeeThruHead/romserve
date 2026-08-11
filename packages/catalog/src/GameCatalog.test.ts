@@ -46,8 +46,8 @@ const matched = (c: string, gameId: number, path: string): Matched => ({
 
 const seedGame = (id: number): Game => ({
   id: id as GameId,
-  title: null,
-  system: null,
+  title: `Game ${id}`,
+  system: SystemSlug.make("snes"),
   year: null,
   ratingIgdb: null,
   ratingMoby: null,

@@ -77,20 +77,20 @@ yields every number this ticket asks for except review-queue volume.
 `/Volumes/sync/rp5-backup-roms`. Nothing written anywhere: no CAS, no database,
 no writes to the NAS, `~/.romserve` untouched.
 
-| system       | files | matched | unknown |   rate |   size |  sec |  MB/s |
-|--------------|-------|---------|---------|--------|--------|------|-------|
-| gba          |  1108 |    1055 |      53 |  95.2% |  9.2GB |  220 |  42.7 |
-| snes         |  1677 |    1099 |     578 |  65.5% |  2.8GB |  126 |  22.5 |
-| nes          |   937 |      10 |     927 |   1.1% |  0.2GB |   29 |   6.7 |
-| genesis      |   709 |     689 |      20 |  97.2% |  0.9GB |   44 |  20.9 |
-| gb           |   554 |     551 |       3 |  99.5% |  0.1GB |   18 |   6.1 |
-| gbc          |   491 |     488 |       3 |  99.4% |  0.6GB |   29 |  20.7 |
-| psx          |   137 |       0 |     137 |   0.0% | 43.0GB |  702 |  62.7 |
-| mastersystem |   129 |     119 |      10 |  92.2% |  0.0GB |    6 |   4.2 |
-| pcengine     |    95 |      94 |       1 |  98.9% |  0.0GB |    5 |   7.4 |
-| pcenginecd   |   117 |       5 |     112 |   4.3% | 23.6GB |  365 |  66.2 |
-| psp          |    11 |      10 |       1 |  90.9% |  6.7GB |  106 |  64.5 |
-| **total**    |  5965 |    4120 |    1845 |  69.1% | 87.0GB | 1650 |  54.0 |
+| system       | files | matched | unknown | rate  | size   | sec  | MB/s |
+| ------------ | ----- | ------- | ------- | ----- | ------ | ---- | ---- |
+| gba          | 1108  | 1055    | 53      | 95.2% | 9.2GB  | 220  | 42.7 |
+| snes         | 1677  | 1099    | 578     | 65.5% | 2.8GB  | 126  | 22.5 |
+| nes          | 937   | 10      | 927     | 1.1%  | 0.2GB  | 29   | 6.7  |
+| genesis      | 709   | 689     | 20      | 97.2% | 0.9GB  | 44   | 20.9 |
+| gb           | 554   | 551     | 3       | 99.5% | 0.1GB  | 18   | 6.1  |
+| gbc          | 491   | 488     | 3       | 99.4% | 0.6GB  | 29   | 20.7 |
+| psx          | 137   | 0       | 137     | 0.0%  | 43.0GB | 702  | 62.7 |
+| mastersystem | 129   | 119     | 10      | 92.2% | 0.0GB  | 6    | 4.2  |
+| pcengine     | 95    | 94      | 1       | 98.9% | 0.0GB  | 5    | 7.4  |
+| pcenginecd   | 117   | 5       | 112     | 4.3%  | 23.6GB | 365  | 66.2 |
+| psp          | 11    | 10      | 1       | 90.9% | 6.7GB  | 106  | 64.5 |
+| **total**    | 5965  | 4120    | 1845    | 69.1% | 87.0GB | 1650 | 54.0 |
 
 **Wall clock: 27.5 minutes for 87GB over SMB, 54 MB/s.** That is the network,
 not the hasher — the small-file systems run at 4–7 MB/s and the large-file ones

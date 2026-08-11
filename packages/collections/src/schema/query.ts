@@ -2,7 +2,8 @@ import { ByteSize, Count, Rating } from "@romserve/kernel"
 import { Schema } from "effect"
 import { CollectionId, SystemSlug, TagString } from "./primitives.ts"
 
-const RatingSource = Schema.Literals(["igdb", "moby", "user"])
+export const RatingSource = Schema.Literals(["igdb", "moby", "user"])
+export type RatingSource = typeof RatingSource.Type
 
 const LibraryStatus = Schema.Literals([
   "want_to_play",
