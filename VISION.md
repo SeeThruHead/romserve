@@ -57,6 +57,49 @@ This is the central simplification. Everything that looked like it needed a devi
 
 ### Store
 
+### One rom, one store entry — whatever the encoding
+
+**A rom always converges to a single store entry, regardless of how it is stored
+on disk.** A CHD and the `cue+bin` it was made from are the same game; a zipped
+and an unzipped copy are the same game; a headered and a headerless NES dump are
+the same game. Each pair is one entry, not two.
+
+This means the store key is the hash of the **canonical content** — what
+No-Intro or Redump publishes — and not necessarily the hash of the bytes we are
+holding. The blob we hold is _an encoding_ of that content, and which encoding it
+is gets recorded alongside it.
+
+The alternative was letting the encoding decide identity, which produces a store
+where the same game appears two or three times depending on how it arrived, and
+where a query for "every Mega Man" silently returns duplicates.
+
+Consequences worth stating:
+
+- **Identification happens against the canonical form.** A container is opened,
+  its contents hashed, and the entry keyed by that — the encoding is an
+  implementation detail of storage, not of identity.
+- **Materialization may convert.** A device that wants CHD gets CHD; one that
+  wants `cue+bin` gets that; the conversion happens while the staging tree is
+  built, as format conversion already does.
+- **Virtual projection can only serve what is held.** A symlink cannot
+  decompress. A virtual target needing an encoding we do not hold is a real
+  constraint, not a bug, and the honest answer is to hold that encoding.
+- **Normalising the file on disk is also a valid answer**, and is what was done
+  for the NES set: the headers were stripped so that what is stored _is_ the
+  canonical dump. It costs nothing at read time and needs no special case
+  anywhere. Prefer it when the conversion is lossless and the canonical form is
+  the one you want on disk anyway.
+
+**Which encoding to store is decided by the virtual targets.** Materialization
+can convert to whatever a device wants; virtualization cannot, because a symlink
+cannot decompress. So the stored encoding has to be one that _every_ virtual
+target can read, and within that constraint the smallest one wins.
+
+Zip is the ordinary case: most emulators read zipped roms directly, so if every
+virtual target does, storing zipped costs nothing and saves a lot. CHD is the
+same question asked of disc images. Neither is a property of the game — both are
+encodings of one store entry.
+
 Content-addressable store, SHA1-sharded (`store/ab/abcdef...`). **CAS is the only storage model** — for ROMs _and_ saves. Every blob (ROM, save file, save state) is addressed by its hash. No duplication. No per-system directories on disk. The filesystem layout users see on their devices is a **projection** generated at delivery time (symlinks or copies into a target's layout). The Store is the source of truth; everything else is a view.
 
 ### Library

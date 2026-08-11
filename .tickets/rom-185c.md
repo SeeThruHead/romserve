@@ -1,7 +1,7 @@
 ---
 id: rom-185c
 status: open
-deps: []
+deps: [rom-qzc2]
 links: []
 created: 2026-08-11T04:09:22Z
 type: task
@@ -31,3 +31,19 @@ Redump DATs list per-track hashes for bin/cue sets, so the CHD's whole-data SHA1
 - A CHD is identified from its embedded hash rather than its file hash
 - Measured match rate for psx and pcenginecd after the change
 - A CHD whose header cannot be read fails as unidentified, not as a crash
+
+## Folded into rom-qzc2 — 2026-08-11
+
+CHD is not a special case, it is one instance of the general rule the user
+stated: **a rom converges to a single store entry regardless of how it is stored
+on disk.** A chd and its cue+bin are one game; so are a zipped and an unzipped
+copy; so were the headered and headerless NES dumps.
+
+So this stops being "make chd matchable" and becomes "identity is the canonical
+content hash, encoding is recorded separately" — rom-qzc2. What remains
+specifically here is the chd mechanics: reading the embedded hashes, and driving
+chdman for conversion during materialization.
+
+Storage stays compressed. Which encoding is _stored_ is decided by what the
+virtual targets can read, since a symlink cannot decompress; materialization
+converts freely.
