@@ -1,4 +1,4 @@
-import { AbsolutePath, RomFormat, SystemSlug } from "@romserve/kernel"
+import { AbsolutePath, ByteSize, RomFormat, SystemSlug } from "@romserve/kernel"
 import { Effect, Layer } from "effect"
 import { describe, expect, test } from "vitest"
 import type { Sha1, TagString } from "../schema/primitives.ts"
@@ -23,7 +23,7 @@ const romA: Rom = {
   sourcePath: AbsolutePath.make("/roms/a.sfc"),
   displayNameOverride: null,
   part: null,
-  sizeBytes: 1024,
+  sizeBytes: ByteSize.make(1024),
   format: RomFormat.make("sfc")
 }
 

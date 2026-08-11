@@ -1,6 +1,7 @@
-import { AbsolutePath, Iso8601, Rating, RomFormat, SystemSlug, Year } from "@romserve/kernel"
+import { AbsolutePath, ByteSize, Rating, RomFormat, SystemSlug, Year } from "@romserve/kernel"
 import { Schema } from "effect"
 import { describe, expect, test } from "vitest"
+import { GameId, Iso8601 } from "../schema/primitives.ts"
 import { Game, GameTag, ImportReview, Rom, RomTag } from "./rows.ts"
 
 const sha1 = "a".repeat(40)
@@ -9,12 +10,12 @@ describe("Rom", () => {
   test("decodes a matched row", () => {
     const row = {
       sha1,
-      gameId: 1,
+      gameId: GameId.make(1),
       system: SystemSlug.make("snes"),
       sourcePath: AbsolutePath.make("/roms/zelda.sfc"),
       displayNameOverride: null,
       part: null,
-      sizeBytes: 1048576,
+      sizeBytes: ByteSize.make(1048576),
       format: RomFormat.make("sfc")
     }
     expect(Schema.decodeUnknownSync(Rom)(row)).toEqual(row)
@@ -28,7 +29,7 @@ describe("Rom", () => {
       sourcePath: AbsolutePath.make("/roms/homebrew.sfc"),
       displayNameOverride: "Homebrew Demo",
       part: null,
-      sizeBytes: 32768,
+      sizeBytes: ByteSize.make(32768),
       format: RomFormat.make("sfc")
     }
     expect(Schema.decodeUnknownSync(Rom)(row)).toEqual(row)
@@ -86,7 +87,11 @@ describe("RomTag / GameTag", () => {
   })
 
   test("GameTag accepts a user-origin tag", () => {
-    const row = { gameId: 1, tag: "collection:favorites" as const, origin: "user" as const }
+    const row = {
+      gameId: GameId.make(1),
+      tag: "collection:favorites" as const,
+      origin: "user" as const
+    }
     expect(Schema.decodeUnknownSync(GameTag)(row)).toEqual(row)
   })
 

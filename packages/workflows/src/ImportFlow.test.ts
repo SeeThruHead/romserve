@@ -3,7 +3,7 @@ import {
   type GameId,
   type ImportOutcome,
   type Sha1 as CatalogSha1,
-  type TagString
+  TagString
 } from "@romserve/catalog"
 import { CasWriter, HasherLive } from "@romserve/core"
 import { AbsolutePath, SystemSlug } from "@romserve/kernel"
@@ -89,7 +89,7 @@ const buildClassifier = async (): Promise<{
         gameId: gid as GameId,
         system: SystemSlug.make("snes"),
         sourcePath: p,
-        tags: ["source:no-intro" as TagString]
+        tags: [TagString.make("source:no-intro")]
       }
     }
     return {

@@ -1,3 +1,4 @@
+import { ByteSize, Rating, Region, RomFormat, Sha1 } from "@romserve/kernel"
 import { Schema } from "effect"
 import { SystemSlug, TagString } from "./primitives.ts"
 
@@ -11,16 +12,15 @@ export const LibraryStatus = Schema.Literals([
 export type LibraryStatus = typeof LibraryStatus.Type
 
 export const Candidate = Schema.Struct({
-  sha1: Schema.String,
-  gameId: Schema.NullOr(Schema.Number),
+  sha1: Sha1,
   system: SystemSlug,
   title: Schema.String,
-  format: Schema.String,
-  region: Schema.NullOr(Schema.String),
-  sizeBytes: Schema.Number,
-  ratingIgdb: Schema.NullOr(Schema.Number),
-  ratingMoby: Schema.NullOr(Schema.Number),
-  ratingUser: Schema.NullOr(Schema.Number),
+  format: Schema.NullOr(RomFormat),
+  region: Schema.NullOr(Region),
+  sizeBytes: ByteSize,
+  ratingIgdb: Schema.NullOr(Rating),
+  ratingMoby: Schema.NullOr(Rating),
+  ratingUser: Schema.NullOr(Rating),
   tags: Schema.Array(TagString),
   favorited: Schema.Boolean,
   status: Schema.NullOr(LibraryStatus)

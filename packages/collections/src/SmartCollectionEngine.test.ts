@@ -1,4 +1,17 @@
 import { test as fcTest } from "@fast-check/vitest"
+import {
+  AbsolutePath,
+  ByteSize,
+  Count,
+  PathTemplate,
+  Rating,
+  Region,
+  RomFormat,
+  Seed,
+  Sha1,
+  SystemSlug,
+  TagString
+} from "@romserve/kernel"
 import { Effect, Layer } from "effect"
 import * as fc from "fast-check"
 import { describe, expect, test } from "vitest"
@@ -16,8 +29,8 @@ import * as TestDatabase from "./testing/database.ts"
 
 const layout: Layout = {
   defaults: {
-    folderTemplate: "/roms/{system}/",
-    filenameTemplate: "{title}.{ext}",
+    folderTemplate: PathTemplate.make("/roms/{system}/"),
+    filenameTemplate: PathTemplate.make("{title}.{ext}"),
     allowedFormats: null,
     convertFrom: null
   },
@@ -28,18 +41,19 @@ const layout: Layout = {
   sanitize: "none"
 }
 
+const sha = (n: number): Sha1 => Sha1.make(String(n).padStart(40, "0"))
+
 const candidate = (
   n: number,
   overrides: Partial<Candidate> = {}
 ): Candidate => ({
-  sha1: String(n).padStart(40, "0"),
-  gameId: n,
-  system: "snes",
+  sha1: Sha1.make(String(n).padStart(40, "0")),
+  system: SystemSlug.make("snes"),
   title: `Game ${n}`,
-  format: "sfc",
-  region: "usa",
-  sizeBytes: 1000,
-  ratingIgdb: 10 - (n % 10),
+  format: RomFormat.make("sfc"),
+  region: Region.make("usa"),
+  sizeBytes: ByteSize.make(1000),
+  ratingIgdb: Rating.make(10 - (n % 10)),
   ratingMoby: null,
   ratingUser: null,
   tags: [],
@@ -58,9 +72,9 @@ const collection = (
   query,
   sourceId: null,
   layout,
-  path: `/mnt/${id}`,
+  path: AbsolutePath.make(`/mnt/${id}`),
   materialization: "materialized",
-  seed: 1,
+  seed: Seed.make(1),
   systemWeights: {},
   genreWeights: {},
   ...overrides
@@ -96,12 +110,12 @@ const resolve = (id: number) =>
 describe("SmartCollectionEngine", () => {
   test("resolves a filter to a deterministic, ordered list", async () => {
     const candidates = [
-      candidate(1, { system: "snes" }),
-      candidate(2, { system: "gb" }),
-      candidate(3, { system: "snes" })
+      candidate(1, { system: SystemSlug.make("snes") }),
+      candidate(2, { system: SystemSlug.make("gb") }),
+      candidate(3, { system: SystemSlug.make("snes") })
     ]
     const row = collection(1, {
-      filters: [{ _tag: "System", systems: ["snes"] }],
+      filters: [{ _tag: "System", systems: [SystemSlug.make("snes")] }],
       operators: []
     })
 
@@ -115,38 +129,62 @@ describe("SmartCollectionEngine", () => {
   test("filters compose: system + tag + rating + library status", async () => {
     const candidates = [
       candidate(1, {
-        system: "snes",
-        tags: ["genre:rpg"],
-        ratingIgdb: 9,
+        system: SystemSlug.make("snes"),
+        tags: [TagString.make("genre:rpg")],
+        ratingIgdb: Rating.make(9),
         status: "playing"
       }),
-      candidate(2, { system: "snes", tags: ["genre:rpg"], ratingIgdb: 4, status: "playing" }),
-      candidate(3, { system: "gb", tags: ["genre:rpg"], ratingIgdb: 9, status: "playing" }),
-      candidate(4, { system: "snes", tags: ["genre:puzzle"], ratingIgdb: 9, status: "playing" }),
-      candidate(5, { system: "snes", tags: ["genre:rpg"], ratingIgdb: 9, status: "finished" })
+      candidate(2, {
+        system: SystemSlug.make("snes"),
+        tags: [TagString.make("genre:rpg")],
+        ratingIgdb: Rating.make(4),
+        status: "playing"
+      }),
+      candidate(3, {
+        system: SystemSlug.make("gb"),
+        tags: [TagString.make("genre:rpg")],
+        ratingIgdb: Rating.make(9),
+        status: "playing"
+      }),
+      candidate(4, {
+        system: SystemSlug.make("snes"),
+        tags: [TagString.make("genre:puzzle")],
+        ratingIgdb: Rating.make(9),
+        status: "playing"
+      }),
+      candidate(5, {
+        system: SystemSlug.make("snes"),
+        tags: [TagString.make("genre:rpg")],
+        ratingIgdb: Rating.make(9),
+        status: "finished"
+      })
     ]
     const row = collection(1, {
       filters: [
-        { _tag: "System", systems: ["snes"] },
-        { _tag: "Tag", tags: ["genre:rpg"], mode: "all" },
-        { _tag: "Rating", source: "igdb", min: 7, max: null },
+        { _tag: "System", systems: [SystemSlug.make("snes")] },
+        { _tag: "Tag", tags: [TagString.make("genre:rpg")], mode: "all" },
+        { _tag: "Rating", source: "igdb", min: Rating.make(7), max: null },
         { _tag: "LibraryStatus", statuses: ["playing"] }
       ],
       operators: []
     })
 
     const result = await runWith(candidates, [row], resolve(1))
-    expect(result.map((c) => c.gameId)).toEqual([1])
+    expect(result.map((c) => c.sha1)).toEqual([sha(1)])
   })
 
   test("top-N per system applies across a multi-system collection", async () => {
     const candidates = [
-      ...[1, 2, 3].map((n) => candidate(n, { system: "snes", ratingIgdb: 10 - n })),
-      ...[4, 5, 6].map((n) => candidate(n, { system: "gb", ratingIgdb: 10 - n }))
+      ...[1, 2, 3].map((n) =>
+        candidate(n, { system: SystemSlug.make("snes"), ratingIgdb: Rating.make(10 - n) })
+      ),
+      ...[4, 5, 6].map((n) =>
+        candidate(n, { system: SystemSlug.make("gb"), ratingIgdb: Rating.make(10 - n) })
+      )
     ]
     const row = collection(1, {
       filters: [],
-      operators: [{ _tag: "TopN", n: 2, perSystem: true }]
+      operators: [{ _tag: "TopN", n: Count.make(2), perSystem: true }]
     })
 
     const result = await runWith(candidates, [row], resolve(1))
@@ -160,12 +198,12 @@ describe("SmartCollectionEngine", () => {
 
   test("a sourced collection resolves against its parent's output, not the store", async () => {
     const candidates = [
-      candidate(1, { system: "snes" }),
-      candidate(2, { system: "gb" }),
-      candidate(3, { system: "gba" })
+      candidate(1, { system: SystemSlug.make("snes") }),
+      candidate(2, { system: SystemSlug.make("gb") }),
+      candidate(3, { system: SystemSlug.make("gba") })
     ]
     const parent = collection(1, {
-      filters: [{ _tag: "System", systems: ["snes", "gb"] }],
+      filters: [{ _tag: "System", systems: [SystemSlug.make("snes"), SystemSlug.make("gb")] }],
       operators: []
     })
     const child = collection(2, { filters: [], operators: [] }, {
@@ -178,22 +216,31 @@ describe("SmartCollectionEngine", () => {
 
   test("arbitrary nesting depth resolves", async () => {
     const candidates = [1, 2, 3, 4].map((n) =>
-      candidate(n, { system: n === 4 ? "gba" : "snes", ratingIgdb: 10 - n })
+      candidate(n, {
+        system: SystemSlug.make(n === 4 ? "gba" : "snes"),
+        ratingIgdb: Rating.make(10 - n)
+      })
     )
     const rows = [
-      collection(1, { filters: [{ _tag: "System", systems: ["snes"] }], operators: [] }),
+      collection(1, {
+        filters: [{ _tag: "System", systems: [SystemSlug.make("snes")] }],
+        operators: []
+      }),
       collection(2, {
-        filters: [{ _tag: "Rating", source: "igdb", min: 8, max: null }],
+        filters: [{ _tag: "Rating", source: "igdb", min: Rating.make(8), max: null }],
         operators: []
       }, { sourceId: 1 as CollectionId }),
-      collection(3, { filters: [], operators: [{ _tag: "TopN", n: 1, perSystem: false }] }, {
+      collection(3, {
+        filters: [],
+        operators: [{ _tag: "TopN", n: Count.make(1), perSystem: false }]
+      }, {
         sourceId: 2 as CollectionId
       })
     ]
 
     const result = await runWith(candidates, rows, resolve(3))
     expect(result).toHaveLength(1)
-    expect(result[0]!.gameId).toBe(1)
+    expect(result[0]!.sha1).toBe(sha(1))
   })
 
   test("a cycle fails with a typed error naming the participating ids", async () => {
@@ -227,7 +274,7 @@ describe("SmartCollectionEngine", () => {
     const parent = collection(1, { filters: [], operators: [] })
     const first = collection(2, {
       filters: [],
-      operators: [{ _tag: "TopN", n: 5, perSystem: false }]
+      operators: [{ _tag: "TopN", n: Count.make(5), perSystem: false }]
     }, { sourceId: 1 as CollectionId })
     const second = collection(3, {
       filters: [{ _tag: "NotIn", collectionId: 2 as CollectionId }],
@@ -250,10 +297,13 @@ describe("SmartCollectionEngine", () => {
   })
 
   test("Fit(bytes) never exceeds the budget", async () => {
-    const candidates = Array.from({ length: 10 }, (_, i) => candidate(i + 1, { sizeBytes: 300 }))
+    const candidates = Array.from(
+      { length: 10 },
+      (_, i) => candidate(i + 1, { sizeBytes: ByteSize.make(300) })
+    )
     const row = collection(1, {
       filters: [],
-      operators: [{ _tag: "Fit", bytes: 1000 }]
+      operators: [{ _tag: "Fit", bytes: ByteSize.make(1000) }]
     })
 
     const result = await runWith(candidates, [row], resolve(1))
@@ -263,18 +313,20 @@ describe("SmartCollectionEngine", () => {
 
   describe("seeded selection", () => {
     const candidates = Array.from({ length: 20 }, (_, i) => candidate(i + 1))
-    const shuffle = (seed: number) =>
-      collection(1, { filters: [], operators: [{ _tag: "Shuffle", keepPinned: false }] }, { seed })
+    const shuffle = (seed: Seed) =>
+      collection(1, { filters: [], operators: [{ _tag: "Shuffle", keepPinned: false }] }, {
+        seed: Seed.make(seed)
+      })
 
     test("the same seed produces identical output across runs", async () => {
-      const a = await runWith(candidates, [shuffle(7)], resolve(1))
-      const b = await runWith(candidates, [shuffle(7)], resolve(1))
+      const a = await runWith(candidates, [shuffle(Seed.make(7))], resolve(1))
+      const b = await runWith(candidates, [shuffle(Seed.make(7))], resolve(1))
       expect(a.map((c) => c.sha1)).toEqual(b.map((c) => c.sha1))
     })
 
     test("a different seed produces different output", async () => {
-      const a = await runWith(candidates, [shuffle(7)], resolve(1))
-      const b = await runWith(candidates, [shuffle(8)], resolve(1))
+      const a = await runWith(candidates, [shuffle(Seed.make(7))], resolve(1))
+      const b = await runWith(candidates, [shuffle(Seed.make(8))], resolve(1))
       expect(a.map((c) => c.sha1)).not.toEqual(b.map((c) => c.sha1))
     })
 
@@ -287,18 +339,18 @@ describe("SmartCollectionEngine", () => {
       const row = collection(1, {
         filters: [],
         operators: [{ _tag: "Shuffle", keepPinned: true }]
-      }, { seed: 3 })
+      }, { seed: Seed.make(3) })
 
       const result = await runWith(withPins, [row], resolve(1))
-      expect(result.slice(0, 2).map((c) => c.gameId).toSorted()).toEqual([1, 2])
+      expect(result.slice(0, 2).map((c) => c.sha1).toSorted()).toEqual([sha(1), sha(2)].toSorted())
     })
   })
 
   describe("resolution is a pure function", () => {
     const candidateArb = fc.integer({ min: 1, max: 200 }).map((n) =>
       candidate(n, {
-        system: n % 3 === 0 ? "gb" : n % 3 === 1 ? "snes" : "gba",
-        sizeBytes: 100 + (n % 7) * 50,
+        system: SystemSlug.make(n % 3 === 0 ? "gb" : n % 3 === 1 ? "snes" : "gba"),
+        sizeBytes: ByteSize.make(100 + (n % 7) * 50),
         favorited: n % 11 === 0
       })
     )
@@ -313,10 +365,10 @@ describe("SmartCollectionEngine", () => {
           filters: [],
           operators: [{ _tag: "Shuffle", keepPinned: true }, {
             _tag: "TopN",
-            n: 10,
+            n: Count.make(10),
             perSystem: true
           }]
-        }, { seed })
+        }, { seed: Seed.make(seed) })
 
         const first = await runWith(candidates, [row], resolve(1))
         const second = await runWith(candidates, [row], resolve(1))

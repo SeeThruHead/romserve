@@ -1,3 +1,4 @@
+import { ByteSize } from "@romserve/kernel"
 import { Effect } from "effect"
 import * as fs from "node:fs"
 import * as os from "node:os"
@@ -9,7 +10,11 @@ import * as SymlinkProjection from "./SymlinkProjection.ts"
 
 const sha = (n: number): string => String(n).padStart(40, "0")
 
-const spec = (name: string, n: number): LinkSpec => ({ name, sha1: sha(n), sizeBytes: 1024 })
+const spec = (name: string, n: number): LinkSpec => ({
+  name,
+  sha1: sha(n),
+  sizeBytes: ByteSize.make(1024)
+})
 
 let root = ""
 let storeRoot = ""

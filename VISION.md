@@ -399,6 +399,19 @@ Domains are isolated packages. **No domain imports from or directly calls anothe
 - **Future-proofing**: Any domain can be extracted into a separate process later — only its Service implementation moves (see "Future extraction" below)
 - **Clear boundaries**: Services + Schema force explicit, typed contracts between domains
 
+### Any module may move to another process at any time
+
+This is a **standing assumption, not a future event.** Design every module as though it is about to be extracted into its own process — because it might be, without notice, and nothing in the design should have to change when it happens.
+
+The consequences bind decisions made today:
+
+- **Every value crossing a module boundary must survive serialisation.** That is why Schema is mandatory at boundaries rather than merely encouraged: a Schema type round-trips to JSON for free, so a local call and an RPC call carry the same payload.
+- **No module may reach into another's tables**, however convenient the shared transaction makes it. A shared database is an implementation detail of running in one process today.
+- **No module may depend on another module.** Anything genuinely shared is either platform (supplied by the shell) or vocabulary (see `packages/kernel`), and shared vocabulary is deliberately restricted to Schema types precisely because those are what survive a process boundary.
+- **Orchestrators are the only code that touches several modules**, so extraction changes one Layer and nothing else.
+
+If a change would be painful to unwind when a module moves out, that is the signal it is wrong now.
+
 ### Modules, shells, and platform
 
 > A module contains everything it needs **except platform concerns**.

@@ -12,7 +12,8 @@ import { ImportReviewRepository } from "./repository/ImportReviewRepository.ts"
 import { RomRepository } from "./repository/RomRepository.ts"
 import { RomTagRepository } from "./repository/RomTagRepository.ts"
 import type { ImportOutcome, Matched, Unmatched } from "./schema/import-outcome.ts"
-import type { GameId, Sha1, TagString } from "./schema/primitives.ts"
+import { GameId } from "./schema/primitives.ts"
+import type { Sha1, TagString } from "./schema/primitives.ts"
 import type { Game } from "./schema/rows.ts"
 import { migrations as catalogMigrations } from "./sql/migrations/index.ts"
 import * as TestDatabase from "./testing/database.ts"
@@ -81,7 +82,7 @@ describe("GameCatalog.persistImport", () => {
       }).pipe(Effect.provide(TestLayer))
     )
 
-    expect(result.roms).toEqual([{ sha1: sha("a"), gameId: 42 }])
+    expect(result.roms).toEqual([{ sha1: sha("a"), gameId: GameId.make(42) }])
     expect(result.tags).toEqual([
       { sha1: sha("a"), tag: "region:usa", origin: "dat" },
       { sha1: sha("a"), tag: "source:no-intro", origin: "dat" }

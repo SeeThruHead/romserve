@@ -1,17 +1,17 @@
 import type { Candidate, Layout } from "@romserve/collections"
+import { ByteSize, PathTemplate, Region, RomFormat, Sha1, SystemSlug } from "@romserve/kernel"
 import { describe, expect, test } from "vitest"
 import { planProjection } from "./planProjection.ts"
 
-const sha = (n: number): string => String(n).padStart(40, "0")
+const sha = (n: number): Sha1 => Sha1.make(String(n).padStart(40, "0"))
 
 const candidate = (n: number, overrides: Partial<Candidate> = {}): Candidate => ({
   sha1: sha(n),
-  gameId: n,
-  system: "snes",
+  system: SystemSlug.make("snes"),
   title: `Game ${n}`,
-  format: "sfc",
-  region: "usa",
-  sizeBytes: 1024,
+  format: RomFormat.make("sfc"),
+  region: Region.make("usa"),
+  sizeBytes: ByteSize.make(1024),
   ratingIgdb: null,
   ratingMoby: null,
   ratingUser: null,
@@ -23,8 +23,8 @@ const candidate = (n: number, overrides: Partial<Candidate> = {}): Candidate => 
 
 const layout = (overrides: Partial<Layout> = {}): Layout => ({
   defaults: {
-    folderTemplate: "/roms/{system}/",
-    filenameTemplate: "{title}.{ext}",
+    folderTemplate: PathTemplate.make("/roms/{system}/"),
+    filenameTemplate: PathTemplate.make("{title}.{ext}"),
     allowedFormats: null,
     convertFrom: null
   },
@@ -44,17 +44,19 @@ describe("planProjection", () => {
 
   test("systemAliases map the canonical slug to the folder's slug", () => {
     const { specs } = planProjection(
-      [candidate(1, { system: "genesis", format: "md" })],
-      layout({ systemAliases: { genesis: "megadrive" } })
+      [candidate(1, { system: SystemSlug.make("genesis"), format: RomFormat.make("md") })],
+      layout({ systemAliases: { [SystemSlug.make("genesis")]: SystemSlug.make("megadrive") } })
     )
     expect(specs[0]!.name).toBe("roms/megadrive/Game 1.md")
   })
 
   test("a sparse per-system override wins over defaults", () => {
     const { specs } = planProjection(
-      [candidate(1, { system: "pcenginecd", format: "chd" })],
+      [candidate(1, { system: SystemSlug.make("pcenginecd"), format: RomFormat.make("chd") })],
       layout({
-        systems: { pcenginecd: { folderTemplate: "/roms/pcecd/" } }
+        systems: {
+          [SystemSlug.make("pcenginecd")]: { folderTemplate: PathTemplate.make("/roms/pcecd/") }
+        }
       })
     )
     expect(specs[0]!.name).toBe("roms/pcecd/Game 1.chd")
@@ -65,8 +67,8 @@ describe("planProjection", () => {
       [candidate(1)],
       layout({
         defaults: {
-          folderTemplate: "/roms/{system}/",
-          filenameTemplate: "{title} ({region}).{ext}",
+          folderTemplate: PathTemplate.make("/roms/{system}/"),
+          filenameTemplate: PathTemplate.make("{title} ({region}).{ext}"),
           allowedFormats: null,
           convertFrom: null
         }
@@ -78,8 +80,8 @@ describe("planProjection", () => {
       [candidate(1, { region: null })],
       layout({
         defaults: {
-          folderTemplate: "/roms/{system}/",
-          filenameTemplate: "{title}{region}.{ext}",
+          folderTemplate: PathTemplate.make("/roms/{system}/"),
+          filenameTemplate: PathTemplate.make("{title}{region}.{ext}"),
           allowedFormats: null,
           convertFrom: null
         }
@@ -91,10 +93,13 @@ describe("planProjection", () => {
   describe("formats", () => {
     const restrictive = layout({
       defaults: {
-        folderTemplate: "/roms/{system}/",
-        filenameTemplate: "{title}.{ext}",
-        allowedFormats: ["sfc"],
-        convertFrom: { smc: "sfc", fds: null }
+        folderTemplate: PathTemplate.make("/roms/{system}/"),
+        filenameTemplate: PathTemplate.make("{title}.{ext}"),
+        allowedFormats: [RomFormat.make("sfc")],
+        convertFrom: {
+          [RomFormat.make("smc")]: RomFormat.make("sfc"),
+          [RomFormat.make("fds")]: null
+        }
       }
     })
 
@@ -105,18 +110,27 @@ describe("planProjection", () => {
     })
 
     test("a declared conversion changes the rendered extension", () => {
-      const { specs } = planProjection([candidate(1, { format: "smc" })], restrictive)
+      const { specs } = planProjection(
+        [candidate(1, { format: RomFormat.make("smc") })],
+        restrictive
+      )
       expect(specs[0]!.name).toBe("roms/snes/Game 1.sfc")
     })
 
     test("a null conversion skips the game entirely", () => {
-      const { skipped, specs } = planProjection([candidate(1, { format: "fds" })], restrictive)
+      const { skipped, specs } = planProjection(
+        [candidate(1, { format: RomFormat.make("fds") })],
+        restrictive
+      )
       expect(specs).toEqual([])
       expect(skipped[0]!.reason).toBe("conversion-declined")
     })
 
     test("an undeclared format is skipped and reported", () => {
-      const { skipped, specs } = planProjection([candidate(1, { format: "zip" })], restrictive)
+      const { skipped, specs } = planProjection(
+        [candidate(1, { format: RomFormat.make("zip") })],
+        restrictive
+      )
       expect(specs).toEqual([])
       expect(skipped[0]!.reason).toBe("format-not-allowed")
     })

@@ -1,6 +1,6 @@
 ---
 id: rom-l82v
-status: open
+status: closed
 deps: [rom-p314]
 links: []
 created: 2026-08-11T02:09:01Z
@@ -53,3 +53,20 @@ Fit.bytes: checked positive int -> ByteSize
 - Candidate.sha1 is branded Sha1
 - Templates are validated, not arbitrary strings
 - Full suite green
+
+## Findings
+
+- **`Candidate.gameId` was never read** — not by the engine, not by the
+  orchestrator. It was dead weight, and the only reason catalog's `GameId` had
+  been pulled into the shared kernel. Removing the field let `GameId` go back to
+  catalog, which owns game identity; collections has no business knowing it.
+- **`Candidate.format` is nullable.** A ROM whose path has no extension has no
+  format, so `planProjection` now treats a formatless candidate as
+  `format-not-allowed` instead of pretending an empty string is a format.
+- **Record keys stay branded.** They were briefly unbranded for object-literal
+  ergonomics, which was wrong: a system slug used as a key is still a system
+  slug. Literals use computed keys — `{ [SystemSlug.make("pcenginecd")]: … }` —
+  so the brand survives.
+- **Deliberately-invalid test fixtures must bypass the brand**, not construct
+  through it. `Sha1.make("not-a-sha1")` throws at construction, which defeats a
+  test asserting the repository rejects it; those use `as unknown as Sha1`.

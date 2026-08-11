@@ -1,3 +1,12 @@
+import {
+  AbsolutePath,
+  ByteSize,
+  Count,
+  PathTemplate,
+  Seed,
+  SystemSlug,
+  Weight
+} from "@romserve/kernel"
 import { Effect, Layer, Option } from "effect"
 import { describe, expect, test } from "vitest"
 import type { SmartCollectionRow } from "../schema/collection.ts"
@@ -14,8 +23,8 @@ const TestLayer = SmartCollectionRepository.Default.pipe(
 
 const layout: Layout = {
   defaults: {
-    folderTemplate: "/roms/{system}/",
-    filenameTemplate: "{title}.{ext}",
+    folderTemplate: PathTemplate.make("/roms/{system}/"),
+    filenameTemplate: PathTemplate.make("{title}.{ext}"),
     allowedFormats: null,
     convertFrom: null
   },
@@ -33,15 +42,15 @@ const collectionA: SmartCollectionRow = {
   id: idA,
   name: "MiSTer",
   query: {
-    filters: [{ _tag: "System", systems: ["snes", "genesis"] }],
-    operators: [{ _tag: "TopN", n: 100, perSystem: true }]
+    filters: [{ _tag: "System", systems: [SystemSlug.make("snes"), SystemSlug.make("genesis")] }],
+    operators: [{ _tag: "TopN", n: Count.make(100), perSystem: true }]
   },
   sourceId: null,
   layout,
-  path: "/mnt/mister",
+  path: AbsolutePath.make("/mnt/mister"),
   materialization: "virtual",
-  seed: 7,
-  systemWeights: { snes: 2 },
+  seed: Seed.make(7),
+  systemWeights: { [SystemSlug.make("snes")]: Weight.make(2) },
   genreWeights: {}
 }
 
@@ -61,13 +70,13 @@ describe("SmartCollectionRepository", () => {
       expect(result.value).toEqual(collectionA)
       expect(result.value.query.filters[0]).toEqual({
         _tag: "System",
-        systems: ["snes", "genesis"]
+        systems: [SystemSlug.make("snes"), SystemSlug.make("genesis")]
       })
     }
   })
 
   test("upsert on an existing id replaces the row (idempotent)", async () => {
-    const updated: SmartCollectionRow = { ...collectionA, name: "MiSTer FPGA", seed: 99 }
+    const updated: SmartCollectionRow = { ...collectionA, name: "MiSTer FPGA", seed: Seed.make(99) }
 
     const result = await run(Effect.gen(function*() {
       const repo = yield* SmartCollectionRepository
@@ -92,7 +101,12 @@ describe("SmartCollectionRepository", () => {
   test("list returns every row ordered by id", async () => {
     const result = await run(Effect.gen(function*() {
       const repo = yield* SmartCollectionRepository
-      yield* repo.upsert({ ...collectionA, id: idB, name: "Pocket", path: "/mnt/pocket" })
+      yield* repo.upsert({
+        ...collectionA,
+        id: idB,
+        name: "Pocket",
+        path: AbsolutePath.make("/mnt/pocket")
+      })
       yield* repo.upsert(collectionA)
       return yield* repo.list()
     }))
@@ -117,7 +131,7 @@ describe("SmartCollectionRepository", () => {
       id: idB,
       name: "MiSTer, RPGs only",
       sourceId: idA,
-      path: "/mnt/mister-rpg"
+      path: AbsolutePath.make("/mnt/mister-rpg")
     }
 
     const result = await run(Effect.gen(function*() {
@@ -134,7 +148,7 @@ describe("SmartCollectionRepository", () => {
   test("upsert rejects a Fit operator on a virtual collection before hitting SQL", async () => {
     const invalid = {
       ...collectionA,
-      query: { filters: [], operators: [{ _tag: "Fit" as const, bytes: 1024 }] }
+      query: { filters: [], operators: [{ _tag: "Fit" as const, bytes: ByteSize.make(1024) }] }
     }
 
     const exit = await Effect.runPromiseExit(

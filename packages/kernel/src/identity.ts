@@ -17,8 +17,3 @@ export type TagString = typeof TagString.Type
 
 export const TagOrigin = Schema.Literals(["dat", "inference", "user", "igdb", "moby"])
 export type TagOrigin = typeof TagOrigin.Type
-
-export const Iso8601 = Schema.String
-  .check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/))
-  .pipe(Schema.brand("Iso8601"))
-export type Iso8601 = typeof Iso8601.Type

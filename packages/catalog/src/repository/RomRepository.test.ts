@@ -89,7 +89,7 @@ describe("RomRepository", () => {
   })
 
   test("upsert rejects malformed input before hitting SQL (bad sha1)", async () => {
-    const badRom = { ...romA, sha1: "not-a-sha1" as Sha1 }
+    const badRom = { ...romA, sha1: "not-a-sha1" as unknown as Sha1 }
 
     const exit = await Effect.runPromiseExit(
       Effect.gen(function*() {

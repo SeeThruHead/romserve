@@ -1,7 +1,7 @@
 import { Schema } from "effect"
 import { describe, expect, test } from "vitest"
 import { Crc32, Md5, Sha1 } from "./hashes.ts"
-import { Iso8601, Region, SystemSlug, TagString } from "./identity.ts"
+import { Region, SystemSlug, TagString } from "./identity.ts"
 import { AbsolutePath, RelativePath, RomFormat } from "./paths.ts"
 import { ByteSize, Rating, Year } from "./quantities.ts"
 
@@ -72,11 +72,6 @@ describe("identity", () => {
   test("tags are namespace-prefixed", () => {
     expect(decode(TagString)("genre:rpg")).toBe("genre:rpg")
     expect(() => decode(TagString)("rpg")).toThrow()
-  })
-
-  test("a timestamp is not an arbitrary string", () => {
-    expect(decode(Iso8601)("2026-08-10T15:29:37.115Z")).toBeDefined()
-    expect(() => decode(Iso8601)("yesterday")).toThrow()
   })
 
   test("a region is not a system", () => {

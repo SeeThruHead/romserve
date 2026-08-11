@@ -1,9 +1,10 @@
+import { AbsolutePath, SystemSlug, Weight } from "@romserve/kernel"
 import { Schema } from "effect"
 import { Layout } from "./layout.ts"
 import { CollectionId, Materialization, Seed } from "./primitives.ts"
 import { hasFit, QueryNode } from "./query.ts"
 
-const Weights = Schema.Record(Schema.String, Schema.Number)
+const Weights = Schema.Record(SystemSlug, Weight)
 
 const Fields = {
   id: CollectionId,
@@ -11,7 +12,7 @@ const Fields = {
   query: QueryNode,
   sourceId: Schema.NullOr(CollectionId),
   layout: Layout,
-  path: Schema.String.check(Schema.isMinLength(1)),
+  path: AbsolutePath,
   materialization: Materialization,
   seed: Seed,
   systemWeights: Weights,

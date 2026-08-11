@@ -1,3 +1,4 @@
+import { ByteSize, Count, Rating } from "@romserve/kernel"
 import { Schema } from "effect"
 import { CollectionId, SystemSlug, TagString } from "./primitives.ts"
 
@@ -16,8 +17,8 @@ export const Filter = Schema.TaggedUnion({
   Tag: { tags: Schema.Array(TagString), mode: Schema.Literals(["all", "any"]) },
   Rating: {
     source: RatingSource,
-    min: Schema.NullOr(Schema.Number),
-    max: Schema.NullOr(Schema.Number)
+    min: Schema.NullOr(Rating),
+    max: Schema.NullOr(Rating)
   },
   LibraryStatus: { statuses: Schema.Array(LibraryStatus) },
   Favorited: { value: Schema.Boolean },
@@ -27,10 +28,10 @@ export type Filter = typeof Filter.Type
 
 export const Operator = Schema.TaggedUnion({
   TopN: {
-    n: Schema.Number.check(Schema.isInt(), Schema.isGreaterThan(0)),
+    n: Count,
     perSystem: Schema.Boolean
   },
-  Fit: { bytes: Schema.Number.check(Schema.isInt(), Schema.isGreaterThan(0)) },
+  Fit: { bytes: ByteSize },
   Shuffle: { keepPinned: Schema.Boolean }
 })
 export type Operator = typeof Operator.Type

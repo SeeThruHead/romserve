@@ -1,3 +1,12 @@
+import {
+  AbsolutePath,
+  Count,
+  PathTemplate,
+  Rating,
+  RomFormat,
+  Seed,
+  SystemSlug
+} from "@romserve/kernel"
 import { Effect, Schema } from "effect"
 import { describe, expect, test } from "vitest"
 import { SmartCollection, SmartCollectionRow } from "./collection.ts"
@@ -7,15 +16,18 @@ import type { QueryNode } from "./query.ts"
 
 const layout: Layout = {
   defaults: {
-    folderTemplate: "/roms/{system}/",
-    filenameTemplate: "{title}.{ext}",
+    folderTemplate: PathTemplate.make("/roms/{system}/"),
+    filenameTemplate: PathTemplate.make("{title}.{ext}"),
     allowedFormats: null,
     convertFrom: null
   },
   systems: {
-    pcenginecd: { folderTemplate: "/roms/pcecd/", allowedFormats: ["chd"] }
+    [SystemSlug.make("pcenginecd")]: {
+      folderTemplate: PathTemplate.make("/roms/pcecd/"),
+      allowedFormats: [RomFormat.make("chd")]
+    }
   },
-  systemAliases: { genesis: "megadrive" },
+  systemAliases: { [SystemSlug.make("genesis")]: SystemSlug.make("megadrive") },
   ordinalFolders: false,
   sidecars: [],
   sanitize: "none"
@@ -27,20 +39,20 @@ const base = {
   query: { filters: [], operators: [] },
   sourceId: null,
   layout,
-  path: "/mnt/mister",
+  path: AbsolutePath.make("/mnt/mister"),
   materialization: "virtual" as const,
-  seed: 42,
+  seed: Seed.make(42),
   systemWeights: {},
   genreWeights: {}
 }
 
 describe("Layout", () => {
   test("a system with no override inherits defaults", () => {
-    expect(rulesFor(layout, "snes")).toEqual(layout.defaults)
+    expect(rulesFor(layout, SystemSlug.make("snes"))).toEqual(layout.defaults)
   })
 
   test("a sparse override replaces only the keys it declares", () => {
-    const rules = rulesFor(layout, "pcenginecd")
+    const rules = rulesFor(layout, SystemSlug.make("pcenginecd"))
     expect(rules.folderTemplate).toBe("/roms/pcecd/")
     expect(rules.allowedFormats).toEqual(["chd"])
     expect(rules.filenameTemplate).toBe(layout.defaults.filenameTemplate)
@@ -66,7 +78,9 @@ describe("SmartCollection refinement", () => {
   })
 
   test("rejects an empty path", () => {
-    expect(() => Schema.decodeUnknownSync(SmartCollection)({ ...base, path: "" })).toThrow()
+    expect(() =>
+      Schema.decodeUnknownSync(SmartCollection)({ ...base, path: AbsolutePath.make("") })
+    ).toThrow()
   })
 
   test("rejects a non-positive id", () => {
@@ -77,11 +91,11 @@ describe("SmartCollection refinement", () => {
 describe("SmartCollectionRow JSON columns", () => {
   const query: QueryNode = {
     filters: [
-      { _tag: "System", systems: ["snes", "gb"] },
-      { _tag: "Rating", source: "igdb", min: 7, max: null },
+      { _tag: "System", systems: [SystemSlug.make("snes"), SystemSlug.make("gb")] },
+      { _tag: "Rating", source: "igdb", min: Rating.make(7), max: null },
       { _tag: "NotIn", collectionId: 9 as CollectionId }
     ],
-    operators: [{ _tag: "TopN", n: 100, perSystem: true }]
+    operators: [{ _tag: "TopN", n: Count.make(100), perSystem: true }]
   }
 
   test("encodes query and layout to JSON strings and decodes them back", async () => {

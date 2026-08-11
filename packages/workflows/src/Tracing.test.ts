@@ -7,6 +7,16 @@ import {
   SmartCollectionRepository,
   TestDatabase
 } from "@romserve/collections"
+import {
+  AbsolutePath,
+  ByteSize,
+  PathTemplate,
+  Region,
+  RomFormat,
+  Seed,
+  Sha1,
+  SystemSlug
+} from "@romserve/kernel"
 import { MemoryProjection } from "@romserve/targets"
 import { Effect, Layer } from "effect"
 import * as Tracer from "effect/Tracer"
@@ -52,8 +62,8 @@ const recordingTracer = (
 
 const layout: Layout = {
   defaults: {
-    folderTemplate: "{system}/",
-    filenameTemplate: "{title}.{ext}",
+    folderTemplate: PathTemplate.make("{system}/"),
+    filenameTemplate: PathTemplate.make("{title}.{ext}"),
     allowedFormats: null,
     convertFrom: null
   },
@@ -70,21 +80,20 @@ const collection: SmartCollectionRow = {
   query: { filters: [], operators: [] },
   sourceId: null,
   layout,
-  path: "/mnt/traced",
+  path: AbsolutePath.make("/mnt/traced"),
   materialization: "virtual",
-  seed: 1,
+  seed: Seed.make(1),
   systemWeights: {},
   genreWeights: {}
 }
 
 const candidate = (n: number): Candidate => ({
-  sha1: String(n).padStart(40, "0"),
-  gameId: n,
-  system: "snes",
+  sha1: Sha1.make(String(n).padStart(40, "0")),
+  system: SystemSlug.make("snes"),
   title: `Game ${n}`,
-  format: "sfc",
-  region: "usa",
-  sizeBytes: 1024,
+  format: RomFormat.make("sfc"),
+  region: Region.make("usa"),
+  sizeBytes: ByteSize.make(1024),
   ratingIgdb: null,
   ratingMoby: null,
   ratingUser: null,

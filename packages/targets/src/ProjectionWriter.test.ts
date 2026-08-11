@@ -1,3 +1,4 @@
+import { ByteSize } from "@romserve/kernel"
 import { Effect } from "effect"
 import { describe, expect, test } from "vitest"
 import * as MemoryProjection from "./MemoryProjection.ts"
@@ -9,7 +10,7 @@ const sha = (n: number): string => String(n).padStart(40, "0")
 const spec = (name: string, n: number): LinkSpec => ({
   name,
   sha1: sha(n),
-  sizeBytes: 1024
+  sizeBytes: ByteSize.make(1024)
 })
 
 describe("partitionCollisions", () => {

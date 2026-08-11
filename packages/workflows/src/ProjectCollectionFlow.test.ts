@@ -6,6 +6,18 @@ import {
   TestDatabase
 } from "@romserve/collections"
 import type { Candidate, CollectionId, Layout, SmartCollectionRow } from "@romserve/collections"
+import {
+  AbsolutePath,
+  ByteSize,
+  Count,
+  PathTemplate,
+  Rating,
+  Region,
+  RomFormat,
+  Seed,
+  Sha1,
+  SystemSlug
+} from "@romserve/kernel"
 import type { ProjectionWriter } from "@romserve/targets"
 import { MemoryProjection, SymlinkProjection } from "@romserve/targets"
 import { Effect, Layer } from "effect"
@@ -15,17 +27,16 @@ import * as path from "node:path"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
 import { projectCollection } from "./ProjectCollectionFlow.ts"
 
-const sha = (n: number): string => String(n).padStart(40, "0")
+const sha = (n: number): Sha1 => Sha1.make(String(n).padStart(40, "0"))
 
 const candidate = (n: number, overrides: Partial<Candidate> = {}): Candidate => ({
   sha1: sha(n),
-  gameId: n,
-  system: "snes",
+  system: SystemSlug.make("snes"),
   title: `Game ${n}`,
-  format: "sfc",
-  region: "usa",
-  sizeBytes: 1024,
-  ratingIgdb: 10 - (n % 10),
+  format: RomFormat.make("sfc"),
+  region: Region.make("usa"),
+  sizeBytes: ByteSize.make(1024),
+  ratingIgdb: Rating.make(10 - (n % 10)),
   ratingMoby: null,
   ratingUser: null,
   tags: [],
@@ -36,8 +47,8 @@ const candidate = (n: number, overrides: Partial<Candidate> = {}): Candidate => 
 
 const layout: Layout = {
   defaults: {
-    folderTemplate: "{system}/",
-    filenameTemplate: "{title}.{ext}",
+    folderTemplate: PathTemplate.make("{system}/"),
+    filenameTemplate: PathTemplate.make("{title}.{ext}"),
     allowedFormats: null,
     convertFrom: null
   },
@@ -57,9 +68,9 @@ const collection = (
   query: { filters: [], operators: [] },
   sourceId: null,
   layout,
-  path: targetPath,
+  path: AbsolutePath.make(targetPath),
   materialization: "virtual",
-  seed: 1,
+  seed: Seed.make(1),
   systemWeights: {},
   genreWeights: {},
   ...overrides
@@ -124,8 +135,11 @@ describe("projectCollection", () => {
 
   writers.forEach((writer) => {
     test(`resolves, renders, and writes a projection with ${writer.name}`, async () => {
-      const candidates = [candidate(1), candidate(2, { system: "gb", format: "gb" })]
-      candidates.forEach((c) => seedBlob(Number(c.gameId)))
+      const candidates = [
+        candidate(1),
+        candidate(2, { system: SystemSlug.make("gb"), format: RomFormat.make("gb") })
+      ]
+      candidates.forEach((c) => seedBlob(Number(c.sha1)))
 
       const outcome = await run(
         candidates,
@@ -144,7 +158,7 @@ describe("projectCollection", () => {
 
   test("re-running is a no-op", async () => {
     const candidates = [candidate(1), candidate(2)]
-    candidates.forEach((c) => seedBlob(Number(c.gameId)))
+    candidates.forEach((c) => seedBlob(Number(c.sha1)))
     const rows = [collection(targetPath)]
 
     const first = await run(
@@ -168,14 +182,14 @@ describe("projectCollection", () => {
 
   test("the query drives what lands in the folder", async () => {
     const candidates = [
-      candidate(1, { system: "snes" }),
-      candidate(2, { system: "gb", format: "gb" })
+      candidate(1, { system: SystemSlug.make("snes") }),
+      candidate(2, { system: SystemSlug.make("gb"), format: RomFormat.make("gb") })
     ]
-    candidates.forEach((c) => seedBlob(Number(c.gameId)))
+    candidates.forEach((c) => seedBlob(Number(c.sha1)))
 
     const rows = [
       collection(targetPath, {
-        query: { filters: [{ _tag: "System", systems: ["snes"] }], operators: [] }
+        query: { filters: [{ _tag: "System", systems: [SystemSlug.make("snes")] }], operators: [] }
       })
     ]
 
@@ -193,7 +207,7 @@ describe("projectCollection", () => {
 
   test("dropping a game from the query prunes it from the folder", async () => {
     const candidates = [candidate(1), candidate(2)]
-    candidates.forEach((c) => seedBlob(Number(c.gameId)))
+    candidates.forEach((c) => seedBlob(Number(c.sha1)))
 
     await run(
       candidates,
@@ -206,7 +220,7 @@ describe("projectCollection", () => {
       candidates,
       [
         collection(targetPath, {
-          query: { filters: [], operators: [{ _tag: "TopN", n: 1, perSystem: false }] }
+          query: { filters: [], operators: [{ _tag: "TopN", n: Count.make(1), perSystem: false }] }
         })
       ],
       SymlinkProjection.layer({ storeRoot }),
@@ -218,12 +232,12 @@ describe("projectCollection", () => {
   })
 
   test("render-time skips are reported without failing the sync", async () => {
-    const candidates = [candidate(1), candidate(2, { format: "zip" })]
+    const candidates = [candidate(1), candidate(2, { format: RomFormat.make("zip") })]
     seedBlob(1)
 
     const restricted: Layout = {
       ...layout,
-      defaults: { ...layout.defaults, allowedFormats: ["sfc"], convertFrom: null }
+      defaults: { ...layout.defaults, allowedFormats: [RomFormat.make("sfc")], convertFrom: null }
     }
 
     const outcome = await run(

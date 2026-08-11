@@ -1,6 +1,7 @@
-import { AbsolutePath, SystemSlug } from "@romserve/kernel"
+import { AbsolutePath, SystemSlug, TagString } from "@romserve/kernel"
 import { Schema } from "effect"
 import { describe, expect, test } from "vitest"
+import { GameId } from "../schema/primitives.ts"
 import { ImportOutcome, Matched, Unmatched } from "./import-outcome.ts"
 import type { Sha1 } from "./primitives.ts"
 
@@ -11,10 +12,10 @@ describe("ImportOutcome", () => {
     const m = {
       _tag: "Matched" as const,
       sha1,
-      gameId: 42,
+      gameId: GameId.make(42),
       system: SystemSlug.make("snes"),
       sourcePath: AbsolutePath.make("/roms/zelda.sfc"),
-      tags: ["region:usa" as const, "source:no-intro" as const]
+      tags: [TagString.make("region:usa" as const), TagString.make("source:no-intro" as const)]
     }
     expect(Schema.decodeUnknownSync(ImportOutcome)(m)).toEqual(m)
   })

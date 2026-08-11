@@ -1,3 +1,4 @@
+import { PathTemplate, RelativePath, RomFormat } from "@romserve/kernel"
 import { Schema } from "effect"
 import { SystemSlug } from "./primitives.ts"
 
@@ -9,24 +10,24 @@ export type SidecarFormat = typeof SidecarFormat.Type
 
 export const Sidecar = Schema.Struct({
   format: SidecarFormat,
-  path: Schema.String
+  path: RelativePath
 })
 export type Sidecar = typeof Sidecar.Type
 
 export const LayoutRules = Schema.Struct({
-  folderTemplate: Schema.String,
-  filenameTemplate: Schema.String,
-  allowedFormats: Schema.NullOr(Schema.Array(Schema.String)),
-  convertFrom: Schema.NullOr(Schema.Record(Schema.String, Schema.NullOr(Schema.String)))
+  folderTemplate: PathTemplate,
+  filenameTemplate: PathTemplate,
+  allowedFormats: Schema.NullOr(Schema.Array(RomFormat)),
+  convertFrom: Schema.NullOr(Schema.Record(RomFormat, Schema.NullOr(RomFormat)))
 })
 export type LayoutRules = typeof LayoutRules.Type
 
 const PartialLayoutRules = Schema.Struct({
-  folderTemplate: Schema.optionalKey(Schema.String),
-  filenameTemplate: Schema.optionalKey(Schema.String),
-  allowedFormats: Schema.optionalKey(Schema.NullOr(Schema.Array(Schema.String))),
+  folderTemplate: Schema.optionalKey(PathTemplate),
+  filenameTemplate: Schema.optionalKey(PathTemplate),
+  allowedFormats: Schema.optionalKey(Schema.NullOr(Schema.Array(RomFormat))),
   convertFrom: Schema.optionalKey(
-    Schema.NullOr(Schema.Record(Schema.String, Schema.NullOr(Schema.String)))
+    Schema.NullOr(Schema.Record(RomFormat, Schema.NullOr(RomFormat)))
   )
 })
 export type PartialLayoutRules = typeof PartialLayoutRules.Type
@@ -34,14 +35,14 @@ export type PartialLayoutRules = typeof PartialLayoutRules.Type
 export const Layout = Schema.Struct({
   defaults: LayoutRules,
   systems: Schema.Record(SystemSlug, PartialLayoutRules),
-  systemAliases: Schema.Record(SystemSlug, Schema.String),
+  systemAliases: Schema.Record(SystemSlug, SystemSlug),
   ordinalFolders: Schema.Boolean,
   sidecars: Schema.Array(Sidecar),
   sanitize: Sanitize
 })
 export type Layout = typeof Layout.Type
 
-export const rulesFor = (layout: Layout, system: string): LayoutRules => {
+export const rulesFor = (layout: Layout, system: SystemSlug): LayoutRules => {
   const override = layout.systems[system]
   if (override === undefined) return layout.defaults
   return {
@@ -52,5 +53,5 @@ export const rulesFor = (layout: Layout, system: string): LayoutRules => {
   }
 }
 
-export const aliasFor = (layout: Layout, system: string): string =>
+export const aliasFor = (layout: Layout, system: SystemSlug): string =>
   layout.systemAliases[system] ?? system

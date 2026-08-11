@@ -1,7 +1,8 @@
-import { AbsolutePath, Iso8601, SystemSlug } from "@romserve/kernel"
+import { AbsolutePath, SystemSlug } from "@romserve/kernel"
 import { Effect, Layer, Option } from "effect"
 import { describe, expect, test } from "vitest"
-import type { Sha1, TagString } from "../schema/primitives.ts"
+import { Iso8601, Sha1 } from "../schema/primitives.ts"
+import type { TagString } from "../schema/primitives.ts"
 import type { ImportReview } from "../schema/rows.ts"
 import { migrations as catalogMigrations } from "../sql/migrations/index.ts"
 import * as TestDatabase from "../testing/database.ts"
@@ -110,7 +111,7 @@ describe("ImportReviewRepository", () => {
     const exit = await Effect.runPromiseExit(
       Effect.gen(function*() {
         const repo = yield* ImportReviewRepository
-        yield* repo.insert({ ...insertA, sha1: "not-a-sha1" as Sha1 })
+        yield* repo.insert({ ...insertA, sha1: Sha1.make("not-a-sha1") as Sha1 })
       }).pipe(Effect.provide(TestLayer))
     )
 

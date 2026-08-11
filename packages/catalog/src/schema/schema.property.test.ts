@@ -1,10 +1,10 @@
 import { test as fcTest } from "@fast-check/vitest"
-import { AbsolutePath, Iso8601, Rating, RomFormat, Year } from "@romserve/kernel"
+import { AbsolutePath, Rating, RomFormat, Year } from "@romserve/kernel"
 import { Schema } from "effect"
 import * as fc from "fast-check"
 import { describe, expect } from "vitest"
 import { ImportOutcome, Matched, Unmatched } from "./import-outcome.ts"
-import { GameId, Sha1, SystemSlug, TagString } from "./primitives.ts"
+import { GameId, Iso8601, Sha1, SystemSlug, TagString } from "./primitives.ts"
 import { Game, GameTag, ImportReview, Rom, RomTag } from "./rows.ts"
 
 const sha1Arb = fc.stringMatching(/^[a-f0-9]{40}$/).map(Sha1.make)

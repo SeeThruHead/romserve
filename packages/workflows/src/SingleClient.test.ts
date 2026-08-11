@@ -6,7 +6,7 @@ import {
   TestDatabase
 } from "@romserve/collections"
 import type { CollectionId, SmartCollectionRow } from "@romserve/collections"
-import { SystemSlug, Year } from "@romserve/kernel"
+import { AbsolutePath, PathTemplate, Seed, SystemSlug, Year } from "@romserve/kernel"
 import { Effect, Layer } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"
 import { describe, expect, test } from "vitest"
@@ -18,8 +18,8 @@ const collectionRow: SmartCollectionRow = {
   sourceId: null,
   layout: {
     defaults: {
-      folderTemplate: "{system}/",
-      filenameTemplate: "{title}.{ext}",
+      folderTemplate: PathTemplate.make("{system}/"),
+      filenameTemplate: PathTemplate.make("{title}.{ext}"),
       allowedFormats: null,
       convertFrom: null
     },
@@ -29,9 +29,9 @@ const collectionRow: SmartCollectionRow = {
     sidecars: [],
     sanitize: "none"
   },
-  path: "/mnt/spans",
+  path: AbsolutePath.make("/mnt/spans"),
   materialization: "virtual",
-  seed: 1,
+  seed: Seed.make(1),
   systemWeights: {},
   genreWeights: {}
 }
