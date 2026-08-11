@@ -51,7 +51,6 @@ Use **hard links** when the staging directory shares a filesystem with the CAS (
 - A missing or non-projection target refuses rather than deleting
 - Same test body passes for virtual and materialized, changing only the Layer — the abstraction proof from rom-xtlh still holds
 
-
 ## Composition (decided with the user)
 
 `RsyncProjection` is a `ProjectionWriter` implementation supplied as a Layer, so

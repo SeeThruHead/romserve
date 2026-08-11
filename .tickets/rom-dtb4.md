@@ -9,6 +9,7 @@ priority: 2
 assignee: Shane Keulen
 tags: [core]
 ---
+
 # DatName branded type
 
 DatMatch.datName is the title of a published DAT ('Nintendo - Super Nintendo Entertainment System'). It is typed string out of laziness — it is the identity of a DAT file, not prose.
@@ -21,4 +22,3 @@ Brand it. It is not free text like a game title: it names a published artefact a
 
 - DatName is branded and used by DatMatch and the DAT header
 - A game title stays a plain string; the ticket records the distinction
-

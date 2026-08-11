@@ -1,6 +1,6 @@
 ---
 id: rom-ggkt
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-08-11T03:24:59Z
@@ -9,6 +9,7 @@ priority: 1
 assignee: Shane Keulen
 tags: [collections]
 ---
+
 # Rename CandidateSource to Library
 
 CandidateSource is a mechanism name for a concept the domain already names. VISION §2: Store -> Library -> Smart Collections (queries over your library). The thing the engine queries IS the library.
@@ -27,4 +28,3 @@ Touches: packages/collections (port, engine, index), packages/workflows (orchest
 - The port is Library, yielding LibraryEntry
 - packages/collections README describes it as the library the engine queries, and notes it collapses into packages/library later
 - Full suite green
-

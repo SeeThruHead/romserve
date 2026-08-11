@@ -11,7 +11,7 @@ export const LibraryStatus = Schema.Literals([
 ])
 export type LibraryStatus = typeof LibraryStatus.Type
 
-export const Candidate = Schema.Struct({
+export const LibraryEntry = Schema.Struct({
   sha1: Sha1,
   system: SystemSlug,
   title: Schema.String,
@@ -25,4 +25,4 @@ export const Candidate = Schema.Struct({
   favorited: Schema.Boolean,
   status: Schema.NullOr(LibraryStatus)
 })
-export type Candidate = typeof Candidate.Type
+export type LibraryEntry = typeof LibraryEntry.Type

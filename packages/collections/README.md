@@ -81,10 +81,10 @@ deleteById (id: CollectionId) => Effect<void, SchemaError | SqlError>
 
 ```
 resolve (id: CollectionId)
-  => Effect<ReadonlyArray<Candidate>, CollectionCycle | CollectionNotFound | Error>
+  => Effect<ReadonlyArray<LibraryEntry>, CollectionCycle | CollectionNotFound | Error>
 ```
 
-`Default` layer requires `SmartCollectionRepository` and `CandidateSource`.
+`Default` layer requires `SmartCollectionRepository` and `LibraryEntrySource`.
 
 Resolution order within a collection: pool (store or parent) → filters →
 `NotIn` exclusions → deterministic sort → operators, in declared order.
@@ -92,16 +92,22 @@ Resolution order within a collection: pool (store or parent) → filters →
 Errors: `CollectionCycle` carries the full `path` of ids that formed the loop;
 `CollectionNotFound` carries the missing id.
 
-### `CandidateSource`
+### `Library`
 
 ```
-all () => Effect<ReadonlyArray<Candidate>>
+entries () => Effect<ReadonlyArray<LibraryEntry>>
 ```
 
-A **port**, not an implementation. The engine cannot read `roms`/`games` —
-domains may not reach into another domain's tables — so the orchestrator
-supplies a catalog-backed layer. `CandidateSource.fromArray(candidates)` is
+The library the engine queries — VISION §2's `Store → Library → Smart
+Collections`. A **port** for now, not an implementation: the engine cannot read
+`roms`/`games` because domains may not reach into another domain's tables, so
+the orchestrator supplies a catalog-backed layer. `Library.fixed(entries)` is
 provided for tests.
+
+This port is temporary by design. When `packages/library` grows a real public
+service, this stops being a port and the orchestrator passes that service
+directly. It was previously called `LibraryEntrySource`, which named the plumbing
+rather than the domain and hid that eventual collapse.
 
 ## Non-obvious behaviour
 
@@ -115,7 +121,7 @@ provided for tests.
   filter accepts either representation. Without that, the check silently passed
   on the write path.
 
-- **The engine never queries the store.** It declares the `CandidateSource` port
+- **The engine never queries the store.** It declares the `LibraryEntrySource` port
   and receives the whole candidate set once, which is also what the performance
   design calls for: 200k rows of `(sha1, title, system, size)` is ~40MB, so
   selection happens in memory rather than as per-game SQL.

@@ -1,14 +1,14 @@
 import {
-  CandidateSource,
   collectionsMigrations,
+  Library,
   SmartCollectionEngine,
   SmartCollectionRepository,
   TestDatabase
 } from "@romserve/collections"
 import type {
-  Candidate,
   CollectionId,
   Layout,
+  LibraryEntry,
   MaterializedCollectionRow
 } from "@romserve/collections"
 import {
@@ -34,7 +34,7 @@ import { projectCollection } from "./ProjectCollectionFlow.ts"
 
 const sha = (n: number): Sha1 => Sha1.make(String(n).padStart(40, "0"))
 
-const candidate = (n: number, overrides: Partial<Candidate> = {}): Candidate => ({
+const entry = (n: number, overrides: Partial<LibraryEntry> = {}): LibraryEntry => ({
   sha1: sha(n),
   system: SystemSlug.make("snes"),
   title: `Game ${n}`,
@@ -102,16 +102,16 @@ const seedBlob = (n: number): void => {
   fs.writeFileSync(path.join(dir, sha(n)), `blob ${n}`)
 }
 
-const base = (candidates: ReadonlyArray<Candidate>) =>
+const base = (entries: ReadonlyArray<LibraryEntry>) =>
   SmartCollectionEngine.Default.pipe(
-    Layer.provideMerge(CandidateSource.fromArray(candidates)),
+    Layer.provideMerge(Library.fixed(entries)),
     Layer.provideMerge(SmartCollectionRepository.Default),
     Layer.provideMerge(TestDatabase.migratorFor(collectionsMigrations)),
     Layer.provideMerge(TestDatabase.memory)
   )
 
 const run = <A, E>(
-  candidates: ReadonlyArray<Candidate>,
+  entries: ReadonlyArray<LibraryEntry>,
   rows: ReadonlyArray<MaterializedCollectionRow>,
   writer: Layer.Layer<ProjectionWriter>,
   effect: Effect.Effect<A, E, SmartCollectionEngine | SmartCollectionRepository | ProjectionWriter>
@@ -122,7 +122,7 @@ const run = <A, E>(
       yield* Effect.forEach(rows, (row) => repository.upsert(row))
       return yield* effect
     }).pipe(
-      Effect.provide(Layer.mergeAll(base(candidates), writer))
+      Effect.provide(Layer.mergeAll(base(entries), writer))
     ) as Effect.Effect<A, E>
   )
 
@@ -140,14 +140,14 @@ describe("projectCollection", () => {
 
   writers.forEach((writer) => {
     test(`resolves, renders, and writes a projection with ${writer.name}`, async () => {
-      const candidates = [
-        candidate(1),
-        candidate(2, { system: SystemSlug.make("gb"), format: RomFormat.make("gb") })
+      const entries = [
+        entry(1),
+        entry(2, { system: SystemSlug.make("gb"), format: RomFormat.make("gb") })
       ]
-      candidates.forEach((c) => seedBlob(Number(c.sha1)))
+      entries.forEach((c) => seedBlob(Number(c.sha1)))
 
       const outcome = await run(
-        candidates,
+        entries,
         [collection(targetPath)],
         writer.make(),
         projectCollection(1 as CollectionId)
@@ -162,18 +162,18 @@ describe("projectCollection", () => {
   })
 
   test("re-running is a no-op", async () => {
-    const candidates = [candidate(1), candidate(2)]
-    candidates.forEach((c) => seedBlob(Number(c.sha1)))
+    const entries = [entry(1), entry(2)]
+    entries.forEach((c) => seedBlob(Number(c.sha1)))
     const rows = [collection(targetPath)]
 
     const first = await run(
-      candidates,
+      entries,
       rows,
       SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }),
       projectCollection(1 as CollectionId)
     )
     const second = await run(
-      candidates,
+      entries,
       rows,
       SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }),
       projectCollection(1 as CollectionId)
@@ -186,11 +186,11 @@ describe("projectCollection", () => {
   })
 
   test("the query drives what lands in the folder", async () => {
-    const candidates = [
-      candidate(1, { system: SystemSlug.make("snes") }),
-      candidate(2, { system: SystemSlug.make("gb"), format: RomFormat.make("gb") })
+    const entries = [
+      entry(1, { system: SystemSlug.make("snes") }),
+      entry(2, { system: SystemSlug.make("gb"), format: RomFormat.make("gb") })
     ]
-    candidates.forEach((c) => seedBlob(Number(c.sha1)))
+    entries.forEach((c) => seedBlob(Number(c.sha1)))
 
     const rows = [
       collection(targetPath, {
@@ -199,7 +199,7 @@ describe("projectCollection", () => {
     ]
 
     const outcome = await run(
-      candidates,
+      entries,
       rows,
       SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }),
       projectCollection(1 as CollectionId)
@@ -211,18 +211,18 @@ describe("projectCollection", () => {
   })
 
   test("dropping a game from the query prunes it from the folder", async () => {
-    const candidates = [candidate(1), candidate(2)]
-    candidates.forEach((c) => seedBlob(Number(c.sha1)))
+    const entries = [entry(1), entry(2)]
+    entries.forEach((c) => seedBlob(Number(c.sha1)))
 
     await run(
-      candidates,
+      entries,
       [collection(targetPath)],
       SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }),
       projectCollection(1 as CollectionId)
     )
 
     const narrowed = await run(
-      candidates,
+      entries,
       [
         collection(targetPath, {
           query: { filters: [], operators: [{ _tag: "TopN", n: Count.make(1), perSystem: false }] }
@@ -237,7 +237,7 @@ describe("projectCollection", () => {
   })
 
   test("render-time skips are reported without failing the sync", async () => {
-    const candidates = [candidate(1), candidate(2, { format: RomFormat.make("zip") })]
+    const entries = [entry(1), entry(2, { format: RomFormat.make("zip") })]
     seedBlob(1)
 
     const restricted: Layout = {
@@ -246,7 +246,7 @@ describe("projectCollection", () => {
     }
 
     const outcome = await run(
-      candidates,
+      entries,
       [collection(targetPath, { layout: restricted })],
       SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }),
       projectCollection(1 as CollectionId)

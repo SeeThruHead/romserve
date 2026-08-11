@@ -9,6 +9,7 @@ priority: 1
 assignee: Shane Keulen
 tags: [targets]
 ---
+
 # Projections take FileSystem instead of doing IO
 
 SymlinkProjection calls node:fs directly (readdirSync, symlinkSync, rmSync, mkdirSync, statSync, existsSync). A projection should have IO injected, not perform it.
@@ -18,6 +19,7 @@ SymlinkProjection calls node:fs directly (readdirSync, symlinkSync, rmSync, mkdi
 Use effect/FileSystem — it is in core, no port to invent — with BunFileSystem from @effect/platform-bun supplied by the shell. FileSystem already offers exists, makeDirectory, readDirectory, remove, stat, symlink, writeFileString.
 
 Consequences worth having:
+
 - SymlinkProjection becomes testable without a temp directory. Keep exactly one real-disk integration test; the rest run against an in-memory or stub FileSystem.
 - The shell supplies BunFileSystem, consistent with the rule that a module requires platform and never constructs it.
 - MemoryProjection may be able to disappear, since a stubbed FileSystem gives the same isolation more honestly. Decide during the work and record which.
@@ -30,4 +32,3 @@ Watch the inner loop: FileSystem operations are Effects, and 200k of them must n
 - FileSystem is required, never constructed, inside the package
 - Most SymlinkProjection tests run without touching disk; one integration test still writes real symlinks
 - ROMSERVE_PERF=1 perf test still passes, and the ticket records the before/after rate
-

@@ -36,12 +36,12 @@ const runProjection = Effect.fn("workflows/projectCollection.run")(function*(id:
     onSome: (row) => Effect.succeed(row)
   })
 
-  const candidates = yield* engine.resolve(id)
-  const { collisions, skipped, specs } = planProjection(candidates, collection.layout)
+  const entries = yield* engine.resolve(id)
+  const { collisions, skipped, specs } = planProjection(entries, collection.layout)
   const report = yield* writer.reconcile(collection.path, specs)
 
   yield* Effect.annotateCurrentSpan({
-    "projection.resolved": candidates.length,
+    "projection.resolved": entries.length,
     "projection.planned": specs.length,
     "projection.skipped": skipped.length,
     "projection.collisions": collisions.length
@@ -50,7 +50,7 @@ const runProjection = Effect.fn("workflows/projectCollection.run")(function*(id:
   return {
     collectionId: id,
     path: collection.path,
-    resolved: Count.make(candidates.length),
+    resolved: Count.make(entries.length),
     report,
     skipped,
     collisions

@@ -1,8 +1,8 @@
 import { Context, Data, Effect, Layer, Option } from "effect"
-import { CandidateSource } from "./CandidateSource.ts"
+import { Library } from "./Library.ts"
 import { SmartCollectionRepository } from "./repository/SmartCollectionRepository.ts"
-import type { Candidate } from "./schema/candidate.ts"
 import type { SmartCollectionRow } from "./schema/collection.ts"
+import type { LibraryEntry } from "./schema/library-entry.ts"
 import type { CollectionId } from "./schema/primitives.ts"
 import type { Filter, Operator, QueryNode } from "./schema/query.ts"
 
@@ -40,37 +40,36 @@ const shuffled = <A>(items: ReadonlyArray<A>, seed: number): ReadonlyArray<A> =>
     .map(({ item }) => item)
 }
 
-const ratingOf = (candidate: Candidate, source: "igdb" | "moby" | "user"): number | null => {
-  if (source === "igdb") return candidate.ratingIgdb
-  if (source === "moby") return candidate.ratingMoby
-  return candidate.ratingUser
+const ratingOf = (entry: LibraryEntry, source: "igdb" | "moby" | "user"): number | null => {
+  if (source === "igdb") return entry.ratingIgdb
+  if (source === "moby") return entry.ratingMoby
+  return entry.ratingUser
 }
 
-const byRatingThenSha1 = (a: Candidate, b: Candidate): number => {
+const byRatingThenSha1 = (a: LibraryEntry, b: LibraryEntry): number => {
   const ra = a.ratingIgdb ?? a.ratingMoby ?? a.ratingUser ?? 0
   const rb = b.ratingIgdb ?? b.ratingMoby ?? b.ratingUser ?? 0
   if (ra !== rb) return rb - ra
   return a.sha1 < b.sha1 ? -1 : a.sha1 > b.sha1 ? 1 : 0
 }
 
-const isPinned = (candidate: Candidate): boolean =>
-  candidate.favorited || candidate.status === "playing"
+const isPinned = (entry: LibraryEntry): boolean => entry.favorited || entry.status === "playing"
 
 const applyLocalFilter = (
-  candidates: ReadonlyArray<Candidate>,
+  entries: ReadonlyArray<LibraryEntry>,
   filter: Filter
-): ReadonlyArray<Candidate> => {
+): ReadonlyArray<LibraryEntry> => {
   switch (filter._tag) {
     case "System":
-      return candidates.filter((c) => filter.systems.includes(c.system))
+      return entries.filter((c) => filter.systems.includes(c.system))
     case "Tag":
-      return candidates.filter((c) =>
+      return entries.filter((c) =>
         filter.mode === "all"
           ? filter.tags.every((t) => c.tags.includes(t))
           : filter.tags.some((t) => c.tags.includes(t))
       )
     case "Rating":
-      return candidates.filter((c) => {
+      return entries.filter((c) => {
         const value = ratingOf(c, filter.source)
         if (value === null) return false
         if (filter.min !== null && value < filter.min) return false
@@ -78,22 +77,22 @@ const applyLocalFilter = (
         return true
       })
     case "LibraryStatus":
-      return candidates.filter((c) => c.status !== null && filter.statuses.includes(c.status))
+      return entries.filter((c) => c.status !== null && filter.statuses.includes(c.status))
     case "Favorited":
-      return candidates.filter((c) => c.favorited === filter.value)
+      return entries.filter((c) => c.favorited === filter.value)
     case "NotIn":
-      return candidates
+      return entries
   }
 }
 
 const takeTopN = (
-  candidates: ReadonlyArray<Candidate>,
+  entries: ReadonlyArray<LibraryEntry>,
   n: number,
   perSystem: boolean
-): ReadonlyArray<Candidate> => {
-  if (!perSystem) return candidates.slice(0, n)
+): ReadonlyArray<LibraryEntry> => {
+  if (!perSystem) return entries.slice(0, n)
   const counts = new Map<string, number>()
-  return candidates.filter((c) => {
+  return entries.filter((c) => {
     const seen = counts.get(c.system) ?? 0
     if (seen >= n) return false
     counts.set(c.system, seen + 1)
@@ -102,31 +101,31 @@ const takeTopN = (
 }
 
 const fitToBudget = (
-  candidates: ReadonlyArray<Candidate>,
+  entries: ReadonlyArray<LibraryEntry>,
   bytes: number
-): ReadonlyArray<Candidate> =>
-  candidates.reduce<{ readonly taken: ReadonlyArray<Candidate>; readonly used: number }>(
-    (state, candidate) =>
-      state.used + candidate.sizeBytes > bytes
+): ReadonlyArray<LibraryEntry> =>
+  entries.reduce<{ readonly taken: ReadonlyArray<LibraryEntry>; readonly used: number }>(
+    (state, entry) =>
+      state.used + entry.sizeBytes > bytes
         ? state
-        : { taken: [...state.taken, candidate], used: state.used + candidate.sizeBytes },
+        : { taken: [...state.taken, entry], used: state.used + entry.sizeBytes },
     { taken: [], used: 0 }
   ).taken
 
 const applyOperator = (
-  candidates: ReadonlyArray<Candidate>,
+  entries: ReadonlyArray<LibraryEntry>,
   operator: Operator,
   seed: number
-): ReadonlyArray<Candidate> => {
+): ReadonlyArray<LibraryEntry> => {
   switch (operator._tag) {
     case "TopN":
-      return takeTopN(candidates, operator.n, operator.perSystem)
+      return takeTopN(entries, operator.n, operator.perSystem)
     case "Fit":
-      return fitToBudget(candidates, operator.bytes)
+      return fitToBudget(entries, operator.bytes)
     case "Shuffle": {
-      if (!operator.keepPinned) return shuffled(candidates, seed)
-      const pinned = candidates.filter(isPinned)
-      const rest = candidates.filter((c) => !isPinned(c))
+      if (!operator.keepPinned) return shuffled(entries, seed)
+      const pinned = entries.filter(isPinned)
+      const rest = entries.filter((c) => !isPinned(c))
       return [...pinned, ...shuffled(rest, seed)]
     }
   }
@@ -138,16 +137,16 @@ const excludedIds = (query: QueryNode): ReadonlyArray<CollectionId> =>
 export class SmartCollectionEngine extends Context.Service<SmartCollectionEngine, {
   readonly resolve: (
     id: CollectionId
-  ) => Effect.Effect<ReadonlyArray<Candidate>, CollectionCycle | CollectionNotFound | Error>
+  ) => Effect.Effect<ReadonlyArray<LibraryEntry>, CollectionCycle | CollectionNotFound | Error>
 }>()("collections/SmartCollectionEngine") {
   static Default: Layer.Layer<
     SmartCollectionEngine,
     never,
-    SmartCollectionRepository | CandidateSource
+    SmartCollectionRepository | Library
   > = Layer.effect(SmartCollectionEngine)(
     Effect.gen(function*() {
       const repository = yield* SmartCollectionRepository
-      const source = yield* CandidateSource
+      const library = yield* Library
 
       const load = (id: CollectionId) =>
         repository.findById(id).pipe(
@@ -162,7 +161,7 @@ export class SmartCollectionEngine extends Context.Service<SmartCollectionEngine
         id: CollectionId,
         visiting: ReadonlyArray<CollectionId>
       ): Effect.Effect<
-        ReadonlyArray<Candidate>,
+        ReadonlyArray<LibraryEntry>,
         CollectionCycle | CollectionNotFound | Error
       > =>
         Effect.gen(function*() {
@@ -174,7 +173,7 @@ export class SmartCollectionEngine extends Context.Service<SmartCollectionEngine
           const collection = yield* load(id)
 
           const pool = collection.sourceId === null
-            ? yield* source.all()
+            ? yield* library.entries()
             : yield* resolveWith(collection.sourceId, trail)
 
           const filtered = collection.query.filters.reduce(applyLocalFilter, pool)
@@ -183,13 +182,13 @@ export class SmartCollectionEngine extends Context.Service<SmartCollectionEngine
             excludedIds(collection.query),
             (excludedId) => resolveWith(excludedId, trail)
           )
-          const excludedKeys = new Set(excluded.flat().map((candidate) => candidate.sha1))
+          const excludedKeys = new Set(excluded.flat().map((entry) => entry.sha1))
 
           const remaining = filtered
-            .filter((candidate) => !excludedKeys.has(candidate.sha1))
+            .filter((entry) => !excludedKeys.has(entry.sha1))
             .toSorted(byRatingThenSha1)
 
-          return collection.query.operators.reduce<ReadonlyArray<Candidate>>(
+          return collection.query.operators.reduce<ReadonlyArray<LibraryEntry>>(
             (selected, operator) => applyOperator(selected, operator, collection.seed),
             remaining
           )
@@ -198,9 +197,7 @@ export class SmartCollectionEngine extends Context.Service<SmartCollectionEngine
       return {
         resolve: (id: CollectionId) =>
           resolveWith(id, []).pipe(
-            Effect.tap((resolved) =>
-              Effect.annotateCurrentSpan("candidate.count", resolved.length)
-            ),
+            Effect.tap((resolved) => Effect.annotateCurrentSpan("entry.count", resolved.length)),
             Effect.annotateSpans("collection.id", id),
             Effect.withSpan("collections/SmartCollectionEngine.resolve")
           )

@@ -15,11 +15,11 @@ import {
 import { Effect, Layer } from "effect"
 import * as fc from "fast-check"
 import { describe, expect, test } from "vitest"
-import { CandidateSource } from "./CandidateSource.ts"
+import { Library } from "./Library.ts"
 import { SmartCollectionRepository } from "./repository/SmartCollectionRepository.ts"
-import type { Candidate } from "./schema/candidate.ts"
 import type { MaterializedCollectionRow } from "./schema/collection.ts"
 import type { Layout } from "./schema/layout.ts"
+import type { LibraryEntry } from "./schema/library-entry.ts"
 import type { CollectionId } from "./schema/primitives.ts"
 import type { MaterializedQuery } from "./schema/query.ts"
 import { SmartCollectionEngine } from "./SmartCollectionEngine.ts"
@@ -43,10 +43,10 @@ const layout: Layout = {
 
 const sha = (n: number): Sha1 => Sha1.make(String(n).padStart(40, "0"))
 
-const candidate = (
+const entry = (
   n: number,
-  overrides: Partial<Candidate> = {}
-): Candidate => ({
+  overrides: Partial<LibraryEntry> = {}
+): LibraryEntry => ({
   sha1: Sha1.make(String(n).padStart(40, "0")),
   system: SystemSlug.make("snes"),
   title: `Game ${n}`,
@@ -80,16 +80,16 @@ const collection = (
   ...overrides
 })
 
-const harness = (candidates: ReadonlyArray<Candidate>) =>
+const harness = (entries: ReadonlyArray<LibraryEntry>) =>
   SmartCollectionEngine.Default.pipe(
-    Layer.provideMerge(CandidateSource.fromArray(candidates)),
+    Layer.provideMerge(Library.fixed(entries)),
     Layer.provideMerge(SmartCollectionRepository.Default),
     Layer.provideMerge(TestDatabase.migratorFor(collectionsMigrations)),
     Layer.provideMerge(TestDatabase.memory)
   )
 
 const runWith = <A, E>(
-  candidates: ReadonlyArray<Candidate>,
+  entries: ReadonlyArray<LibraryEntry>,
   rows: ReadonlyArray<MaterializedCollectionRow>,
   effect: Effect.Effect<A, E, SmartCollectionEngine | SmartCollectionRepository>
 ) =>
@@ -98,7 +98,7 @@ const runWith = <A, E>(
       const repository = yield* SmartCollectionRepository
       yield* Effect.forEach(rows, (row) => repository.upsert(row))
       return yield* effect
-    }).pipe(Effect.provide(harness(candidates))) as Effect.Effect<A, E>
+    }).pipe(Effect.provide(harness(entries))) as Effect.Effect<A, E>
   )
 
 const resolve = (id: number) =>
@@ -109,50 +109,50 @@ const resolve = (id: number) =>
 
 describe("SmartCollectionEngine", () => {
   test("resolves a filter to a deterministic, ordered list", async () => {
-    const candidates = [
-      candidate(1, { system: SystemSlug.make("snes") }),
-      candidate(2, { system: SystemSlug.make("gb") }),
-      candidate(3, { system: SystemSlug.make("snes") })
+    const entries = [
+      entry(1, { system: SystemSlug.make("snes") }),
+      entry(2, { system: SystemSlug.make("gb") }),
+      entry(3, { system: SystemSlug.make("snes") })
     ]
     const row = collection(1, {
       filters: [{ _tag: "System", systems: [SystemSlug.make("snes")] }],
       operators: []
     })
 
-    const first = await runWith(candidates, [row], resolve(1))
-    const second = await runWith(candidates, [row], resolve(1))
+    const first = await runWith(entries, [row], resolve(1))
+    const second = await runWith(entries, [row], resolve(1))
 
     expect(first.map((c) => c.system)).toEqual(["snes", "snes"])
     expect(second.map((c) => c.sha1)).toEqual(first.map((c) => c.sha1))
   })
 
   test("filters compose: system + tag + rating + library status", async () => {
-    const candidates = [
-      candidate(1, {
+    const entries = [
+      entry(1, {
         system: SystemSlug.make("snes"),
         tags: [TagString.make("genre:rpg")],
         ratingIgdb: Rating.make(9),
         status: "playing"
       }),
-      candidate(2, {
+      entry(2, {
         system: SystemSlug.make("snes"),
         tags: [TagString.make("genre:rpg")],
         ratingIgdb: Rating.make(4),
         status: "playing"
       }),
-      candidate(3, {
+      entry(3, {
         system: SystemSlug.make("gb"),
         tags: [TagString.make("genre:rpg")],
         ratingIgdb: Rating.make(9),
         status: "playing"
       }),
-      candidate(4, {
+      entry(4, {
         system: SystemSlug.make("snes"),
         tags: [TagString.make("genre:puzzle")],
         ratingIgdb: Rating.make(9),
         status: "playing"
       }),
-      candidate(5, {
+      entry(5, {
         system: SystemSlug.make("snes"),
         tags: [TagString.make("genre:rpg")],
         ratingIgdb: Rating.make(9),
@@ -169,17 +169,17 @@ describe("SmartCollectionEngine", () => {
       operators: []
     })
 
-    const result = await runWith(candidates, [row], resolve(1))
+    const result = await runWith(entries, [row], resolve(1))
     expect(result.map((c) => c.sha1)).toEqual([sha(1)])
   })
 
   test("top-N per system applies across a multi-system collection", async () => {
-    const candidates = [
+    const entries = [
       ...[1, 2, 3].map((n) =>
-        candidate(n, { system: SystemSlug.make("snes"), ratingIgdb: Rating.make(10 - n) })
+        entry(n, { system: SystemSlug.make("snes"), ratingIgdb: Rating.make(10 - n) })
       ),
       ...[4, 5, 6].map((n) =>
-        candidate(n, { system: SystemSlug.make("gb"), ratingIgdb: Rating.make(10 - n) })
+        entry(n, { system: SystemSlug.make("gb"), ratingIgdb: Rating.make(10 - n) })
       )
     ]
     const row = collection(1, {
@@ -187,7 +187,7 @@ describe("SmartCollectionEngine", () => {
       operators: [{ _tag: "TopN", n: Count.make(2), perSystem: true }]
     })
 
-    const result = await runWith(candidates, [row], resolve(1))
+    const result = await runWith(entries, [row], resolve(1))
     const bySystem = result.reduce<Record<string, number>>((acc, c) => {
       acc[c.system] = (acc[c.system] ?? 0) + 1
       return acc
@@ -197,10 +197,10 @@ describe("SmartCollectionEngine", () => {
   })
 
   test("a sourced collection resolves against its parent's output, not the store", async () => {
-    const candidates = [
-      candidate(1, { system: SystemSlug.make("snes") }),
-      candidate(2, { system: SystemSlug.make("gb") }),
-      candidate(3, { system: SystemSlug.make("gba") })
+    const entries = [
+      entry(1, { system: SystemSlug.make("snes") }),
+      entry(2, { system: SystemSlug.make("gb") }),
+      entry(3, { system: SystemSlug.make("gba") })
     ]
     const parent = collection(1, {
       filters: [{ _tag: "System", systems: [SystemSlug.make("snes"), SystemSlug.make("gb")] }],
@@ -210,13 +210,13 @@ describe("SmartCollectionEngine", () => {
       sourceId: 1 as CollectionId
     })
 
-    const result = await runWith(candidates, [parent, child], resolve(2))
+    const result = await runWith(entries, [parent, child], resolve(2))
     expect(result.map((c) => c.system).toSorted()).toEqual(["gb", "snes"])
   })
 
   test("arbitrary nesting depth resolves", async () => {
-    const candidates = [1, 2, 3, 4].map((n) =>
-      candidate(n, {
+    const entries = [1, 2, 3, 4].map((n) =>
+      entry(n, {
         system: SystemSlug.make(n === 4 ? "gba" : "snes"),
         ratingIgdb: Rating.make(10 - n)
       })
@@ -238,7 +238,7 @@ describe("SmartCollectionEngine", () => {
       })
     ]
 
-    const result = await runWith(candidates, rows, resolve(3))
+    const result = await runWith(entries, rows, resolve(3))
     expect(result).toHaveLength(1)
     expect(result[0]!.sha1).toBe(sha(1))
   })
@@ -269,7 +269,7 @@ describe("SmartCollectionEngine", () => {
   })
 
   test("NotIn partitions a parent into two disjoint halves whose union is the parent", async () => {
-    const candidates = Array.from({ length: 10 }, (_, i) => candidate(i + 1))
+    const entries = Array.from({ length: 10 }, (_, i) => entry(i + 1))
 
     const parent = collection(1, { filters: [], operators: [] })
     const first = collection(2, {
@@ -282,9 +282,9 @@ describe("SmartCollectionEngine", () => {
     }, { sourceId: 1 as CollectionId })
 
     const rows = [parent, first, second]
-    const parentResult = await runWith(candidates, rows, resolve(1))
-    const firstResult = await runWith(candidates, rows, resolve(2))
-    const secondResult = await runWith(candidates, rows, resolve(3))
+    const parentResult = await runWith(entries, rows, resolve(1))
+    const firstResult = await runWith(entries, rows, resolve(2))
+    const secondResult = await runWith(entries, rows, resolve(3))
 
     const firstKeys = new Set(firstResult.map((c) => c.sha1))
     const secondKeys = new Set(secondResult.map((c) => c.sha1))
@@ -297,44 +297,44 @@ describe("SmartCollectionEngine", () => {
   })
 
   test("Fit(bytes) never exceeds the budget", async () => {
-    const candidates = Array.from(
+    const entries = Array.from(
       { length: 10 },
-      (_, i) => candidate(i + 1, { sizeBytes: ByteSize.make(300) })
+      (_, i) => entry(i + 1, { sizeBytes: ByteSize.make(300) })
     )
     const row = collection(1, {
       filters: [],
       operators: [{ _tag: "Fit", bytes: ByteSize.make(1000) }]
     })
 
-    const result = await runWith(candidates, [row], resolve(1))
+    const result = await runWith(entries, [row], resolve(1))
     expect(result.reduce((sum, c) => sum + c.sizeBytes, 0)).toBeLessThanOrEqual(1000)
     expect(result).toHaveLength(3)
   })
 
   describe("seeded selection", () => {
-    const candidates = Array.from({ length: 20 }, (_, i) => candidate(i + 1))
+    const entries = Array.from({ length: 20 }, (_, i) => entry(i + 1))
     const shuffle = (seed: Seed) =>
       collection(1, { filters: [], operators: [{ _tag: "Shuffle", keepPinned: false }] }, {
         seed: Seed.make(seed)
       })
 
     test("the same seed produces identical output across runs", async () => {
-      const a = await runWith(candidates, [shuffle(Seed.make(7))], resolve(1))
-      const b = await runWith(candidates, [shuffle(Seed.make(7))], resolve(1))
+      const a = await runWith(entries, [shuffle(Seed.make(7))], resolve(1))
+      const b = await runWith(entries, [shuffle(Seed.make(7))], resolve(1))
       expect(a.map((c) => c.sha1)).toEqual(b.map((c) => c.sha1))
     })
 
     test("a different seed produces different output", async () => {
-      const a = await runWith(candidates, [shuffle(Seed.make(7))], resolve(1))
-      const b = await runWith(candidates, [shuffle(Seed.make(8))], resolve(1))
+      const a = await runWith(entries, [shuffle(Seed.make(7))], resolve(1))
+      const b = await runWith(entries, [shuffle(Seed.make(8))], resolve(1))
       expect(a.map((c) => c.sha1)).not.toEqual(b.map((c) => c.sha1))
     })
 
     test("keepPinned holds favorites and in-progress games at the front", async () => {
       const withPins = [
-        candidate(1, { favorited: true }),
-        candidate(2, { status: "playing" }),
-        ...Array.from({ length: 18 }, (_, i) => candidate(i + 3))
+        entry(1, { favorited: true }),
+        entry(2, { status: "playing" }),
+        ...Array.from({ length: 18 }, (_, i) => entry(i + 3))
       ]
       const row = collection(1, {
         filters: [],
@@ -348,7 +348,7 @@ describe("SmartCollectionEngine", () => {
 
   describe("resolution is a pure function", () => {
     const candidateArb = fc.integer({ min: 1, max: 200 }).map((n) =>
-      candidate(n, {
+      entry(n, {
         system: SystemSlug.make(n % 3 === 0 ? "gb" : n % 3 === 1 ? "snes" : "gba"),
         sizeBytes: ByteSize.make(100 + (n % 7) * 50),
         favorited: n % 11 === 0
@@ -360,7 +360,7 @@ describe("SmartCollectionEngine", () => {
       fc.integer({ min: 0, max: 2 ** 31 - 1 })
     ])(
       "the same library and seed always resolve to the same list",
-      async (candidates, seed) => {
+      async (entries, seed) => {
         const row = collection(1, {
           filters: [],
           operators: [{ _tag: "Shuffle", keepPinned: true }, {
@@ -370,8 +370,8 @@ describe("SmartCollectionEngine", () => {
           }]
         }, { seed: Seed.make(seed) })
 
-        const first = await runWith(candidates, [row], resolve(1))
-        const second = await runWith(candidates, [row], resolve(1))
+        const first = await runWith(entries, [row], resolve(1))
+        const second = await runWith(entries, [row], resolve(1))
 
         expect(first.map((c) => c.sha1)).toEqual(second.map((c) => c.sha1))
       }

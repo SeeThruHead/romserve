@@ -1,11 +1,11 @@
-import type { Candidate, Layout } from "@romserve/collections"
+import type { Layout, LibraryEntry } from "@romserve/collections"
 import { ByteSize, PathTemplate, Region, RomFormat, Sha1, SystemSlug } from "@romserve/kernel"
 import { describe, expect, test } from "vitest"
 import { planProjection } from "./planProjection.ts"
 
 const sha = (n: number): Sha1 => Sha1.make(String(n).padStart(40, "0"))
 
-const candidate = (n: number, overrides: Partial<Candidate> = {}): Candidate => ({
+const entry = (n: number, overrides: Partial<LibraryEntry> = {}): LibraryEntry => ({
   sha1: sha(n),
   system: SystemSlug.make("snes"),
   title: `Game ${n}`,
@@ -38,13 +38,13 @@ const layout = (overrides: Partial<Layout> = {}): Layout => ({
 
 describe("planProjection", () => {
   test("renders folder and filename templates", () => {
-    const { specs } = planProjection([candidate(1)], layout())
+    const { specs } = planProjection([entry(1)], layout())
     expect(specs[0]!.name).toBe("roms/snes/Game 1.sfc")
   })
 
   test("systemAliases map the canonical slug to the folder's slug", () => {
     const { specs } = planProjection(
-      [candidate(1, { system: SystemSlug.make("genesis"), format: RomFormat.make("md") })],
+      [entry(1, { system: SystemSlug.make("genesis"), format: RomFormat.make("md") })],
       layout({ systemAliases: { [SystemSlug.make("genesis")]: SystemSlug.make("megadrive") } })
     )
     expect(specs[0]!.name).toBe("roms/megadrive/Game 1.md")
@@ -52,7 +52,7 @@ describe("planProjection", () => {
 
   test("a sparse per-system override wins over defaults", () => {
     const { specs } = planProjection(
-      [candidate(1, { system: SystemSlug.make("pcenginecd"), format: RomFormat.make("chd") })],
+      [entry(1, { system: SystemSlug.make("pcenginecd"), format: RomFormat.make("chd") })],
       layout({
         systems: {
           [SystemSlug.make("pcenginecd")]: { folderTemplate: PathTemplate.make("/roms/pcecd/") }
@@ -64,7 +64,7 @@ describe("planProjection", () => {
 
   test("{region} renders and an absent region collapses cleanly", () => {
     const withRegion = planProjection(
-      [candidate(1)],
+      [entry(1)],
       layout({
         defaults: {
           folderTemplate: PathTemplate.make("/roms/{system}/"),
@@ -77,7 +77,7 @@ describe("planProjection", () => {
     expect(withRegion.specs[0]!.name).toBe("roms/snes/Game 1 (usa).sfc")
 
     const withoutRegion = planProjection(
-      [candidate(1, { region: null })],
+      [entry(1, { region: null })],
       layout({
         defaults: {
           folderTemplate: PathTemplate.make("/roms/{system}/"),
@@ -104,14 +104,14 @@ describe("planProjection", () => {
     })
 
     test("an allowed format passes through", () => {
-      const { skipped, specs } = planProjection([candidate(1)], restrictive)
+      const { skipped, specs } = planProjection([entry(1)], restrictive)
       expect(specs).toHaveLength(1)
       expect(skipped).toEqual([])
     })
 
     test("a declared conversion changes the rendered extension", () => {
       const { specs } = planProjection(
-        [candidate(1, { format: RomFormat.make("smc") })],
+        [entry(1, { format: RomFormat.make("smc") })],
         restrictive
       )
       expect(specs[0]!.name).toBe("roms/snes/Game 1.sfc")
@@ -119,7 +119,7 @@ describe("planProjection", () => {
 
     test("a null conversion skips the game entirely", () => {
       const { skipped, specs } = planProjection(
-        [candidate(1, { format: RomFormat.make("fds") })],
+        [entry(1, { format: RomFormat.make("fds") })],
         restrictive
       )
       expect(specs).toEqual([])
@@ -128,7 +128,7 @@ describe("planProjection", () => {
 
     test("an undeclared format is skipped and reported", () => {
       const { skipped, specs } = planProjection(
-        [candidate(1, { format: RomFormat.make("zip") })],
+        [entry(1, { format: RomFormat.make("zip") })],
         restrictive
       )
       expect(specs).toEqual([])
@@ -141,24 +141,24 @@ describe("planProjection", () => {
 
     test("illegal characters are replaced", () => {
       const { specs } = planProjection(
-        [candidate(1, { title: "Pro?Wrestling: \"Star\" <2>" })],
+        [entry(1, { title: "Pro?Wrestling: \"Star\" <2>" })],
         fat
       )
       expect(specs[0]!.name).toBe("roms/snes/Pro_Wrestling_ _Star_ _2_.sfc")
     })
 
     test("a trailing dot is stripped", () => {
-      const { specs } = planProjection([candidate(1, { title: "Mr. Do." })], fat)
+      const { specs } = planProjection([entry(1, { title: "Mr. Do." })], fat)
       expect(specs[0]!.name).toBe("roms/snes/Mr. Do.sfc")
     })
 
     test("a reserved device name is prefixed", () => {
-      const { specs } = planProjection([candidate(1, { title: "CON" })], fat)
+      const { specs } = planProjection([entry(1, { title: "CON" })], fat)
       expect(specs[0]!.name).toBe("roms/snes/_CON.sfc")
     })
 
     test("sanitising does not run when the layout does not ask for it", () => {
-      const { specs } = planProjection([candidate(1, { title: "Pro?Wrestling" })], layout())
+      const { specs } = planProjection([entry(1, { title: "Pro?Wrestling" })], layout())
       expect(specs[0]!.name).toBe("roms/snes/Pro?Wrestling.sfc")
     })
   })
@@ -166,9 +166,9 @@ describe("planProjection", () => {
   test("two games rendering to one name are reported with both titles", () => {
     const { collisions } = planProjection(
       [
-        candidate(1, { title: "Zelda" }),
-        candidate(2, { title: "Zelda" }),
-        candidate(3, { title: "Mario" })
+        entry(1, { title: "Zelda" }),
+        entry(2, { title: "Zelda" }),
+        entry(3, { title: "Mario" })
       ],
       layout()
     )
@@ -179,14 +179,14 @@ describe("planProjection", () => {
   })
 
   test("the same blob under one name is not a collision", () => {
-    const { collisions } = planProjection([candidate(1), candidate(1)], layout())
+    const { collisions } = planProjection([entry(1), entry(1)], layout())
     expect(collisions).toEqual([])
   })
 
   test("is pure: same input renders the same output", () => {
-    const candidates = Array.from({ length: 50 }, (_, i) => candidate(i))
-    const first = planProjection(candidates, layout())
-    const second = planProjection(candidates, layout())
+    const entries = Array.from({ length: 50 }, (_, i) => entry(i))
+    const first = planProjection(entries, layout())
+    const second = planProjection(entries, layout())
     expect(first.specs).toEqual(second.specs)
   })
 })

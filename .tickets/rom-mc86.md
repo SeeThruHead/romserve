@@ -9,6 +9,7 @@ priority: 1
 assignee: Shane Keulen
 tags: [workflows]
 ---
+
 # Library implementation backed by the catalog
 
 The query engine has never seen a real ROM. The Library port has only a test helper, so nothing downstream — queries, previews, projections — can run against real data.
@@ -29,4 +30,3 @@ Region is not in the schema today. Derive it from region: tags if present, else 
 - An integration test that imports a small fixture directory and then resolves a collection against it end to end
 - Games with no library row still appear, unfavourited and with no status
 - Ticket records where region comes from
-

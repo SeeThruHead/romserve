@@ -1,4 +1,4 @@
-export * from "./CandidateSource.ts"
+export * from "./Library.ts"
 export * from "./repository/SmartCollectionRepository.ts"
 export * from "./schema/index.ts"
 export * from "./SmartCollectionEngine.ts"

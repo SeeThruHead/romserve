@@ -90,7 +90,7 @@ export class DatIndex {
    *
    * Candidates reached by a weaker hash are filtered against every stronger
    * hash they carry. That can only ever REJECT: if our SHA1 were present we
-   * would have returned at the first step, so a candidate carrying a different
+   * would have returned at the first step, so a entry carrying a different
    * SHA1 is a different file. It turns a confidently wrong answer into none.
    *
    * Genuinely ambiguous survivors return nothing rather than a guess. Across
@@ -101,12 +101,12 @@ export class DatIndex {
     const bySha1 = this.#bySha1.get(hashes.sha1)?.[0]
     if (bySha1 !== undefined) return bySha1
 
-    return single(candidates(this.#byMd5.get(hashes.md5), hashes)) ??
-      single(candidates(this.#byCrc32.get(hashes.crc32), hashes))
+    return single(entries(this.#byMd5.get(hashes.md5), hashes)) ??
+      single(entries(this.#byCrc32.get(hashes.crc32), hashes))
   }
 }
 
-const candidates = (
+const entries = (
   found: ReadonlyArray<DatMatch> | undefined,
   hashes: FileHashes
 ): ReadonlyArray<DatMatch> => (found ?? []).filter((match) => corroborates(match, hashes))

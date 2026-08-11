@@ -41,7 +41,7 @@ Two categories qualify, and nothing else:
 that test:
 
 - `Iso8601` had a single consumer (`catalog`) and moved back to it.
-- `GameId` was pulled in only because `Candidate` carried a `gameId` field —
+- `GameId` was pulled in only because the library entry carried a `gameId` field —
   which nothing ever read. The field is gone and `GameId` returned to `catalog`,
   which owns game identity. Collections does not need to know catalog's ids.
 

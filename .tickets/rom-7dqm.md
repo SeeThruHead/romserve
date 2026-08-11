@@ -9,6 +9,7 @@ priority: 1
 assignee: Shane Keulen
 tags: [cli]
 ---
+
 # romserve project <collection> --dry-run
 
 The command that answers 'what does this query actually produce' without moving bytes. The fastest way to iterate on a query.
@@ -31,4 +32,3 @@ Since there is no UI yet, the CLI also needs a way to create a collection to pro
 - project without --dry-run produces a real projection
 - collection create/list/show is enough to make a collection and project it without touching SQLite by hand
 - Exercised end to end in a test against a fixture library
-

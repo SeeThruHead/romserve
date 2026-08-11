@@ -1,13 +1,13 @@
 import { catalogMigrations } from "@romserve/catalog"
 import type {
-  Candidate,
   CollectionId,
   Layout,
+  LibraryEntry,
   MaterializedCollectionRow
 } from "@romserve/collections"
 import {
-  CandidateSource,
   collectionsMigrations,
+  Library,
   SmartCollectionEngine,
   SmartCollectionRepository,
   TestDatabase
@@ -92,7 +92,7 @@ const collection: MaterializedCollectionRow = {
   genreWeights: {}
 }
 
-const candidate = (n: number): Candidate => ({
+const entry = (n: number): LibraryEntry => ({
   sha1: Sha1.make(String(n).padStart(40, "0")),
   system: SystemSlug.make("snes"),
   title: `Game ${n}`,
@@ -111,7 +111,7 @@ describe("a full sync is traced", () => {
   const run = async (): Promise<ReadonlyArray<Recorded>> => {
     const recorded: Array<Recorded> = []
     const base = SmartCollectionEngine.Default.pipe(
-      Layer.provideMerge(CandidateSource.fromArray([candidate(1), candidate(2)])),
+      Layer.provideMerge(Library.fixed([entry(1), entry(2)])),
       Layer.provideMerge(SmartCollectionRepository.Default),
       Layer.provide(TestDatabase.migratorFor({ ...catalogMigrations, ...collectionsMigrations })),
       Layer.provideMerge(TestDatabase.memory)
