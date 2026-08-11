@@ -1,7 +1,7 @@
 ---
 id: rom-9t39
 status: open
-deps: [rom-htoz]
+deps: [rom-htoz, rom-0vrq, rom-v27y]
 links: []
 created: 2026-08-09T20:16:52Z
 type: task
@@ -50,3 +50,17 @@ Use **hard links** when the staging directory shares a filesystem with the CAS (
 - Removing a game from the collection removes the file from the target
 - A missing or non-projection target refuses rather than deleting
 - Same test body passes for virtual and materialized, changing only the Layer — the abstraction proof from rom-xtlh still holds
+
+
+## Composition (decided with the user)
+
+`RsyncProjection` is a `ProjectionWriter` implementation supplied as a Layer, so
+it slots into the existing interface and the orchestrator does not change.
+
+It performs **no IO of its own**. It composes two injected services:
+
+- `Rsync` (rom-0vrq) — wraps the binary, knows nothing about projections
+- `FileSystem` (rom-v27y) — builds the staging tree
+
+Keeping `Rsync` separate means saves or anything else can use it later without
+dragging projection concepts along.
