@@ -14,17 +14,17 @@ import {
   type CasIoError,
   type CasVerifyError,
   CasWriter,
+  type ContainerError,
+  ContainerReader,
   type ContainerReading,
   type FileHashes,
   Hasher,
-  type HasherError,
-  readContainer
+  type HasherError
 } from "@romserve/core"
 import { AbsolutePath } from "@romserve/kernel"
 import { Context, Data, Effect, Layer } from "effect"
 import type * as Schema from "effect/Schema"
 import type { SqlError } from "effect/unstable/sql/SqlError"
-import { readFileSync } from "node:fs"
 import { readdir } from "node:fs/promises"
 import { join } from "node:path"
 
@@ -33,6 +33,7 @@ export type ImportFlowError =
   | HasherError
   | CasVerifyError
   | CasIoError
+  | ContainerError
   | Schema.SchemaError
   | SqlError
 
@@ -102,11 +103,12 @@ export class ImportFlow extends Context.Service<ImportFlow, {
 }>()("workflows/ImportFlow") {
   static layer(
     config: { readonly classify: Classifier }
-  ): Layer.Layer<ImportFlow, never, Hasher | CasWriter | GameCatalog> {
+  ): Layer.Layer<ImportFlow, never, Hasher | CasWriter | GameCatalog | ContainerReader> {
     return Layer.effect(ImportFlow)(
       Effect.gen(function*() {
         const hasher = yield* Hasher
         const cas = yield* CasWriter
+        const containers = yield* ContainerReader
         const catalog = yield* GameCatalog
 
         return {
@@ -116,11 +118,11 @@ export class ImportFlow extends Context.Service<ImportFlow, {
               const hashed = yield* Effect.forEach(
                 files,
                 (p) =>
-                  Effect.map(hasher.hashFile(p), (hashes) => ({
-                    path: p,
-                    hashes,
-                    container: readContainer(readFileSync(p))
-                  })),
+                  Effect.all({
+                    path: Effect.succeed(p),
+                    hashes: hasher.hashFile(p),
+                    container: containers.read(p)
+                  }),
                 { concurrency: 4 }
               )
               const outcomes = firstOfEachGame(hashed.map(config.classify))

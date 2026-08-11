@@ -17,6 +17,7 @@ export {
   CasWriter,
   type CasWriteResult
 } from "./cas/CasWriter.ts"
+export { ContainerError, ContainerReader } from "./container/ContainerReader.ts"
 export { type ContainerReading, readContainer } from "./container/index.ts"
 export { DatIndex, type DatMatch } from "./dat/index.ts"
 export { parseCmpDat } from "./dat/parse-cmp.ts"

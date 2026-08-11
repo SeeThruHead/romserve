@@ -13,7 +13,7 @@ import {
   SmartCollectionRepository
 } from "@romserve/collections"
 import type { CollectionId, Layout, VirtualCollectionRow } from "@romserve/collections"
-import { CasWriter, HasherLive } from "@romserve/core"
+import { CasWriter, ContainerReader, HasherLive } from "@romserve/core"
 import { AbsolutePath, PathTemplate, Seed, SystemSlug } from "@romserve/kernel"
 import { Effect, Layer } from "effect"
 import * as fs from "node:fs"
@@ -106,6 +106,8 @@ const importThenAsk = <A, E>(
           SmartCollectionEngine.Default,
           ImportFlow.layer({ classify }).pipe(
             Layer.provide(HasherLive),
+            Layer.provide(ContainerReader.layer),
+            Layer.provide(ContainerReader.layer),
             Layer.provide(
               CasWriter.layer({ storeRoot: AbsolutePath.make(path.join(tmp, "store")) })
             )

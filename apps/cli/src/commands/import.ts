@@ -9,7 +9,7 @@ import {
   RomRepository,
   RomTagRepository
 } from "@romserve/catalog"
-import { CasWriter, Hasher, HasherLive, systemForDat } from "@romserve/core"
+import { CasWriter, ContainerReader, Hasher, HasherLive, systemForDat } from "@romserve/core"
 import type { DatName } from "@romserve/core"
 import { AbsolutePath, canonicalSystem, RelativePath, TagString } from "@romserve/kernel"
 import type { Sha1, SystemSlug } from "@romserve/kernel"
@@ -188,6 +188,7 @@ export const persistentImport = (
 
     const persistentLayer = ImportFlow.layer({ classify }).pipe(
       Layer.provide(HasherLive),
+      Layer.provide(ContainerReader.layer),
       Layer.provide(CasWriter.layer({ storeRoot: config.storeRoot })),
       Layer.provide(
         GameCatalog.Default.pipe(Layer.provide(Repositories))

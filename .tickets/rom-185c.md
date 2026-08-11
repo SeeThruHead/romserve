@@ -1,6 +1,6 @@
 ---
 id: rom-185c
-status: open
+status: closed
 deps: [rom-qzc2]
 links: []
 created: 2026-08-11T04:09:22Z
@@ -85,3 +85,46 @@ price of identifying them at all, and it is paid once per import.
 Storage stays compressed: the chd is the blob, its own sha1 is the CAS address,
 and the extracted bin's sha1 is `canonical_sha1`. rom-goi7 already models exactly
 that.
+
+## Implemented — 2026-08-11
+
+`ContainerReader` is a service now: `read(path)` returns the same
+`ContainerReading` as before, with the zip case unchanged and a chd case that
+extracts, hashes track 1 and deletes the extraction. The reading no longer comes
+from a pure function over bytes, because a chd cannot be answered that way.
+
+**`--splitbin` is the whole trick, and I got it wrong first.** Without it chdman
+merges every track into one file whose hash appears in no DAT — a disc with audio
+tracks identified as nothing. My earlier note in this ticket claiming the shipped
+Redump DAT holds no multi-track entries was wrong; the regex I counted with
+truncated each game block at its first `)`. The DAT lists `(Track 1).bin`,
+`(Track 2).bin` and so on, and Track 1 — the data track — is what identifies the
+release.
+
+**Storage stays compressed.** The chd is the blob and its own sha1 is the CAS
+address; the extracted track's sha1 is `canonical_sha1`. rom-goi7 already modelled
+exactly that, so nothing about the store changed.
+
+### Measured on real discs
+
+Eight psx chds from the collection, shipped DATs, no edits:
+
+```
+before --splitbin   4 / 8 identified
+after  --splitbin   6 / 8 identified
+```
+
+The two remaining misses are the ordinary long tail — a dump the DAT does not
+list, not a format problem. psx was **0 of 137** before this ticket.
+
+```
+import time   105s for 8 discs, 1.9GB of chd   (~13s per disc)
+extraction    a scratch directory per file, deleted immediately
+```
+
+That cost is paid once per import and buys identification of the entire
+disc-based library. 137 psx discs would be roughly 30 minutes.
+
+Requires `chdman` on PATH — `brew install rom-tools`, 26MB, no MAME. CI does not
+need it: the fixture is a 560-byte chd built by chdman and committed, and the
+test reads it.

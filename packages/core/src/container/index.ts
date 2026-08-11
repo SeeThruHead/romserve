@@ -21,7 +21,7 @@ export type ContainerReading =
   | { readonly _tag: "Raw" }
   | {
     readonly _tag: "Archive"
-    readonly encoding: "zip"
+    readonly encoding: "zip" | "chd"
     readonly member: string
     readonly hashes: Digests & { readonly sizeBytes: ByteSize }
   }
@@ -102,7 +102,7 @@ const crc32Table = Uint32Array.from(
     ) >>> 0)
 )
 
-const crc32Of = (data: Buffer): Crc32 => {
+export const crc32Of = (data: Buffer): Crc32 => {
   const value = data.reduce(
     (c, byte) => crc32Table[(c ^ byte) & 0xFF]! ^ (c >>> 8),
     0 ^ 0xFFFFFFFF

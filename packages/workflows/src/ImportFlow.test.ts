@@ -4,7 +4,7 @@ import {
   type Sha1 as CatalogSha1,
   TagString
 } from "@romserve/catalog"
-import { type CasWriteItem, CasWriter, HasherLive } from "@romserve/core"
+import { type CasWriteItem, CasWriter, ContainerReader, HasherLive } from "@romserve/core"
 import { AbsolutePath, Sha1, SystemSlug } from "@romserve/kernel"
 import { Effect, Exit, Layer } from "effect"
 import { createHash, randomBytes } from "node:crypto"
@@ -116,6 +116,7 @@ const buildClassifier = async (): Promise<{
 const makeLayer = (classify: Classifier, catalogLayer: Layer.Layer<GameCatalog>) =>
   ImportFlow.layer({ classify }).pipe(
     Layer.provide(HasherLive),
+    Layer.provide(ContainerReader.layer),
     Layer.provide(CasWriter.layer({ storeRoot: AbsolutePath.make(storeRoot) })),
     Layer.provide(catalogLayer)
   )
@@ -255,6 +256,8 @@ describe("two encodings of one game in a single import", () => {
         Effect.provide(
           ImportFlow.layer({ classify }).pipe(
             Layer.provide(HasherLive),
+            Layer.provide(ContainerReader.layer),
+            Layer.provide(ContainerReader.layer),
             Layer.provide(recordingCas),
             Layer.provide(recordingGameCatalog(calls))
           )
