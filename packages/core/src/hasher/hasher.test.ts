@@ -1,3 +1,4 @@
+import { AbsolutePath } from "@romserve/kernel"
 import { Effect } from "effect"
 import { resolve } from "node:path"
 import { describe, expect, test } from "vitest"
@@ -11,7 +12,7 @@ describe("Hasher", () => {
     const result = await Effect.runPromise(
       Effect.gen(function*() {
         const hasher = yield* Hasher
-        return yield* hasher.hashFile(helloPath)
+        return yield* hasher.hashFile(AbsolutePath.make(helloPath))
       }).pipe(Effect.provide(HasherLive))
     )
 
@@ -24,7 +25,7 @@ describe("Hasher", () => {
     const exit = await Effect.runPromiseExit(
       Effect.gen(function*() {
         const hasher = yield* Hasher
-        return yield* hasher.hashFile(resolve(fixturesDir, "does-not-exist"))
+        return yield* hasher.hashFile(AbsolutePath.make(resolve(fixturesDir, "does-not-exist")))
       }).pipe(Effect.provide(HasherLive))
     )
 

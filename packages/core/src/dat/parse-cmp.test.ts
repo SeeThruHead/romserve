@@ -48,9 +48,9 @@ game (
       const rom = dat.games[0]!.roms[0]!
       expect(rom.name).toBe("Cool Game (USA).bin")
       expect(rom.size).toBe(1024)
-      expect(rom.crc32).toBe("DEADBEEF")
-      expect(rom.md5).toBe("ABCDEF0123456789ABCDEF0123456789")
-      expect(rom.sha1).toBe("0123456789ABCDEF0123456789ABCDEF01234567")
+      expect(rom.crc32).toBe("deadbeef")
+      expect(rom.md5).toBe("abcdef0123456789abcdef0123456789")
+      expect(rom.sha1).toBe("0123456789abcdef0123456789abcdef01234567")
     })
   })
 
@@ -68,9 +68,9 @@ game (
       )
       const game = dat.games.find((g) => g.name === "Mini Running Ant (World)")
       expect(game).toBeDefined()
-      expect(game!.roms[0]!.crc32).toBe("296DA9BB")
+      expect(game!.roms[0]!.crc32).toBe("296da9bb")
       expect(game!.roms[0]!.sha1).toBe(
-        "03C19D49263DFF65D655D54B89FC4FDECF56D876"
+        "03c19d49263dff65d655d54b89fc4fdecf56d876"
       )
     })
 

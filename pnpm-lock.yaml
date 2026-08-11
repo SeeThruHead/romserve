@@ -202,6 +202,9 @@ importers:
       '@romserve/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@romserve/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
       '@romserve/workflows':
         specifier: workspace:*
         version: link:../../packages/workflows
@@ -359,6 +362,10 @@ importers:
         version: 4.1.4(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/browser-playwright@4.1.4)(vite@7.3.2(@types/node@25.6.0)(jiti@2.6.1))
 
   packages/events:
+    dependencies:
+      effect:
+        specifier: 'catalog:'
+        version: 4.0.0-beta.107
     devDependencies:
       '@types/bun':
         specifier: 'catalog:'

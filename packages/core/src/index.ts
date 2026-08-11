@@ -1,9 +1,13 @@
-import type { DomainEvent } from "@romserve/events"
+import { EpochMillis } from "@romserve/events"
+import { Sha1 } from "@romserve/kernel"
+import { Schema } from "effect"
 
-export type ContentAdded = DomainEvent & {
-  readonly type: "ContentAdded"
-  readonly hash: string
-}
+export const ContentAdded = Schema.Struct({
+  type: Schema.tag("ContentAdded"),
+  timestamp: EpochMillis,
+  hash: Sha1
+})
+export type ContentAdded = typeof ContentAdded.Type
 
 export {
   CasIoError,
@@ -11,8 +15,7 @@ export {
   type CasWriteInput,
   type CasWriteItem,
   CasWriter,
-  type CasWriteResult,
-  Sha1
+  type CasWriteResult
 } from "./cas/CasWriter.ts"
 export { DatIndex, type DatMatch } from "./dat/index.ts"
 export { parseCmpDat } from "./dat/parse-cmp.ts"

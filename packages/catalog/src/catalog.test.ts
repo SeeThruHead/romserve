@@ -35,7 +35,7 @@ describe("DatCatalog — mixed XML + CMP fixture dir", () => {
     )
     expect(Option.isSome(match)).toBe(true)
     const some = Option.getOrThrow(match)
-    expect(some.system).toBe("Test System")
+    expect(some.datName).toBe("Test System")
     expect(some.game.name).toBe("Test Game (World)")
   })
 
@@ -49,7 +49,7 @@ describe("DatCatalog — mixed XML + CMP fixture dir", () => {
     )
     expect(Option.isSome(match)).toBe(true)
     const some = Option.getOrThrow(match)
-    expect(some.system).toBe("Nintendo - Pokemon Mini")
+    expect(some.datName).toBe("Nintendo - Pokemon Mini")
     expect(some.game.name).toBe("Mini Running Ant (World)")
   })
 

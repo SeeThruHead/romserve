@@ -1,4 +1,5 @@
-import { Context, Data, Effect, Layer, Schema } from "effect"
+import { AbsolutePath, Sha1 } from "@romserve/kernel"
+import { Context, Data, Effect, Layer } from "effect"
 import { createHash, randomBytes } from "node:crypto"
 import { createReadStream, createWriteStream } from "node:fs"
 import * as fs from "node:fs/promises"
@@ -6,35 +7,32 @@ import * as path from "node:path"
 import { Transform } from "node:stream"
 import { pipeline } from "node:stream/promises"
 
-export const Sha1 = Schema.String
-  .check(Schema.isPattern(/^[a-f0-9]{40}$/))
-  .pipe(Schema.brand("Sha1"))
-export type Sha1 = typeof Sha1.Type
-
 export class CasVerifyError extends Data.TaggedError("CasVerifyError")<{
-  readonly expected: string
-  readonly actual: string
-  readonly source: string
+  readonly expected: Sha1
+  readonly actual: Sha1
+  readonly source: AbsolutePath
 }> {}
 
+export type CasOperation = "mkdir" | "rename" | "copy" | "unlink" | "stat"
+
 export class CasIoError extends Data.TaggedError("CasIoError")<{
-  readonly path: string
-  readonly op: string
+  readonly path: AbsolutePath
+  readonly op: CasOperation
   readonly cause: unknown
 }> {}
 
 export type CasWriteInput = {
-  readonly source: string
+  readonly source: AbsolutePath
   readonly expectedSha1: Sha1
 }
 
 export type CasWriteResult = {
-  readonly path: string
+  readonly path: AbsolutePath
   readonly skipped: boolean
 }
 
 export type CasWriteItem = {
-  readonly sourcePath: string
+  readonly sourcePath: AbsolutePath
   readonly sha1: Sha1
 }
 
@@ -46,15 +44,15 @@ export class CasWriter extends Context.Service<CasWriter, {
     items: ReadonlyArray<CasWriteItem>
   ) => Effect.Effect<ReadonlyArray<CasWriteResult>, CasVerifyError | CasIoError>
 }>()("core/CasWriter") {
-  static layer(config: { readonly storeRoot: string }): Layer.Layer<CasWriter> {
+  static layer(config: { readonly storeRoot: AbsolutePath }): Layer.Layer<CasWriter> {
     return Layer.succeed(CasWriter, make(config))
   }
 }
 
-const make = ({ storeRoot }: { readonly storeRoot: string }): CasWriter["Service"] => {
+const make = ({ storeRoot }: { readonly storeRoot: AbsolutePath }): CasWriter["Service"] => {
   const write = ({ source, expectedSha1 }: CasWriteInput) => {
-    const shardDir = path.join(storeRoot, expectedSha1.slice(0, 2))
-    const target = path.join(shardDir, expectedSha1)
+    const shardDir = AbsolutePath.make(path.join(storeRoot, expectedSha1.slice(0, 2)))
+    const target = AbsolutePath.make(path.join(shardDir, expectedSha1))
 
     return Effect.gen(function*() {
       const alreadyExists = yield* Effect.promise(() =>
@@ -72,15 +70,15 @@ const make = ({ storeRoot }: { readonly storeRoot: string }): CasWriter["Service
         catch: (cause) => new CasIoError({ path: shardDir, op: "mkdir", cause })
       })
 
-      const tempPath = path.join(
+      const tempPath = AbsolutePath.make(path.join(
         shardDir,
         `${expectedSha1}.tmp.${process.pid}.${randomBytes(8).toString("hex")}`
-      )
+      ))
 
       const unlinkTemp = Effect.promise(() => fs.unlink(tempPath).catch(() => undefined))
 
       const actual = yield* Effect.tryPromise({
-        try: () => copyAndHash(source, tempPath),
+        try: () => copyAndHash(source, tempPath).then(Sha1.make),
         catch: (cause) => new CasIoError({ path: source, op: "copy", cause })
       }).pipe(Effect.tapError(() => unlinkTemp))
 

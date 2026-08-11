@@ -1,10 +1,12 @@
+import { AbsolutePath } from "@romserve/kernel"
+import type { Sha1 } from "@romserve/kernel"
 import { Cause, Effect, Exit } from "effect"
 import { randomBytes } from "node:crypto"
 import * as fs from "node:fs/promises"
 import * as os from "node:os"
 import * as path from "node:path"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
-import { CasIoError, CasVerifyError, CasWriter, type Sha1 } from "./CasWriter.ts"
+import { CasIoError, CasVerifyError, CasWriter } from "./CasWriter.ts"
 
 const helloSha1 = "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d" as Sha1
 
@@ -34,7 +36,9 @@ const writeSourceFile = async (name: string, bytes: string | Uint8Array): Promis
 const runWriter = <A, E>(
   effect: Effect.Effect<A, E, CasWriter>
 ): Promise<Exit.Exit<A, E>> =>
-  Effect.runPromiseExit(effect.pipe(Effect.provide(CasWriter.layer({ storeRoot }))))
+  Effect.runPromiseExit(
+    effect.pipe(Effect.provide(CasWriter.layer({ storeRoot: AbsolutePath.make(storeRoot) })))
+  )
 
 const firstFailure = <A, E>(exit: Exit.Exit<A, E>): E | undefined => {
   if (Exit.isSuccess(exit)) return undefined
@@ -48,14 +52,14 @@ describe("CasWriter", () => {
     const exit = await runWriter(
       Effect.gen(function*() {
         const w = yield* CasWriter
-        return yield* w.write({ source: src, expectedSha1: helloSha1 })
+        return yield* w.write({ source: AbsolutePath.make(src), expectedSha1: helloSha1 })
       })
     )
 
     expect(Exit.isSuccess(exit)).toBe(true)
     if (Exit.isSuccess(exit)) {
       const expectedPath = path.join(storeRoot, "aa", helloSha1)
-      expect(exit.value).toEqual({ path: expectedPath, skipped: false })
+      expect(exit.value).toEqual({ path: AbsolutePath.make(expectedPath), skipped: false })
       const bytes = await fs.readFile(expectedPath)
       expect(bytes.toString()).toBe("hello")
     }
@@ -66,8 +70,8 @@ describe("CasWriter", () => {
     const exit = await runWriter(
       Effect.gen(function*() {
         const w = yield* CasWriter
-        yield* w.write({ source: src, expectedSha1: helloSha1 })
-        return yield* w.write({ source: src, expectedSha1: helloSha1 })
+        yield* w.write({ source: AbsolutePath.make(src), expectedSha1: helloSha1 })
+        return yield* w.write({ source: AbsolutePath.make(src), expectedSha1: helloSha1 })
       })
     )
 
@@ -85,7 +89,7 @@ describe("CasWriter", () => {
     const exit = await runWriter(
       Effect.gen(function*() {
         const w = yield* CasWriter
-        return yield* w.write({ source: src, expectedSha1: wrongSha1 })
+        return yield* w.write({ source: AbsolutePath.make(src), expectedSha1: wrongSha1 })
       })
     )
 
@@ -113,8 +117,8 @@ describe("CasWriter", () => {
         const w = yield* CasWriter
         return yield* Effect.all(
           [
-            w.write({ source: src, expectedSha1: helloSha1 }),
-            w.write({ source: src, expectedSha1: helloSha1 })
+            w.write({ source: AbsolutePath.make(src), expectedSha1: helloSha1 }),
+            w.write({ source: AbsolutePath.make(src), expectedSha1: helloSha1 })
           ],
           { concurrency: 2 }
         )
@@ -131,7 +135,7 @@ describe("CasWriter", () => {
     const exit = await runWriter(
       Effect.gen(function*() {
         const w = yield* CasWriter
-        return yield* w.write({ source: missing, expectedSha1: helloSha1 })
+        return yield* w.write({ source: AbsolutePath.make(missing), expectedSha1: helloSha1 })
       })
     )
 
@@ -154,7 +158,7 @@ describe("CasWriter", () => {
     const exit = await runWriter(
       Effect.gen(function*() {
         const w = yield* CasWriter
-        return yield* w.write({ source: src, expectedSha1: helloSha1 })
+        return yield* w.write({ source: AbsolutePath.make(src), expectedSha1: helloSha1 })
       })
     )
 

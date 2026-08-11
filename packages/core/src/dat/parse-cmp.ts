@@ -1,5 +1,6 @@
 // DAT file parser — ClrMamePro text format (libretro-database, MAME)
 
+import { ByteSize, Crc32, Md5, Sha1 } from "@romserve/kernel"
 import type { DatFile, DatGame, DatHeader, DatRom } from "./parse.ts"
 
 type Token =
@@ -89,12 +90,20 @@ const getBlocks = (body: Body, key: string): Array<Body> =>
     .filter((entry) => entry.key === key && typeof entry.value !== "string")
     .map((entry) => entry.value as Body)
 
+const hashOrNull = <A>(
+  brand: { make: (value: string) => A },
+  raw: string | undefined
+): A | null => {
+  const value = (raw ?? "").toLowerCase()
+  return value === "" ? null : brand.make(value)
+}
+
 const parseRom = (body: Body): DatRom => ({
   name: getString(body, "name") ?? "",
-  size: Number(getString(body, "size") ?? 0),
-  crc32: getString(body, "crc") ?? "",
-  md5: getString(body, "md5") ?? "",
-  sha1: getString(body, "sha1") ?? ""
+  size: ByteSize.make(Number(getString(body, "size") ?? 0)),
+  crc32: hashOrNull(Crc32, getString(body, "crc")),
+  md5: hashOrNull(Md5, getString(body, "md5")),
+  sha1: hashOrNull(Sha1, getString(body, "sha1"))
 })
 
 const parseGame = (body: Body): DatGame => {

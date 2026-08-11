@@ -97,7 +97,7 @@ describe("parseDat", () => {
       expect(smb).toBeDefined()
       expect(smb!.roms).toHaveLength(1)
       expect(smb!.roms[0]!.sha1).toBe(
-        "FACEE9C577A5262DBE33AC4930BB0B58C8C037F7"
+        "facee9c577a5262dbe33ac4930bb0b58c8c037f7"
       )
     })
 
@@ -108,9 +108,9 @@ describe("parseDat", () => {
       )
       expect(game).toBeDefined()
       const rom = game!.roms[0]!
-      expect(rom.crc32).toBe("3D564757")
-      expect(rom.md5).toBe("BD2C15391B0641D43A35E83F5FCE073A")
-      expect(rom.sha1).toBe("016818BF6BAAF779F4F5C1658880B81D23EA40CA")
+      expect(rom.crc32).toBe("3d564757")
+      expect(rom.md5).toBe("bd2c15391b0641d43a35e83f5fce073a")
+      expect(rom.sha1).toBe("016818bf6baaf779f4f5c1658880b81d23ea40ca")
       expect(rom.size).toBe(40960)
     })
 
@@ -212,7 +212,7 @@ describe("parseDat — hash invariants", () => {
   test("no duplicate SHA1 hashes across all ROMs", () => {
     const seen = new Set<string>()
     nesGames.flatMap((game) => game.roms).forEach((rom) => {
-      const lower = rom.sha1.toLowerCase()
+      const lower = rom.sha1!.toLowerCase()
       expect(seen.has(lower)).toBe(false)
       seen.add(lower)
     })
@@ -224,9 +224,9 @@ describe("parseDat — hash invariants", () => {
 // ---------------------------------------------------------------------------
 
 describe("parseDat — generated inputs", () => {
-  const sha1Arb = fc.stringMatching(/^[0-9A-F]{40}$/)
-  const crc32Arb = fc.stringMatching(/^[0-9A-F]{8}$/)
-  const md5Arb = fc.stringMatching(/^[0-9A-F]{32}$/)
+  const sha1Arb = fc.stringMatching(/^[0-9a-f]{40}$/)
+  const crc32Arb = fc.stringMatching(/^[0-9a-f]{8}$/)
+  const md5Arb = fc.stringMatching(/^[0-9a-f]{32}$/)
 
   // Game names: printable chars that won't break XML
   const gameNameArb = fc.stringMatching(/^[a-zA-Z0-9 ._\-()!'+]{1,80}$/)

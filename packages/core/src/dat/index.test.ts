@@ -61,7 +61,7 @@ describe("DatIndex", () => {
       )
       expect(result).toBeDefined()
       expect(result!.game.name).toBe("10-Yard Fight (USA, Europe)")
-      expect(result!.rom.crc32).toBe("3D564757")
+      expect(result!.rom.crc32).toBe("3d564757")
     })
 
     test("SHA1 lookup is case-insensitive", async () => {
@@ -186,7 +186,7 @@ describe("DatIndex", () => {
 
     test("every ROM is findable by SHA1", () => {
       dat.games.flatMap((game) => game.roms).forEach((rom) => {
-        const result = index.lookupBySha1(rom.sha1)
+        const result = index.lookupBySha1(rom.sha1!)
         expect(result).toBeDefined()
         expect(result!.rom.sha1).toBe(rom.sha1)
       })
@@ -194,7 +194,7 @@ describe("DatIndex", () => {
 
     test("every ROM is findable by CRC32", () => {
       dat.games.flatMap((game) => game.roms).forEach((rom) => {
-        const result = index.lookupByCrc32(rom.crc32)
+        const result = index.lookupByCrc32(rom.crc32!)
         expect(result).toBeDefined()
         expect(result!.rom.crc32).toBe(rom.crc32)
       })
@@ -202,7 +202,7 @@ describe("DatIndex", () => {
 
     test("every ROM is findable by MD5", () => {
       dat.games.flatMap((game) => game.roms).forEach((rom) => {
-        const result = index.lookupByMd5(rom.md5)
+        const result = index.lookupByMd5(rom.md5!)
         expect(result).toBeDefined()
         expect(result!.rom.md5).toBe(rom.md5)
       })

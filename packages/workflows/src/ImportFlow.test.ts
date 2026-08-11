@@ -6,6 +6,7 @@ import {
   type TagString
 } from "@romserve/catalog"
 import { CasWriter, HasherLive } from "@romserve/core"
+import { AbsolutePath } from "@romserve/kernel"
 import { Effect, Exit, Layer } from "effect"
 import { createHash, randomBytes } from "node:crypto"
 import * as fs from "node:fs/promises"
@@ -110,7 +111,7 @@ const buildClassifier = async (): Promise<{
 const makeLayer = (classify: Classifier, catalogLayer: Layer.Layer<GameCatalog>) =>
   ImportFlow.layer({ classify }).pipe(
     Layer.provide(HasherLive),
-    Layer.provide(CasWriter.layer({ storeRoot })),
+    Layer.provide(CasWriter.layer({ storeRoot: AbsolutePath.make(storeRoot) })),
     Layer.provide(catalogLayer)
   )
 
@@ -123,7 +124,7 @@ describe("ImportFlow.importDirectory", () => {
     await Effect.runPromise(
       Effect.gen(function*() {
         const flow = yield* ImportFlow
-        yield* flow.importDirectory(FIXTURES_DIR)
+        yield* flow.importDirectory(AbsolutePath.make(FIXTURES_DIR))
       }).pipe(Effect.provide(layer))
     )
 
@@ -158,7 +159,7 @@ describe("ImportFlow.importDirectory", () => {
     const exit = await Effect.runPromiseExit(
       Effect.gen(function*() {
         const flow = yield* ImportFlow
-        yield* flow.importDirectory(FIXTURES_DIR)
+        yield* flow.importDirectory(AbsolutePath.make(FIXTURES_DIR))
       }).pipe(Effect.provide(layer))
     )
 
@@ -173,8 +174,8 @@ describe("ImportFlow.importDirectory", () => {
     await Effect.runPromise(
       Effect.gen(function*() {
         const flow = yield* ImportFlow
-        yield* flow.importDirectory(FIXTURES_DIR)
-        yield* flow.importDirectory(FIXTURES_DIR)
+        yield* flow.importDirectory(AbsolutePath.make(FIXTURES_DIR))
+        yield* flow.importDirectory(AbsolutePath.make(FIXTURES_DIR))
       }).pipe(Effect.provide(layer))
     )
 
@@ -201,7 +202,7 @@ describe("ImportFlow.importDirectory", () => {
     const exit = await Effect.runPromiseExit(
       Effect.gen(function*() {
         const flow = yield* ImportFlow
-        yield* flow.importDirectory(missing)
+        yield* flow.importDirectory(AbsolutePath.make(missing))
       }).pipe(Effect.provide(layer))
     )
 

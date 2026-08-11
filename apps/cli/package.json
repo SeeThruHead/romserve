@@ -19,6 +19,7 @@
     "@opentelemetry/semantic-conventions": "catalog:",
     "@romserve/catalog": "workspace:*",
     "@romserve/core": "workspace:*",
+    "@romserve/kernel": "workspace:*",
     "@romserve/workflows": "workspace:*",
     "effect": "catalog:"
   },

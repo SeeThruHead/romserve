@@ -12,6 +12,7 @@ import {
   SystemSlug
 } from "@romserve/catalog"
 import { CasWriter, Hasher, HasherLive } from "@romserve/core"
+import { AbsolutePath } from "@romserve/kernel"
 import { type Classifier, ImportFlow } from "@romserve/workflows"
 import { Console, Effect, Layer, Option, Schema } from "effect"
 import * as Argument from "effect/unstable/cli/Argument"
@@ -38,15 +39,15 @@ const casPathFor = (sha1: string): string =>
 
 const WALK_CONCURRENCY = 8
 
-const walkFiles = (root: string): Effect.Effect<ReadonlyArray<string>> =>
+const walkFiles = (root: AbsolutePath): Effect.Effect<ReadonlyArray<AbsolutePath>> =>
   Effect.promise(() => readdir(root, { withFileTypes: true })).pipe(
     Effect.flatMap((entries) =>
       Effect.forEach(
         entries,
         (entry) => {
           const full = join(root, entry.name)
-          if (entry.isDirectory()) return walkFiles(full)
-          return Effect.succeed(entry.isFile() ? [full] : [])
+          if (entry.isDirectory()) return walkFiles(AbsolutePath.make(full))
+          return Effect.succeed(entry.isFile() ? [AbsolutePath.make(full)] : [])
         },
         { concurrency: WALK_CONCURRENCY }
       )
@@ -55,7 +56,7 @@ const walkFiles = (root: string): Effect.Effect<ReadonlyArray<string>> =>
   )
 
 export const dryRunImport = (
-  romsDir: string
+  romsDir: AbsolutePath
 ): Effect.Effect<ReadonlyArray<ImportPlan>, unknown, Hasher | DatCatalog> =>
   Effect.gen(function*() {
     const hasher = yield* Hasher
@@ -77,7 +78,7 @@ export const dryRunImport = (
             ? {
               ...base,
               status: "MATCHED",
-              system: match.value.system,
+              system: match.value.datName,
               canonicalName: match.value.rom.name
             }
             : { ...base, status: "UNKNOWN" }
@@ -120,7 +121,7 @@ const decodeSystemSlug = Schema.decodeUnknownOption(SystemSlug)
 const buildClassifier = (catalog: DatCatalog["Service"]): Classifier => ({ path, hashes }) => {
   const match = catalog.lookupBySha1(hashes.sha1)
   const proposedSystem = Option.isSome(match)
-    ? Option.getOrNull(decodeSystemSlug(match.value.system))
+    ? Option.getOrNull(decodeSystemSlug(match.value.datName))
     : null
   return {
     _tag: "Unmatched",
@@ -146,7 +147,7 @@ export type PersistentImportConfig = {
 }
 
 export const persistentImport = (
-  romsDir: string,
+  romsDir: AbsolutePath,
   config: PersistentImportConfig
 ): Effect.Effect<void, unknown> =>
   Effect.gen(function*() {
@@ -158,7 +159,7 @@ export const persistentImport = (
 
     const persistentLayer = ImportFlow.layer({ classify }).pipe(
       Layer.provide(HasherLive),
-      Layer.provide(CasWriter.layer({ storeRoot: config.storeRoot })),
+      Layer.provide(CasWriter.layer({ storeRoot: AbsolutePath.make(config.storeRoot) })),
       Layer.provide(
         GameCatalog.Default.pipe(Layer.provide(Repositories))
       ),
@@ -213,7 +214,8 @@ export const importCommand = Command.make(
     storeRoot: storeRootFlag,
     db: dbFlag
   },
-  ({ catalog, db, dir, dryRun, storeRoot }) => {
+  ({ catalog, db, dir: rawDir, dryRun, storeRoot }) => {
+    const dir = AbsolutePath.make(rawDir)
     const catalogDir = Option.getOrElse(catalog, packagedDatsDir)
     const traced = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
       effect.pipe(

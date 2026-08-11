@@ -1,20 +1,22 @@
+import { Crc32, Md5, Sha1 } from "@romserve/kernel"
+import type { AbsolutePath } from "@romserve/kernel"
 import { Context, Data, Effect, Layer } from "effect"
 import { createHash } from "node:crypto"
 import { createReadStream } from "node:fs"
 
 export class HasherError extends Data.TaggedError("HasherError")<{
-  readonly path: string
+  readonly path: AbsolutePath
   readonly cause: unknown
 }> {}
 
 export type FileHashes = {
-  readonly sha1: string
-  readonly crc32: string
-  readonly md5: string
+  readonly sha1: Sha1
+  readonly crc32: Crc32
+  readonly md5: Md5
 }
 
 export class Hasher extends Context.Service<Hasher, {
-  readonly hashFile: (path: string) => Effect.Effect<FileHashes, HasherError>
+  readonly hashFile: (path: AbsolutePath) => Effect.Effect<FileHashes, HasherError>
 }>()("Hasher") {}
 
 // ---------------------------------------------------------------------------
@@ -41,7 +43,7 @@ const crc32Update = (crc: number, chunk: Uint8Array): number =>
 // Live implementation — streams the file once, updates three hashers in parallel
 // ---------------------------------------------------------------------------
 
-const hashFile = (path: string): Effect.Effect<FileHashes, HasherError> =>
+const hashFile = (path: AbsolutePath): Effect.Effect<FileHashes, HasherError> =>
   Effect.tryPromise({
     try: () =>
       new Promise<FileHashes>((resolve, reject) => {
@@ -59,9 +61,9 @@ const hashFile = (path: string): Effect.Effect<FileHashes, HasherError> =>
         stream.on("error", reject)
         stream.on("end", () => {
           resolve({
-            sha1: sha1.digest("hex"),
-            md5: md5.digest("hex"),
-            crc32: crc.toString(16).padStart(8, "0")
+            sha1: Sha1.make(sha1.digest("hex")),
+            md5: Md5.make(md5.digest("hex")),
+            crc32: Crc32.make(crc.toString(16).padStart(8, "0"))
           })
         })
       }),
@@ -69,7 +71,7 @@ const hashFile = (path: string): Effect.Effect<FileHashes, HasherError> =>
   })
 
 export const HasherLive: Layer.Layer<Hasher> = Layer.succeed(Hasher, {
-  hashFile: (path: string) =>
+  hashFile: (path: AbsolutePath) =>
     hashFile(path).pipe(
       Effect.annotateSpans("hash.path", path),
       Effect.withSpan("core/Hasher.hashFile")

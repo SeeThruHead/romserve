@@ -5,7 +5,7 @@ import type { DatFile, DatGame, DatRom } from "./parse.ts"
 export type DatMatch = {
   readonly game: DatGame
   readonly rom: DatRom
-  readonly system: string
+  readonly datName: string
 }
 
 export class DatIndex {
@@ -36,12 +36,16 @@ export class DatIndex {
   static fromMany(dats: ReadonlyArray<DatFile>): DatIndex {
     const matches = dats.flatMap((dat) =>
       dat.games.flatMap((game) =>
-        game.roms.map((rom): DatMatch => ({ game, rom, system: dat.header.name }))
+        game.roms.map((rom): DatMatch => ({ game, rom, datName: dat.header.name }))
       )
     )
 
-    const indexBy = (key: (match: DatMatch) => string): Map<string, DatMatch> =>
-      new Map(matches.map((match) => [key(match).toLowerCase(), match] as const))
+    const indexBy = (key: (match: DatMatch) => string | null): Map<string, DatMatch> =>
+      new Map(
+        matches
+          .filter((match) => key(match) !== null)
+          .map((match) => [key(match)!.toLowerCase(), match] as const)
+      )
 
     return new DatIndex(
       indexBy((match) => match.rom.sha1),

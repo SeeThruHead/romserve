@@ -1,5 +1,6 @@
 // DAT file parser — Logiqx XML format (No-Intro, Redump)
 
+import { ByteSize, Crc32, Md5, Sha1 } from "@romserve/kernel"
 import { Context, Data, Effect, Layer, Schema } from "effect"
 import { XMLParser } from "fast-xml-parser"
 import { parseCmpDat } from "./parse-cmp.ts"
@@ -10,10 +11,10 @@ import { parseCmpDat } from "./parse-cmp.ts"
 
 export const DatRomSchema = Schema.Struct({
   name: Schema.String,
-  size: Schema.Number,
-  crc32: Schema.String,
-  md5: Schema.String,
-  sha1: Schema.String
+  size: ByteSize,
+  crc32: Schema.NullOr(Crc32),
+  md5: Schema.NullOr(Md5),
+  sha1: Schema.NullOr(Sha1)
 })
 export type DatRom = typeof DatRomSchema.Type
 
@@ -61,12 +62,20 @@ const parser = new XMLParser({
 const toArray = <T>(value: T | Array<T> | undefined): Array<T> =>
   value === undefined ? [] : Array.isArray(value) ? value : [value]
 
+const hashOrNull = <A>(
+  brand: { make: (value: string) => A },
+  raw: string | undefined
+): A | null => {
+  const value = (raw ?? "").toLowerCase()
+  return value === "" ? null : brand.make(value)
+}
+
 const parseRom = (raw: Record<string, string>): DatRom => ({
   name: raw["@_name"] ?? "",
-  size: Number(raw["@_size"]),
-  crc32: raw["@_crc"] ?? "",
-  md5: raw["@_md5"] ?? "",
-  sha1: raw["@_sha1"] ?? ""
+  size: ByteSize.make(Number(raw["@_size"])),
+  crc32: hashOrNull(Crc32, raw["@_crc"]),
+  md5: hashOrNull(Md5, raw["@_md5"]),
+  sha1: hashOrNull(Sha1, raw["@_sha1"])
 })
 
 const parseGame = (raw: Record<string, unknown>): DatGame => ({

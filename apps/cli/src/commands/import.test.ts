@@ -1,5 +1,6 @@
 import { DatCatalogLive } from "@romserve/catalog"
 import { HasherLive } from "@romserve/core"
+import { AbsolutePath } from "@romserve/kernel"
 import { Database } from "bun:sqlite"
 import { Effect } from "effect"
 import { randomBytes } from "node:crypto"
@@ -64,7 +65,11 @@ const listStore = async (root: string): Promise<ReadonlyArray<string>> => {
 describe("persistentImport", () => {
   test("writes CAS blobs for every outcome and populates roms + import_review", async () => {
     await Effect.runPromise(
-      persistentImport(ROMS_DIR, { storeRoot, db: dbPath, catalogDir: CATALOG_DIR })
+      persistentImport(AbsolutePath.make(ROMS_DIR), {
+        storeRoot,
+        db: dbPath,
+        catalogDir: CATALOG_DIR
+      })
     )
 
     expect((await fs.stat(blobPathFor(HELLO_SHA1))).isFile()).toBe(true)
@@ -92,13 +97,21 @@ describe("persistentImport", () => {
 
   test("re-running is idempotent: identical rows in every table + identical CAS listing", async () => {
     await Effect.runPromise(
-      persistentImport(ROMS_DIR, { storeRoot, db: dbPath, catalogDir: CATALOG_DIR })
+      persistentImport(AbsolutePath.make(ROMS_DIR), {
+        storeRoot,
+        db: dbPath,
+        catalogDir: CATALOG_DIR
+      })
     )
     const firstStore = await listStore(storeRoot)
     const firstDb = snapshotDb(dbPath)
 
     await Effect.runPromise(
-      persistentImport(ROMS_DIR, { storeRoot, db: dbPath, catalogDir: CATALOG_DIR })
+      persistentImport(AbsolutePath.make(ROMS_DIR), {
+        storeRoot,
+        db: dbPath,
+        catalogDir: CATALOG_DIR
+      })
     )
     const secondStore = await listStore(storeRoot)
     const secondDb = snapshotDb(dbPath)
@@ -111,7 +124,7 @@ describe("persistentImport", () => {
 describe("dryRunImport", () => {
   test("does not create any files under storeRoot or a db", async () => {
     await Effect.runPromise(
-      dryRunImport(ROMS_DIR).pipe(
+      dryRunImport(AbsolutePath.make(ROMS_DIR)).pipe(
         Effect.provide(DatCatalogLive(CATALOG_DIR)),
         Effect.provide(HasherLive)
       )

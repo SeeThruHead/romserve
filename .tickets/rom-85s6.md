@@ -1,6 +1,6 @@
 ---
 id: rom-85s6
-status: open
+status: closed
 deps: [rom-p314]
 links: []
 created: 2026-08-11T02:08:40Z
@@ -58,3 +58,26 @@ DomainEvent.timestamp: number -> EpochMillis brand
 - core imports Sha1 from kernel and declares none of its own
 - FileHashes cannot have its three hashes transposed without a compile error
 - Full suite green
+
+## Two real bugs found by branding
+
+- **DAT ROMs with no hash were indexed under the empty string.** `parseRom` did
+  `sha1: raw["@_sha1"] ?? ""`, so a ROM lacking a SHA1 got `""`. `Atari - ST.dat`
+  has 404 ROM entries and only 306 SHA1s — roughly a quarter were indexed under
+  `""`, meaning any lookup of an empty hash would match an arbitrary game. The
+  hashes are now `NullOr` and unhashed ROMs are excluded from the index. An
+  empty-string hash is no longer representable.
+- **`DatMatch.system` was the DAT header name, not a system.** It carried
+  `dat.header.name` — a human title like "Nintendo - Super Nintendo Entertainment
+  System" — into a field consumed where a `SystemSlug` was expected. The CLI
+  already hedged by decoding it with a null fallback, which was the tell. Renamed
+  to `datName` and typed as free text; mapping a DAT name to a `SystemSlug` is a
+  real piece of work that does not exist yet, and the type now says so instead of
+  pretending.
+
+## Behaviour change
+
+Hashes are canonicalised to lowercase at parse. DAT files carry uppercase hex;
+the kernel's `Sha1` accepts lowercase only, on the grounds that uppercasing a
+SHA1 does not produce the same SHA1. Test expectations updated to the canonical
+form, including a property-test generator that was producing uppercase.
