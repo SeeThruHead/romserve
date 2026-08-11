@@ -6,7 +6,7 @@ import {
   type TagString
 } from "@romserve/catalog"
 import { CasWriter, HasherLive } from "@romserve/core"
-import { AbsolutePath } from "@romserve/kernel"
+import { AbsolutePath, SystemSlug } from "@romserve/kernel"
 import { Effect, Exit, Layer } from "effect"
 import { createHash, randomBytes } from "node:crypto"
 import * as fs from "node:fs/promises"
@@ -87,7 +87,7 @@ const buildClassifier = async (): Promise<{
         _tag: "Matched",
         sha1: hashes.sha1 as CatalogSha1,
         gameId: gid as GameId,
-        system: "snes",
+        system: SystemSlug.make("snes"),
         sourcePath: p,
         tags: ["source:no-intro" as TagString]
       }

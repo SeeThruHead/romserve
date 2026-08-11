@@ -6,6 +6,7 @@ import {
   TestDatabase
 } from "@romserve/collections"
 import type { CollectionId, SmartCollectionRow } from "@romserve/collections"
+import { SystemSlug, Year } from "@romserve/kernel"
 import { Effect, Layer } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"
 import { describe, expect, test } from "vitest"
@@ -57,8 +58,8 @@ describe("one database client serves every domain", () => {
           yield* games.upsert({
             id: 1 as GameId,
             title: "Chrono Trigger",
-            system: "snes",
-            year: 1995,
+            system: SystemSlug.make("snes"),
+            year: Year.make(1995),
             ratingIgdb: null,
             ratingMoby: null,
             ratingUser: null
@@ -106,8 +107,8 @@ describe("one database client serves every domain", () => {
           yield* games.upsert({
             id: 2 as GameId,
             title: "Doomed",
-            system: "snes",
-            year: 1995,
+            system: SystemSlug.make("snes"),
+            year: Year.make(1995),
             ratingIgdb: null,
             ratingMoby: null,
             ratingUser: null

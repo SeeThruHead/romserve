@@ -1,3 +1,4 @@
+import { SystemSlug, Year } from "@romserve/kernel"
 import { Effect, Layer } from "effect"
 import { describe, expect, test } from "vitest"
 import type { GameId, TagString } from "../schema/primitives.ts"
@@ -18,8 +19,8 @@ const idB = 2 as GameId
 const gameA: Game = {
   id: idA,
   title: "Game A",
-  system: "snes",
-  year: 1991,
+  system: SystemSlug.make("snes"),
+  year: Year.make(1991),
   ratingIgdb: null,
   ratingMoby: null,
   ratingUser: null

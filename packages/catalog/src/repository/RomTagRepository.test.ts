@@ -1,3 +1,4 @@
+import { AbsolutePath, RomFormat, SystemSlug } from "@romserve/kernel"
 import { Effect, Layer } from "effect"
 import { describe, expect, test } from "vitest"
 import type { Sha1, TagString } from "../schema/primitives.ts"
@@ -18,15 +19,15 @@ const sha1B = "b".repeat(40) as Sha1
 const romA: Rom = {
   sha1: sha1A,
   gameId: null,
-  system: "snes",
-  sourcePath: "/roms/a.sfc",
+  system: SystemSlug.make("snes"),
+  sourcePath: AbsolutePath.make("/roms/a.sfc"),
   displayNameOverride: null,
   part: null,
   sizeBytes: 1024,
-  format: "sfc"
+  format: RomFormat.make("sfc")
 }
 
-const romB: Rom = { ...romA, sha1: sha1B, sourcePath: "/roms/b.sfc" }
+const romB: Rom = { ...romA, sha1: sha1B, sourcePath: AbsolutePath.make("/roms/b.sfc") }
 
 const tag = (v: string) => v as TagString
 

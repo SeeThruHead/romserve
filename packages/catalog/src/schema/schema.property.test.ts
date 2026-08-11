@@ -1,4 +1,5 @@
 import { test as fcTest } from "@fast-check/vitest"
+import { AbsolutePath, Iso8601, Rating, RomFormat, Year } from "@romserve/kernel"
 import { Schema } from "effect"
 import * as fc from "fast-check"
 import { describe, expect } from "vitest"
@@ -6,9 +7,11 @@ import { ImportOutcome, Matched, Unmatched } from "./import-outcome.ts"
 import { GameId, Sha1, SystemSlug, TagString } from "./primitives.ts"
 import { Game, GameTag, ImportReview, Rom, RomTag } from "./rows.ts"
 
-const sha1Arb = fc.stringMatching(/^[a-f0-9]{40}$/)
+const sha1Arb = fc.stringMatching(/^[a-f0-9]{40}$/).map(Sha1.make)
 const gameIdArb = fc.integer({ min: 1, max: 1_000_000 })
-const systemSlugArb = fc.constantFrom("nes", "snes", "gb", "gbc", "gba", "genesis")
+const systemSlugArb = fc.constantFrom("nes", "snes", "gb", "gbc", "gba", "genesis").map(
+  SystemSlug.make
+)
 const tagArb = fc.tuple(
   fc.stringMatching(/^[a-z]+$/).filter((s) => s.length > 0),
   fc.stringMatching(/^[a-z0-9_-]+$/).filter((s) => s.length > 0)
@@ -32,21 +35,25 @@ const romArb = fc.record({
   sha1: sha1Arb,
   gameId: fc.option(gameIdArb, { nil: null }),
   system: systemSlugArb,
-  sourcePath: fc.string({ minLength: 1, maxLength: 100 }),
+  sourcePath: fc.stringMatching(/^\/[a-z0-9._\-/]{1,40}$/).map(AbsolutePath.make),
   displayNameOverride: fc.option(fc.string({ maxLength: 80 }), { nil: null }),
   part: fc.option(fc.string({ maxLength: 20 }), { nil: null }),
   sizeBytes: fc.integer({ min: 0, max: 2 ** 32 }),
-  format: fc.constantFrom("nes", "sfc", "gb", "gbc", "gba", "md", "chd")
+  format: fc.constantFrom("nes", "sfc", "gb", "gbc", "gba", "md", "chd").map(RomFormat.make)
 })
 
 const gameArb = fc.record({
   id: gameIdArb,
   title: fc.option(fc.string({ maxLength: 80 }), { nil: null }),
   system: fc.option(systemSlugArb, { nil: null }),
-  year: fc.option(fc.integer({ min: 1970, max: 2030 }), { nil: null }),
-  ratingIgdb: fc.option(fc.double({ min: 0, max: 10, noNaN: true }), { nil: null }),
-  ratingMoby: fc.option(fc.double({ min: 0, max: 10, noNaN: true }), { nil: null }),
-  ratingUser: fc.option(fc.integer({ min: 0, max: 10 }), { nil: null })
+  year: fc.option(fc.integer({ min: 1970, max: 2030 }).map(Year.make), { nil: null }),
+  ratingIgdb: fc.option(fc.double({ min: 0, max: 10, noNaN: true }).map(Rating.make), {
+    nil: null
+  }),
+  ratingMoby: fc.option(fc.double({ min: 0, max: 10, noNaN: true }).map(Rating.make), {
+    nil: null
+  }),
+  ratingUser: fc.option(fc.integer({ min: 0, max: 10 }).map(Rating.make), { nil: null })
 })
 
 const romTagArb = fc.record({
@@ -64,14 +71,14 @@ const gameTagArb = fc.record({
 const importReviewArb = fc.record({
   id: fc.integer({ min: 1, max: 1_000_000 }),
   sha1: sha1Arb,
-  sourcePath: fc.string({ minLength: 1, maxLength: 100 }),
+  sourcePath: fc.stringMatching(/^\/[a-z0-9._\-/]{1,40}$/).map(AbsolutePath.make),
   proposedSystem: fc.option(systemSlugArb, { nil: null }),
   proposedTags: fc.array(tagArb, { maxLength: 10 }),
   discoveredAt: fc.date({
     min: new Date("2000-01-01"),
     max: new Date("2100-01-01"),
     noInvalidDate: true
-  }).map((d) => d.toISOString())
+  }).map((d) => Iso8601.make(d.toISOString()))
 })
 
 describe("row round-trips", () => {
@@ -87,14 +94,14 @@ const matchedArb = fc.record({
   sha1: sha1Arb,
   gameId: gameIdArb,
   system: systemSlugArb,
-  sourcePath: fc.string({ minLength: 1, maxLength: 100 }),
+  sourcePath: fc.stringMatching(/^\/[a-z0-9._\-/]{1,40}$/).map(AbsolutePath.make),
   tags: fc.array(tagArb, { maxLength: 10 })
 })
 
 const unmatchedArb = fc.record({
   _tag: fc.constant("Unmatched" as const),
   sha1: sha1Arb,
-  sourcePath: fc.string({ minLength: 1, maxLength: 100 }),
+  sourcePath: fc.stringMatching(/^\/[a-z0-9._\-/]{1,40}$/).map(AbsolutePath.make),
   proposedSystem: fc.option(systemSlugArb, { nil: null }),
   proposedTags: fc.array(tagArb, { maxLength: 10 })
 })

@@ -1,3 +1,4 @@
+import { AbsolutePath, RomFormat, SystemSlug } from "@romserve/kernel"
 import { Effect, Layer, Option } from "effect"
 import { describe, expect, test } from "vitest"
 import type { Sha1 } from "../schema/primitives.ts"
@@ -17,12 +18,12 @@ const sha1B = "b".repeat(40) as Sha1
 const romA: Rom = {
   sha1: sha1A,
   gameId: null,
-  system: "snes",
-  sourcePath: "/roms/zelda.sfc",
+  system: SystemSlug.make("snes"),
+  sourcePath: AbsolutePath.make("/roms/zelda.sfc"),
   displayNameOverride: null,
   part: null,
   sizeBytes: 1_048_576,
-  format: "sfc"
+  format: RomFormat.make("sfc")
 }
 
 describe("RomRepository", () => {
@@ -42,7 +43,11 @@ describe("RomRepository", () => {
   })
 
   test("upsert on an existing sha1 replaces the row (idempotent)", async () => {
-    const updated: Rom = { ...romA, sourcePath: "/roms/zelda-renamed.sfc", sizeBytes: 2_000_000 }
+    const updated: Rom = {
+      ...romA,
+      sourcePath: AbsolutePath.make("/roms/zelda-renamed.sfc"),
+      sizeBytes: 2_000_000
+    }
 
     const result = await Effect.runPromise(
       Effect.gen(function*() {

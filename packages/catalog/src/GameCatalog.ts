@@ -1,5 +1,5 @@
-import { Context, Effect, Layer, Match, Option } from "effect"
-import type * as Schema from "effect/Schema"
+import { Iso8601, RomFormat } from "@romserve/kernel"
+import { Context, Effect, Layer, Match, Option, Schema } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"
 import type { SqlError } from "effect/unstable/sql/SqlError"
 import { ImportReviewRepository } from "./repository/ImportReviewRepository.ts"
@@ -8,9 +8,12 @@ import { RomTagRepository } from "./repository/RomTagRepository.ts"
 import type { ImportOutcome, Matched, Unmatched } from "./schema/import-outcome.ts"
 import type { Rom, RomTag } from "./schema/rows.ts"
 
-const formatFromPath = (path: string): string => {
+const decodeRomFormat = Schema.decodeUnknownOption(RomFormat)
+
+const formatFromPath = (path: string): RomFormat | null => {
   const idx = path.lastIndexOf(".")
-  return idx >= 0 ? path.slice(idx + 1).toLowerCase() : ""
+  if (idx < 0) return null
+  return Option.getOrNull(decodeRomFormat(path.slice(idx + 1).toLowerCase()))
 }
 
 export class GameCatalog extends Context.Service<GameCatalog, {
@@ -75,7 +78,7 @@ export class GameCatalog extends Context.Service<GameCatalog, {
               sourcePath: o.sourcePath,
               proposedSystem: o.proposedSystem,
               proposedTags: o.proposedTags,
-              discoveredAt: new Date().toISOString()
+              discoveredAt: Iso8601.make(new Date().toISOString())
             })
           }
         })

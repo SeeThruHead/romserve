@@ -1,6 +1,6 @@
 ---
 id: rom-y7ip
-status: open
+status: closed
 deps: [rom-p314]
 links: []
 created: 2026-08-11T02:08:40Z
@@ -40,3 +40,20 @@ Matched.sourcePath / Unmatched.sourcePath: Schema.String -> AbsolutePath
 - ImportReviewId is branded and distinct from GameId
 - discoveredAt is a timestamp type, not a string
 - Full suite green
+
+## Findings
+
+- **`SystemSlug` was a closed six-value enum**, contradicting VISION §2 ("system
+  is just a column, there is no capability registry"). Now open and branded, from
+  kernel. Two tests encoded the closed assumption — one asserted `n64` was
+  rejected — and were rewritten to assert shape rather than membership.
+- **`Rom.format` could not always be derived.** It was `formatFromPath(sourcePath)`,
+  which returns `""` for a file with no extension and garbage like `-` for a path
+  ending in `/.-`. Branding turned both into hard failures, which is correct:
+  a file with no extension has no format. `format` is now `NullOr(RomFormat)` and
+  the derivation parses rather than asserts — `Schema.decodeUnknownOption`, null
+  on failure. Previously an empty string was silently stored as the format.
+- `ImportReview.id` is a branded `ImportReviewId`, distinct from `GameId`; it was
+  an inline anonymous number check.
+- `discoveredAt` is `Iso8601`, not a string. Ratings are bounded `Rating`, years
+  are bounded `Year`, source paths are `AbsolutePath`.

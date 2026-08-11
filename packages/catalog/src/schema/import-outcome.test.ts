@@ -1,3 +1,4 @@
+import { AbsolutePath, SystemSlug } from "@romserve/kernel"
 import { Schema } from "effect"
 import { describe, expect, test } from "vitest"
 import { ImportOutcome, Matched, Unmatched } from "./import-outcome.ts"
@@ -11,8 +12,8 @@ describe("ImportOutcome", () => {
       _tag: "Matched" as const,
       sha1,
       gameId: 42,
-      system: "snes" as const,
-      sourcePath: "/roms/zelda.sfc",
+      system: SystemSlug.make("snes"),
+      sourcePath: AbsolutePath.make("/roms/zelda.sfc"),
       tags: ["region:usa" as const, "source:no-intro" as const]
     }
     expect(Schema.decodeUnknownSync(ImportOutcome)(m)).toEqual(m)
@@ -22,8 +23,8 @@ describe("ImportOutcome", () => {
     const u = {
       _tag: "Unmatched" as const,
       sha1,
-      sourcePath: "/roms/hacks/kaizo.sfc",
-      proposedSystem: "snes" as const,
+      sourcePath: AbsolutePath.make("/roms/hacks/kaizo.sfc"),
+      proposedSystem: SystemSlug.make("snes"),
       proposedTags: ["source:romhack" as const]
     }
     expect(Schema.decodeUnknownSync(ImportOutcome)(u)).toEqual(u)
@@ -33,7 +34,7 @@ describe("ImportOutcome", () => {
     const u = {
       _tag: "Unmatched" as const,
       sha1,
-      sourcePath: "/roms/mystery.bin",
+      sourcePath: AbsolutePath.make("/roms/mystery.bin"),
       proposedSystem: null,
       proposedTags: []
     }
@@ -45,8 +46,8 @@ describe("ImportOutcome", () => {
       Schema.decodeUnknownSync(Matched)({
         _tag: "Matched",
         sha1,
-        system: "snes",
-        sourcePath: "/x",
+        system: SystemSlug.make("snes"),
+        sourcePath: AbsolutePath.make("/x"),
         tags: []
       })
     ).toThrow()
@@ -56,7 +57,7 @@ describe("ImportOutcome", () => {
     const u: Unmatched = {
       _tag: "Unmatched",
       sha1,
-      sourcePath: "/x",
+      sourcePath: AbsolutePath.make("/x"),
       proposedSystem: null,
       proposedTags: []
     }
@@ -68,7 +69,7 @@ describe("ImportOutcome", () => {
       Schema.decodeUnknownSync(Unmatched)({
         _tag: "Matched",
         sha1,
-        sourcePath: "/x",
+        sourcePath: AbsolutePath.make("/x"),
         proposedSystem: null,
         proposedTags: []
       })

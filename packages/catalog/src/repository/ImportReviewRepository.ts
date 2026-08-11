@@ -1,28 +1,29 @@
+import { AbsolutePath, Iso8601 } from "@romserve/kernel"
 import { Context, Effect, Layer, type Option, Schema } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"
 import type { SqlError } from "effect/unstable/sql/SqlError"
 import * as SqlSchema from "effect/unstable/sql/SqlSchema"
-import { Sha1, SystemSlug, TagString } from "../schema/primitives.ts"
+import { ImportReviewId, Sha1, SystemSlug, TagString } from "../schema/primitives.ts"
 import type { ImportReview } from "../schema/rows.ts"
 import { span } from "../tracing.ts"
 
 const ProposedTags = Schema.fromJsonString(Schema.Array(TagString))
 
 const ImportReviewRow = Schema.Struct({
-  id: Schema.Number.check(Schema.isInt(), Schema.isGreaterThan(0)),
+  id: ImportReviewId,
   sha1: Sha1,
-  sourcePath: Schema.String,
+  sourcePath: AbsolutePath,
   proposedSystem: Schema.NullOr(SystemSlug),
   proposedTags: ProposedTags,
-  discoveredAt: Schema.String
+  discoveredAt: Iso8601
 })
 
 const ImportReviewInsert = Schema.Struct({
   sha1: Sha1,
-  sourcePath: Schema.String,
+  sourcePath: AbsolutePath,
   proposedSystem: Schema.NullOr(SystemSlug),
   proposedTags: ProposedTags,
-  discoveredAt: Schema.String
+  discoveredAt: Iso8601
 })
 
 export class ImportReviewRepository extends Context.Service<ImportReviewRepository, {

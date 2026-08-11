@@ -1,3 +1,4 @@
+import { AbsolutePath, Iso8601, SystemSlug } from "@romserve/kernel"
 import { Effect, Layer, Option } from "effect"
 import { describe, expect, test } from "vitest"
 import type { Sha1, TagString } from "../schema/primitives.ts"
@@ -16,18 +17,18 @@ const sha1B = "b".repeat(40) as Sha1
 
 const insertA: Omit<ImportReview, "id"> = {
   sha1: sha1A,
-  sourcePath: "/roms/hacks/kaizo.sfc",
-  proposedSystem: "snes",
+  sourcePath: AbsolutePath.make("/roms/hacks/kaizo.sfc"),
+  proposedSystem: SystemSlug.make("snes"),
   proposedTags: ["source:romhack" as TagString, "quality:bad-dump" as TagString],
-  discoveredAt: "2026-04-18T12:00:00Z"
+  discoveredAt: Iso8601.make("2026-04-18T12:00:00Z")
 }
 
 const insertEmptyTags: Omit<ImportReview, "id"> = {
   sha1: sha1B,
-  sourcePath: "/roms/mystery.bin",
+  sourcePath: AbsolutePath.make("/roms/mystery.bin"),
   proposedSystem: null,
   proposedTags: [],
-  discoveredAt: "2026-04-18T12:05:00Z"
+  discoveredAt: Iso8601.make("2026-04-18T12:05:00Z")
 }
 
 describe("ImportReviewRepository", () => {

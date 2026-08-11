@@ -1,4 +1,5 @@
 import { test as fcTest } from "@fast-check/vitest"
+import { AbsolutePath, SystemSlug } from "@romserve/kernel"
 import { Effect, Exit, Layer } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"
 import { SqlError, UnknownError } from "effect/unstable/sql/SqlError"
@@ -37,8 +38,8 @@ const matched = (c: string, gameId: number, path: string): Matched => ({
   _tag: "Matched",
   sha1: sha(c),
   gameId: gameId as GameId,
-  system: "snes",
-  sourcePath: path,
+  system: SystemSlug.make("snes"),
+  sourcePath: AbsolutePath.make(path),
   tags: [tag("region:usa"), tag("source:no-intro")]
 })
 
@@ -55,8 +56,8 @@ const seedGame = (id: number): Game => ({
 const unmatched = (c: string, path: string): Unmatched => ({
   _tag: "Unmatched",
   sha1: sha(c),
-  sourcePath: path,
-  proposedSystem: "snes",
+  sourcePath: AbsolutePath.make(path),
+  proposedSystem: SystemSlug.make("snes"),
   proposedTags: [tag("source:romhack")]
 })
 
@@ -112,8 +113,8 @@ describe("GameCatalog.persistImport", () => {
     expect(result.reviews).toHaveLength(1)
     expect(result.reviews[0]).toMatchObject({
       sha1: sha("b"),
-      sourcePath: "/roms/hacks/kaizo.sfc",
-      proposedSystem: "snes"
+      sourcePath: AbsolutePath.make("/roms/hacks/kaizo.sfc"),
+      proposedSystem: SystemSlug.make("snes")
     })
     expect(JSON.parse(result.reviews[0]!.proposedTags)).toEqual(["source:romhack"])
     expect(result.tags[0]!.n).toBe(0)
@@ -211,11 +212,12 @@ describe("GameCatalog.persistImport", () => {
 const sha1Arb = fc.stringMatching(/^[a-f0-9]{40}$/)
 const gameIdArb = fc.integer({ min: 1, max: 1_000_000 })
 const systemSlugArb = fc.constantFrom("nes", "snes", "gb", "gbc", "gba", "genesis")
+  .map(SystemSlug.make)
 const tagArb = fc.tuple(
   fc.stringMatching(/^[a-z]+$/).filter((s) => s.length > 0),
   fc.stringMatching(/^[a-z0-9_-]+$/).filter((s) => s.length > 0)
 ).map(([ns, v]) => `${ns}:${v}`)
-const sourcePathArb = fc.stringMatching(/^\/[a-z0-9._\-/]{1,40}$/)
+const sourcePathArb = fc.stringMatching(/^\/[a-z0-9._\-/]{1,40}$/).map(AbsolutePath.make)
 
 const matchedArb: fc.Arbitrary<Matched> = fc.record({
   _tag: fc.constant("Matched" as const),

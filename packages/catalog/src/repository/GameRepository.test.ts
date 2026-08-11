@@ -1,3 +1,4 @@
+import { Rating, SystemSlug, Year } from "@romserve/kernel"
 import { Effect, Layer, Option } from "effect"
 import { describe, expect, test } from "vitest"
 import type { GameId } from "../schema/primitives.ts"
@@ -17,11 +18,11 @@ const idB = 2 as GameId
 const gameA: Game = {
   id: idA,
   title: "The Legend of Zelda",
-  system: "snes",
-  year: 1991,
-  ratingIgdb: 9.3,
-  ratingMoby: 8.7,
-  ratingUser: 10
+  system: SystemSlug.make("snes"),
+  year: Year.make(1991),
+  ratingIgdb: Rating.make(9.3),
+  ratingMoby: Rating.make(8.7),
+  ratingUser: Rating.make(10)
 }
 
 describe("GameRepository", () => {
@@ -41,7 +42,12 @@ describe("GameRepository", () => {
   })
 
   test("upsert on an existing id replaces the row (idempotent)", async () => {
-    const updated: Game = { ...gameA, title: "Zelda Remastered", year: 2003, ratingUser: 9 }
+    const updated: Game = {
+      ...gameA,
+      title: "Zelda Remastered",
+      year: Year.make(2003),
+      ratingUser: Rating.make(9)
+    }
 
     const result = await Effect.runPromise(
       Effect.gen(function*() {
@@ -96,7 +102,7 @@ describe("GameRepository", () => {
   })
 
   test("upsert rejects malformed input before hitting SQL (bad system slug)", async () => {
-    const badGame = { ...gameA, system: "atari2600" as Game["system"] }
+    const badGame = { ...gameA, system: "Super Nintendo" as unknown as Game["system"] }
 
     const exit = await Effect.runPromiseExit(
       Effect.gen(function*() {

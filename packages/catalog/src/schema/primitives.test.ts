@@ -46,9 +46,15 @@ describe("SystemSlug", () => {
     })
   })
 
-  test("rejects unknown slugs", () => {
-    expect(() => Schema.decodeUnknownSync(SystemSlug)("n64")).toThrow()
+  test("accepts any lowercase slug — there is no capability registry", () => {
+    expect(Schema.decodeUnknownSync(SystemSlug)("n64")).toBe("n64")
+    expect(Schema.decodeUnknownSync(SystemSlug)("pcenginecd")).toBe("pcenginecd")
+  })
+
+  test("rejects malformed slugs", () => {
     expect(() => Schema.decodeUnknownSync(SystemSlug)("SNES")).toThrow()
+    expect(() => Schema.decodeUnknownSync(SystemSlug)("super nintendo")).toThrow()
+    expect(() => Schema.decodeUnknownSync(SystemSlug)("a")).toThrow()
   })
 })
 
