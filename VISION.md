@@ -64,10 +64,20 @@ on disk.** A CHD and the `cue+bin` it was made from are the same game; a zipped
 and an unzipped copy are the same game; a headered and a headerless NES dump are
 the same game. Each pair is one entry, not two.
 
-This means the store key is the hash of the **canonical content** — what
-No-Intro or Redump publishes — and not necessarily the hash of the bytes we are
-holding. The blob we hold is _an encoding_ of that content, and which encoding it
-is gets recorded alongside it.
+It does **not** mean the store is keyed by game identity. Addressing and identity
+are separate mechanisms, and conflating them is what makes this look hard:
+
+- **The store addresses bytes.** `path = sha1(contents)`, always. A blob is
+  verifiable by rehashing it and deduplication is automatic — give that up and
+  integrity needs a second hash held somewhere else just to check a file.
+- **The catalog owns identity.** Each rom records its canonical hash (what the
+  DAT publishes), the hash of the blob actually stored, and that blob's encoding.
+  A unique constraint on the canonical hash is what makes one game one entry.
+
+A second encoding of a game already held is a no-op at import; it becomes a
+replace only when the preferred encoding changes. For a rom stored raw the two
+hashes are the same value — every cart system today — and they diverge only where
+the stored form is an encoding of the canonical one.
 
 The alternative was letting the encoding decide identity, which produces a store
 where the same game appears two or three times depending on how it arrived, and
@@ -75,9 +85,9 @@ where a query for "every Mega Man" silently returns duplicates.
 
 Consequences worth stating:
 
-- **Identification happens against the canonical form.** A container is opened,
-  its contents hashed, and the entry keyed by that — the encoding is an
-  implementation detail of storage, not of identity.
+- **Identification happens against the canonical form.** A container is opened
+  and its contents hashed, and that hash is the rom's identity — the encoding is
+  an implementation detail of storage.
 - **Materialization may convert.** A device that wants CHD gets CHD; one that
   wants `cue+bin` gets that; the conversion happens while the staging tree is
   built, as format conversion already does.
