@@ -1,6 +1,6 @@
 ---
 id: rom-22u0
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-08-11T04:09:22Z
@@ -70,3 +70,32 @@ zip-at-import, and it is a conversion, which is already a concept the layout
 understands. It also makes rom-185c tractable for the same reason.
 
 Neither is done here. This ticket stays open for whichever the user picks.
+
+## Resolved by unheadering the collection — 2026-08-11
+
+The user's call: not a strip-at-import conversion, just make the roms headerless.
+
+No maintained tool exists for this — brew has nothing, and the GitHub options top
+out at a 1-star C repo, which is not something to run across 937 files. So the
+DAT itself was made the arbiter: strip the 16-byte header, and **write the file
+back only if the stripped SHA1 is one No-Intro publishes**. Anything else is left
+exactly as it was.
+
+```
+907  stripped, each to a hash in the DAT
+ 10  already headerless
+ 19  unrecognised — stripped hash in no DAT (hacks, translations, bad dumps)
+  1  no header at all
+```
+
+Result: **917 of 937 matched, up from 10.** 1.1% → 97.9%.
+
+Crucially the hashes now match No-Intro _as stored_, so the CAS holds exactly
+what the DAT describes and identification needs no special case. The headerless
+matching that was rejected earlier stays rejected — it is no longer needed.
+
+Originals backed up before the rewrite.
+
+**Gotcha:** macOS wrote 907 `._` AppleDouble sidecars to the SMB share, one per
+rewritten file, which doubled the scan to 1844 files before they were deleted.
+Set `COPYFILE_DISABLE=1` before writing to the share next time.
