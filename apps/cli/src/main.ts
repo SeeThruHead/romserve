@@ -9,11 +9,11 @@ const cli = Command.make("romserve").pipe(
   Command.withSubcommands([importCommand])
 )
 
-const telemetryConfig = Telemetry.fromEnv()
+const telemetry = Telemetry.fromEnv()
 
-const platform = Telemetry.enabled(telemetryConfig)
-  ? Layer.mergeAll(BunServices.layer, Telemetry.layer(telemetryConfig))
-  : BunServices.layer
+const platform = telemetry.disabled
+  ? BunServices.layer
+  : Layer.mergeAll(BunServices.layer, Telemetry.layer(telemetry))
 
 Command.run(cli, { version: "0.0.0" }).pipe(
   Effect.provide(platform),

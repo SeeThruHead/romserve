@@ -30,6 +30,9 @@ catalogs:
     '@opentelemetry/api':
       specifier: ^1.9.0
       version: 1.9.1
+    '@opentelemetry/core':
+      specifier: ^2.2.0
+      version: 2.10.0
     '@opentelemetry/exporter-trace-otlp-http':
       specifier: ^0.208.0
       version: 0.208.0
@@ -175,6 +178,9 @@ importers:
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.9.1
+      '@opentelemetry/core':
+        specifier: 'catalog:'
+        version: 2.10.0(@opentelemetry/api@1.9.1)
       '@opentelemetry/exporter-trace-otlp-http':
         specifier: 'catalog:'
         version: 0.208.0(@opentelemetry/api@1.9.1)

@@ -1,28 +1,55 @@
 import * as NodeSdk from "@effect/opentelemetry/NodeSdk"
+import { ExportResultCode } from "@opentelemetry/core"
+import type { ExportResult } from "@opentelemetry/core"
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http"
 import {
   BatchSpanProcessor,
   ConsoleSpanExporter,
   SimpleSpanProcessor
 } from "@opentelemetry/sdk-trace-base"
+import type { ReadableSpan, SpanExporter } from "@opentelemetry/sdk-trace-base"
 import type { Layer } from "effect"
+
+const DEFAULT_ENDPOINT = "http://127.0.0.1:27686"
 
 export type TelemetryConfig = {
   readonly serviceName: string
   readonly serviceVersion: string
-  readonly endpoint: string | undefined
+  readonly endpoint: string
   readonly console: boolean
+  readonly disabled: boolean
 }
 
-const processors = (config: TelemetryConfig) => {
-  const otlp = config.endpoint === undefined
-    ? []
-    : [new BatchSpanProcessor(new OTLPTraceExporter({ url: `${config.endpoint}/v1/traces` }))]
+export const fromEnv = (): TelemetryConfig => ({
+  serviceName: process.env["OTEL_SERVICE_NAME"] ?? "romserve-cli",
+  serviceVersion: "0.0.0",
+  endpoint: process.env["OTEL_EXPORTER_OTLP_ENDPOINT"] ?? DEFAULT_ENDPOINT,
+  console: process.env["ROMSERVE_TRACE_CONSOLE"] === "1",
+  disabled: process.env["OTEL_SDK_DISABLED"] === "true"
+})
 
-  const console = config.console ? [new SimpleSpanProcessor(new ConsoleSpanExporter())] : []
+class BestEffortExporter implements SpanExporter {
+  constructor(private readonly inner: SpanExporter) {}
 
-  return [...otlp, ...console]
+  export(spans: Array<ReadableSpan>, done: (result: ExportResult) => void): void {
+    this.inner.export(spans, () => done({ code: ExportResultCode.SUCCESS }))
+  }
+
+  shutdown(): Promise<void> {
+    return this.inner.shutdown().catch(() => {})
+  }
+
+  forceFlush(): Promise<void> {
+    return this.inner.forceFlush?.().catch(() => {}) ?? Promise.resolve()
+  }
 }
+
+const processors = (config: TelemetryConfig) => [
+  new BatchSpanProcessor(
+    new BestEffortExporter(new OTLPTraceExporter({ url: `${config.endpoint}/v1/traces` }))
+  ),
+  ...(config.console ? [new SimpleSpanProcessor(new ConsoleSpanExporter())] : [])
+]
 
 export const layer = (config: TelemetryConfig): Layer.Layer<never> =>
   NodeSdk.layer(() => ({
@@ -32,13 +59,3 @@ export const layer = (config: TelemetryConfig): Layer.Layer<never> =>
     },
     spanProcessor: processors(config)
   })) as unknown as Layer.Layer<never>
-
-export const fromEnv = (): TelemetryConfig => ({
-  serviceName: process.env["OTEL_SERVICE_NAME"] ?? "romserve-cli",
-  serviceVersion: "0.0.0",
-  endpoint: process.env["OTEL_EXPORTER_OTLP_ENDPOINT"],
-  console: process.env["ROMSERVE_TRACE_CONSOLE"] === "1"
-})
-
-export const enabled = (config: TelemetryConfig): boolean =>
-  config.endpoint !== undefined || config.console

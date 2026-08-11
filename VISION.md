@@ -458,7 +458,7 @@ The CLI shell wires OpenTelemetry in `apps/cli/src/platform/telemetry.ts` via `@
 | `ROMSERVE_TRACE_CONSOLE=1`    | prints spans to stdout                                      |
 | `OTEL_SERVICE_NAME`           | service name, defaults to `romserve-cli`                    |
 
-A real `romserve import` emits, alongside the free `sql.execute` / `sql.transaction` / migrator spans: `catalog/DatCatalog.loadIndex` (`dat.systems`), `core/Hasher.hashFile` per file, `core/CasWriter.writeAll` (`cas.count`), `catalog/GameCatalog.persistImport` (`import.outcomes`, `import.matched`, `import.unmatched`), and the repository spans beneath it.
+Run `motel` to view traces locally. A real `romserve import` emits, alongside the free `sql.execute` / `sql.transaction` / migrator spans: `catalog/DatCatalog.loadIndex` (`dat.systems`), `core/Hasher.hashFile` per file, `core/CasWriter.writeAll` (`cas.count`), `catalog/GameCatalog.persistImport` (`import.outcomes`, `import.matched`, `import.unmatched`), and the repository spans beneath it.
 
 Note that `CasWriter.writeAll` is the traced unit and individual blob writes are not — deliberately, since that path can run to 200k items.
 

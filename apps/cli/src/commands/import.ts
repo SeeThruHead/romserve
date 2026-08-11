@@ -215,27 +215,36 @@ export const importCommand = Command.make(
   },
   ({ catalog, db, dir, dryRun, storeRoot }) => {
     const catalogDir = Option.getOrElse(catalog, packagedDatsDir)
+    const traced = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
+      effect.pipe(
+        Effect.withSpan("cli/import", {
+          attributes: { "import.dir": dir, "import.dryRun": dryRun }
+        })
+      )
+
     if (dryRun) {
-      return Effect.gen(function*() {
-        const plan = yield* dryRunImport(dir)
-        const matched = plan.filter((p) => p.status === "MATCHED").length
-        const unknown = plan.length - matched
-        yield* Console.log(renderPlan(plan))
-        yield* Console.log("")
-        yield* Console.log(
-          `${plan.length} file(s) scanned — ${matched} matched, ${unknown} unknown (dry-run: no files or catalog entries written).`
-        )
-      }).pipe(
-        Effect.provide(
-          Layer.mergeAll(DatCatalogLive(catalogDir), HasherLive)
+      return traced(
+        Effect.gen(function*() {
+          const plan = yield* dryRunImport(dir)
+          const matched = plan.filter((p) => p.status === "MATCHED").length
+          const unknown = plan.length - matched
+          yield* Console.log(renderPlan(plan))
+          yield* Console.log("")
+          yield* Console.log(
+            `${plan.length} file(s) scanned — ${matched} matched, ${unknown} unknown (dry-run: no files or catalog entries written).`
+          )
+        }).pipe(
+          Effect.provide(
+            Layer.mergeAll(DatCatalogLive(catalogDir), HasherLive)
+          )
         )
       )
     }
-    return Effect.gen(function*() {
+    return traced(Effect.gen(function*() {
       yield* persistentImport(dir, { storeRoot, db, catalogDir })
       yield* Console.log(
         `Imported ${dir} → store=${storeRoot}, db=${db}.`
       )
-    })
+    }))
   }
 )
