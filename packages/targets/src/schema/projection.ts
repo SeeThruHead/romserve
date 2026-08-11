@@ -1,9 +1,10 @@
+import { ByteSize, Count, RelativePath, Sha1 } from "@romserve/kernel"
 import { Schema } from "effect"
 
 export const LinkSpec = Schema.Struct({
-  name: Schema.String.check(Schema.isMinLength(1)),
-  sha1: Schema.String.check(Schema.isPattern(/^[a-f0-9]{40}$/)),
-  sizeBytes: Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0))
+  name: RelativePath,
+  sha1: Sha1,
+  sizeBytes: ByteSize
 })
 export type LinkSpec = typeof LinkSpec.Type
 
@@ -24,17 +25,17 @@ export const FailedSpec = Schema.Struct({
 export type FailedSpec = typeof FailedSpec.Type
 
 export const ProjectionReport = Schema.Struct({
-  created: Schema.Number,
-  unchanged: Schema.Number,
-  removed: Schema.Number,
+  created: Count,
+  unchanged: Count,
+  removed: Count,
   failed: Schema.Array(FailedSpec)
 })
 export type ProjectionReport = typeof ProjectionReport.Type
 
 export const emptyReport: ProjectionReport = {
-  created: 0,
-  unchanged: 0,
-  removed: 0,
+  created: Count.make(0),
+  unchanged: Count.make(0),
+  removed: Count.make(0),
   failed: []
 }
 
@@ -42,8 +43,8 @@ export const mergeReports = (
   a: ProjectionReport,
   b: ProjectionReport
 ): ProjectionReport => ({
-  created: a.created + b.created,
-  unchanged: a.unchanged + b.unchanged,
-  removed: a.removed + b.removed,
+  created: Count.make(a.created + b.created),
+  unchanged: Count.make(a.unchanged + b.unchanged),
+  removed: Count.make(a.removed + b.removed),
   failed: [...a.failed, ...b.failed]
 })

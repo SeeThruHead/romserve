@@ -1,6 +1,6 @@
 ---
 id: rom-dasi
-status: open
+status: closed
 deps: [rom-p314]
 links: []
 created: 2026-08-11T02:09:01Z
@@ -54,3 +54,19 @@ endpoint: string -> Url
 - The SHA1 regex exists in exactly one file repo-wide
 - A store root cannot be passed where a target root or relative name is expected
 - Full suite green
+
+## Findings
+
+- **The third copy of the SHA1 regex is gone.** `LinkSpec.sha1` was validating
+  with its own inline `/^[a-f0-9]{40}$/` and no brand — catching malformed input
+  but leaving a validated string indistinguishable from any other string. It is
+  now `Sha1` from kernel, and the regex exists in exactly one file repo-wide.
+- **`LinkSpec.name` is a `RelativePath`.** It was called a "name" but holds a
+  path relative to the target root, separators and all. The type now says so, and
+  an `AbsolutePath` cannot be passed where one belongs.
+- **`SymlinkProjection.linkOne` took two adjacent `string` paths** — the target
+  root and the store root — mutually swappable with no complaint from the
+  compiler. This is the exact bug class the ticket exists to close.
+- **`PersistentImportConfig` held three adjacent path strings** (`storeRoot`,
+  `db`, `catalogDir`). Any two could be transposed silently.
+- Projection counts are `Count`, sizes are `ByteSize`.

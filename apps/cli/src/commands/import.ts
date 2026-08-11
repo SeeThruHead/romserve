@@ -141,9 +141,9 @@ const Repositories = Layer.mergeAll(
 )
 
 export type PersistentImportConfig = {
-  readonly storeRoot: string
-  readonly db: string
-  readonly catalogDir: string
+  readonly storeRoot: AbsolutePath
+  readonly db: AbsolutePath
+  readonly catalogDir: AbsolutePath
 }
 
 export const persistentImport = (
@@ -159,7 +159,7 @@ export const persistentImport = (
 
     const persistentLayer = ImportFlow.layer({ classify }).pipe(
       Layer.provide(HasherLive),
-      Layer.provide(CasWriter.layer({ storeRoot: AbsolutePath.make(config.storeRoot) })),
+      Layer.provide(CasWriter.layer({ storeRoot: config.storeRoot })),
       Layer.provide(
         GameCatalog.Default.pipe(Layer.provide(Repositories))
       ),
@@ -243,7 +243,11 @@ export const importCommand = Command.make(
       )
     }
     return traced(Effect.gen(function*() {
-      yield* persistentImport(dir, { storeRoot, db, catalogDir })
+      yield* persistentImport(dir, {
+        storeRoot: AbsolutePath.make(storeRoot),
+        db: AbsolutePath.make(db),
+        catalogDir: AbsolutePath.make(catalogDir)
+      })
       yield* Console.log(
         `Imported ${dir} → store=${storeRoot}, db=${db}.`
       )

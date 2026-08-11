@@ -1,3 +1,5 @@
+import { AbsolutePath, Count } from "@romserve/kernel"
+import type { Sha1 } from "@romserve/kernel"
 import { Effect, Layer } from "effect"
 import * as fs from "node:fs"
 import * as path from "node:path"
@@ -11,11 +13,11 @@ import {
 import type { FailedSpec, LinkSpec, ProjectionReport } from "./schema/projection.ts"
 
 export type SymlinkProjectionConfig = {
-  readonly storeRoot: string
+  readonly storeRoot: AbsolutePath
 }
 
-const blobPath = (storeRoot: string, sha1: string): string =>
-  path.join(storeRoot, sha1.slice(0, 2), sha1)
+const blobPath = (storeRoot: AbsolutePath, sha1: Sha1): AbsolutePath =>
+  AbsolutePath.make(path.join(storeRoot, sha1.slice(0, 2), sha1))
 
 type Existing = {
   readonly links: Map<string, string>
@@ -36,7 +38,7 @@ const walk = (dir: string, prefix: string): ReadonlyArray<Entry> =>
     return entry.isDirectory() ? walk(full, name) : [{ kind: "foreign", name }]
   })
 
-const readExisting = (root: string): Existing => {
+const readExisting = (root: AbsolutePath): Existing => {
   const entries = fs.existsSync(root) ? walk(root, "") : []
   return {
     links: new Map(
@@ -46,7 +48,7 @@ const readExisting = (root: string): Existing => {
   }
 }
 
-const ensureDirectory = (root: string): void => {
+const ensureDirectory = (root: AbsolutePath): void => {
   const stat = fs.existsSync(root) ? fs.statSync(root) : undefined
   if (stat !== undefined && !stat.isDirectory()) {
     throw new ProjectionFailure({
@@ -59,8 +61,8 @@ const ensureDirectory = (root: string): void => {
 }
 
 const linkOne = (
-  root: string,
-  storeRoot: string,
+  root: AbsolutePath,
+  storeRoot: AbsolutePath,
   spec: LinkSpec,
   existing: Existing,
   failed: Array<FailedSpec>
@@ -92,14 +94,16 @@ const linkOne = (
   }
 }
 
-const prune = (root: string, existing: Existing, wanted: ReadonlySet<string>): number =>
-  Array.from(existing.links.keys())
-    .filter((name) => !wanted.has(name))
-    .map((name) => fs.rmSync(path.join(root, name), { force: true }))
-    .length
+const prune = (root: AbsolutePath, existing: Existing, wanted: ReadonlySet<string>): Count =>
+  Count.make(
+    Array.from(existing.links.keys())
+      .filter((name) => !wanted.has(name))
+      .map((name) => fs.rmSync(path.join(root, name), { force: true }))
+      .length
+  )
 
 const reportSpan = (
-  root: string,
+  root: AbsolutePath,
   specs: ReadonlyArray<LinkSpec>,
   effect: Effect.Effect<ProjectionReport, ProjectionFailure>
 ): Effect.Effect<ProjectionReport, ProjectionFailure> =>
@@ -119,7 +123,7 @@ const reportSpan = (
 
 const write = (
   config: SymlinkProjectionConfig,
-  root: string,
+  root: AbsolutePath,
   specs: ReadonlyArray<LinkSpec>,
   shouldPrune: boolean
 ): ProjectionReport => {
@@ -135,11 +139,11 @@ const write = (
 
   const removed = shouldPrune
     ? prune(root, existing, new Set(unique.map((spec) => spec.name)))
-    : 0
+    : Count.make(0)
 
   return {
-    created: outcomes.filter((outcome) => outcome === "created").length,
-    unchanged: outcomes.filter((outcome) => outcome === "unchanged").length,
+    created: Count.make(outcomes.filter((outcome) => outcome === "created").length),
+    unchanged: Count.make(outcomes.filter((outcome) => outcome === "unchanged").length),
     removed,
     failed
   }
@@ -147,7 +151,7 @@ const write = (
 
 const attempt = (
   config: SymlinkProjectionConfig,
-  root: string,
+  root: AbsolutePath,
   specs: ReadonlyArray<LinkSpec>,
   shouldPrune: boolean
 ): Effect.Effect<ProjectionReport, ProjectionFailure> =>

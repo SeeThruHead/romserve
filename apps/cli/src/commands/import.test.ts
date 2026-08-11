@@ -66,9 +66,9 @@ describe("persistentImport", () => {
   test("writes CAS blobs for every outcome and populates roms + import_review", async () => {
     await Effect.runPromise(
       persistentImport(AbsolutePath.make(ROMS_DIR), {
-        storeRoot,
-        db: dbPath,
-        catalogDir: CATALOG_DIR
+        storeRoot: AbsolutePath.make(storeRoot),
+        db: AbsolutePath.make(dbPath),
+        catalogDir: AbsolutePath.make(CATALOG_DIR)
       })
     )
 
@@ -98,9 +98,9 @@ describe("persistentImport", () => {
   test("re-running is idempotent: identical rows in every table + identical CAS listing", async () => {
     await Effect.runPromise(
       persistentImport(AbsolutePath.make(ROMS_DIR), {
-        storeRoot,
-        db: dbPath,
-        catalogDir: CATALOG_DIR
+        storeRoot: AbsolutePath.make(storeRoot),
+        db: AbsolutePath.make(dbPath),
+        catalogDir: AbsolutePath.make(CATALOG_DIR)
       })
     )
     const firstStore = await listStore(storeRoot)
@@ -108,9 +108,9 @@ describe("persistentImport", () => {
 
     await Effect.runPromise(
       persistentImport(AbsolutePath.make(ROMS_DIR), {
-        storeRoot,
-        db: dbPath,
-        catalogDir: CATALOG_DIR
+        storeRoot: AbsolutePath.make(storeRoot),
+        db: AbsolutePath.make(dbPath),
+        catalogDir: AbsolutePath.make(CATALOG_DIR)
       })
     )
     const secondStore = await listStore(storeRoot)

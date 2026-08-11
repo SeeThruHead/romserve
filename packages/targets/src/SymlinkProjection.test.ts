@@ -1,4 +1,4 @@
-import { ByteSize } from "@romserve/kernel"
+import { AbsolutePath, ByteSize, RelativePath, Sha1 } from "@romserve/kernel"
 import { Effect } from "effect"
 import * as fs from "node:fs"
 import * as os from "node:os"
@@ -8,10 +8,10 @@ import { ProjectionWriter } from "./ProjectionWriter.ts"
 import type { LinkSpec } from "./schema/projection.ts"
 import * as SymlinkProjection from "./SymlinkProjection.ts"
 
-const sha = (n: number): string => String(n).padStart(40, "0")
+const sha = (n: number): Sha1 => Sha1.make(String(n).padStart(40, "0"))
 
 const spec = (name: string, n: number): LinkSpec => ({
-  name,
+  name: RelativePath.make(name),
   sha1: sha(n),
   sizeBytes: ByteSize.make(1024)
 })
@@ -39,13 +39,15 @@ const seedBlob = (n: number): void => {
 
 const run = <A, E>(effect: Effect.Effect<A, E, ProjectionWriter>) =>
   Effect.runPromise(
-    effect.pipe(Effect.provide(SymlinkProjection.layer({ storeRoot })))
+    effect.pipe(
+      Effect.provide(SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }))
+    )
   )
 
 const reconcile = (specs: ReadonlyArray<LinkSpec>) =>
   run(Effect.gen(function*() {
     const writer = yield* ProjectionWriter
-    return yield* writer.reconcile(target, specs)
+    return yield* writer.reconcile(AbsolutePath.make(target), specs)
   }))
 
 const entries = (): ReadonlyArray<string> =>

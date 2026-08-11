@@ -1,3 +1,4 @@
+import { Count } from "@romserve/kernel"
 import { Effect, Layer } from "effect"
 import { chunk, CHUNK_SIZE, partitionCollisions, ProjectionWriter } from "./ProjectionWriter.ts"
 import type { LinkSpec, ProjectionReport } from "./schema/projection.ts"
@@ -52,9 +53,16 @@ const write = (
       { created: 0, unchanged: 0 }
     )
 
-  const removed = prune ? pruneFolder(folder, new Set(unique.map((spec) => spec.name))) : 0
+  const removed = prune
+    ? Count.make(pruneFolder(folder, new Set(unique.map((spec) => spec.name))))
+    : Count.make(0)
 
-  return { ...written, removed, failed }
+  return {
+    created: Count.make(written.created),
+    unchanged: Count.make(written.unchanged),
+    removed,
+    failed
+  }
 }
 
 export const layer = (state: MemoryProjectionState): Layer.Layer<ProjectionWriter> =>

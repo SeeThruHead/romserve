@@ -1,14 +1,14 @@
-import { ByteSize } from "@romserve/kernel"
+import { AbsolutePath, ByteSize, RelativePath, Sha1 } from "@romserve/kernel"
 import { Effect } from "effect"
 import { describe, expect, test } from "vitest"
 import * as MemoryProjection from "./MemoryProjection.ts"
 import { chunk, CHUNK_SIZE, partitionCollisions, ProjectionWriter } from "./ProjectionWriter.ts"
 import type { LinkSpec } from "./schema/projection.ts"
 
-const sha = (n: number): string => String(n).padStart(40, "0")
+const sha = (n: number): Sha1 => Sha1.make(String(n).padStart(40, "0"))
 
 const spec = (name: string, n: number): LinkSpec => ({
-  name,
+  name: RelativePath.make(name),
   sha1: sha(n),
   sizeBytes: ByteSize.make(1024)
 })
@@ -71,7 +71,10 @@ describe("ProjectionWriter (memory layer)", () => {
       state,
       Effect.gen(function*() {
         const writer = yield* ProjectionWriter
-        return yield* writer.project("/mnt/t", [spec("a.sfc", 1), spec("b.sfc", 2)])
+        return yield* writer.project(AbsolutePath.make("/mnt/t"), [
+          spec("a.sfc", 1),
+          spec("b.sfc", 2)
+        ])
       })
     )
 
@@ -88,14 +91,14 @@ describe("ProjectionWriter (memory layer)", () => {
       state,
       Effect.gen(function*() {
         const writer = yield* ProjectionWriter
-        return yield* writer.reconcile("/mnt/t", specs)
+        return yield* writer.reconcile(AbsolutePath.make("/mnt/t"), specs)
       })
     )
     const second = await run(
       state,
       Effect.gen(function*() {
         const writer = yield* ProjectionWriter
-        return yield* writer.reconcile("/mnt/t", specs)
+        return yield* writer.reconcile(AbsolutePath.make("/mnt/t"), specs)
       })
     )
 
@@ -112,14 +115,17 @@ describe("ProjectionWriter (memory layer)", () => {
       state,
       Effect.gen(function*() {
         const writer = yield* ProjectionWriter
-        return yield* writer.reconcile("/mnt/t", [spec("a.sfc", 1), spec("b.sfc", 2)])
+        return yield* writer.reconcile(AbsolutePath.make("/mnt/t"), [
+          spec("a.sfc", 1),
+          spec("b.sfc", 2)
+        ])
       })
     )
     const report = await run(
       state,
       Effect.gen(function*() {
         const writer = yield* ProjectionWriter
-        return yield* writer.reconcile("/mnt/t", [spec("a.sfc", 1)])
+        return yield* writer.reconcile(AbsolutePath.make("/mnt/t"), [spec("a.sfc", 1)])
       })
     )
 
@@ -134,14 +140,17 @@ describe("ProjectionWriter (memory layer)", () => {
       state,
       Effect.gen(function*() {
         const writer = yield* ProjectionWriter
-        return yield* writer.project("/mnt/t", [spec("a.sfc", 1), spec("b.sfc", 2)])
+        return yield* writer.project(AbsolutePath.make("/mnt/t"), [
+          spec("a.sfc", 1),
+          spec("b.sfc", 2)
+        ])
       })
     )
     const report = await run(
       state,
       Effect.gen(function*() {
         const writer = yield* ProjectionWriter
-        return yield* writer.project("/mnt/t", [spec("a.sfc", 1)])
+        return yield* writer.project(AbsolutePath.make("/mnt/t"), [spec("a.sfc", 1)])
       })
     )
 
@@ -156,14 +165,14 @@ describe("ProjectionWriter (memory layer)", () => {
       state,
       Effect.gen(function*() {
         const writer = yield* ProjectionWriter
-        return yield* writer.reconcile("/mnt/t", [spec("Old Name.sfc", 1)])
+        return yield* writer.reconcile(AbsolutePath.make("/mnt/t"), [spec("Old Name.sfc", 1)])
       })
     )
     const report = await run(
       state,
       Effect.gen(function*() {
         const writer = yield* ProjectionWriter
-        return yield* writer.reconcile("/mnt/t", [spec("New Name.sfc", 1)])
+        return yield* writer.reconcile(AbsolutePath.make("/mnt/t"), [spec("New Name.sfc", 1)])
       })
     )
 
@@ -178,7 +187,7 @@ describe("ProjectionWriter (memory layer)", () => {
       state,
       Effect.gen(function*() {
         const writer = yield* ProjectionWriter
-        return yield* writer.reconcile("/mnt/t", [
+        return yield* writer.reconcile(AbsolutePath.make("/mnt/t"), [
           spec("dupe.sfc", 1),
           spec("dupe.sfc", 2),
           spec("fine.sfc", 3)
@@ -199,7 +208,7 @@ describe("ProjectionWriter (memory layer)", () => {
       state,
       Effect.gen(function*() {
         const writer = yield* ProjectionWriter
-        return yield* writer.reconcile("/mnt/t", specs)
+        return yield* writer.reconcile(AbsolutePath.make("/mnt/t"), specs)
       })
     )
 

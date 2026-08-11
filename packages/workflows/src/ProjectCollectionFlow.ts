@@ -1,5 +1,7 @@
 import type { CollectionId } from "@romserve/collections"
 import { SmartCollectionEngine, SmartCollectionRepository } from "@romserve/collections"
+import { Count } from "@romserve/kernel"
+import type { AbsolutePath } from "@romserve/kernel"
 import type { ProjectionReport } from "@romserve/targets"
 import { ProjectionWriter } from "@romserve/targets"
 import { Data, Effect, Option } from "effect"
@@ -16,8 +18,8 @@ export class CollectionMissing extends Data.TaggedError("CollectionMissing")<{
 
 export type ProjectionOutcome = {
   readonly collectionId: CollectionId
-  readonly path: string
-  readonly resolved: number
+  readonly path: AbsolutePath
+  readonly resolved: Count
   readonly report: ProjectionReport
   readonly skipped: ReadonlyArray<SkippedCandidate>
   readonly collisions: ReadonlyArray<PlannedCollision>
@@ -48,7 +50,7 @@ const runProjection = Effect.fn("workflows/projectCollection.run")(function*(id:
   return {
     collectionId: id,
     path: collection.path,
-    resolved: candidates.length,
+    resolved: Count.make(candidates.length),
     report,
     skipped,
     collisions

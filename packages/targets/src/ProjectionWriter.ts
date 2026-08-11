@@ -1,3 +1,4 @@
+import type { AbsolutePath } from "@romserve/kernel"
 import { Context, Data } from "effect"
 import type { Effect } from "effect"
 import type { FailedSpec, LinkSpec, ProjectionReport } from "./schema/projection.ts"
@@ -5,7 +6,7 @@ import type { FailedSpec, LinkSpec, ProjectionReport } from "./schema/projection
 export const CHUNK_SIZE = 5000
 
 export class ProjectionFailure extends Data.TaggedError("ProjectionFailure")<{
-  readonly path: string
+  readonly path: AbsolutePath
   readonly reason: "unwritable" | "disk-full" | "not-a-directory"
   readonly detail: string
 }> {
@@ -64,11 +65,11 @@ export const chunk = <A>(
 
 export class ProjectionWriter extends Context.Service<ProjectionWriter, {
   readonly project: (
-    path: string,
+    path: AbsolutePath,
     specs: ReadonlyArray<LinkSpec>
   ) => Effect.Effect<ProjectionReport, ProjectionFailure>
   readonly reconcile: (
-    path: string,
+    path: AbsolutePath,
     desired: ReadonlyArray<LinkSpec>
   ) => Effect.Effect<ProjectionReport, ProjectionFailure>
 }>()("targets/ProjectionWriter") {}

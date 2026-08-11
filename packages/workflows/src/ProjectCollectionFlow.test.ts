@@ -125,7 +125,7 @@ describe("projectCollection", () => {
   const writers = [
     {
       name: "SymlinkProjection",
-      make: () => SymlinkProjection.layer({ storeRoot })
+      make: () => SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) })
     },
     {
       name: "MemoryProjection",
@@ -164,13 +164,13 @@ describe("projectCollection", () => {
     const first = await run(
       candidates,
       rows,
-      SymlinkProjection.layer({ storeRoot }),
+      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }),
       projectCollection(1 as CollectionId)
     )
     const second = await run(
       candidates,
       rows,
-      SymlinkProjection.layer({ storeRoot }),
+      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }),
       projectCollection(1 as CollectionId)
     )
 
@@ -196,7 +196,7 @@ describe("projectCollection", () => {
     const outcome = await run(
       candidates,
       rows,
-      SymlinkProjection.layer({ storeRoot }),
+      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }),
       projectCollection(1 as CollectionId)
     )
 
@@ -212,7 +212,7 @@ describe("projectCollection", () => {
     await run(
       candidates,
       [collection(targetPath)],
-      SymlinkProjection.layer({ storeRoot }),
+      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }),
       projectCollection(1 as CollectionId)
     )
 
@@ -223,7 +223,7 @@ describe("projectCollection", () => {
           query: { filters: [], operators: [{ _tag: "TopN", n: Count.make(1), perSystem: false }] }
         })
       ],
-      SymlinkProjection.layer({ storeRoot }),
+      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }),
       projectCollection(1 as CollectionId)
     )
 
@@ -243,7 +243,7 @@ describe("projectCollection", () => {
     const outcome = await run(
       candidates,
       [collection(targetPath, { layout: restricted })],
-      SymlinkProjection.layer({ storeRoot }),
+      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }),
       projectCollection(1 as CollectionId)
     )
 
