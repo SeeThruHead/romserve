@@ -9,7 +9,7 @@ import {
   RomRepository,
   RomTagRepository
 } from "@romserve/catalog"
-import { CasWriter, Hasher, HasherLive } from "@romserve/core"
+import { CasWriter, Hasher, HasherLive, systemForDat } from "@romserve/core"
 import type { DatName } from "@romserve/core"
 import { AbsolutePath, canonicalSystem, RelativePath, TagString } from "@romserve/kernel"
 import type { Sha1, SystemSlug } from "@romserve/kernel"
@@ -124,19 +124,27 @@ export const renderPlan = (plans: ReadonlyArray<ImportPlan>): string => {
 // what it finds is recorded as a tag; what it cannot do is decide the system.
 // ---------------------------------------------------------------------------
 
-const buildClassifier = (
+/**
+ * The imported system is a fallback, not the answer: a file the DATs identify
+ * knows better than the folder it was sitting in. A DAT we cannot place falls
+ * back too, rather than overriding with nothing.
+ */
+export const buildClassifier = (
   catalog: DatCatalog["Service"],
   system: SystemSlug
 ): Classifier =>
-({ hashes, path }) => ({
-  _tag: "Unmatched",
-  sha1: hashes.sha1,
-  system,
-  sourcePath: path,
-  proposedTags: Option.isSome(catalog.identify(hashes))
-    ? [TagString.make("source:dat")]
-    : []
-})
+({ hashes, path }) => {
+  const match = catalog.identify(hashes)
+  const fromDat = Option.isSome(match) ? systemForDat(match.value.datName) : null
+
+  return {
+    _tag: "Unmatched",
+    sha1: hashes.sha1,
+    system: fromDat ?? system,
+    sourcePath: path,
+    proposedTags: Option.isSome(match) ? [TagString.make("source:dat")] : []
+  }
+}
 
 const Repositories = Layer.mergeAll(
   RomRepository.Default,

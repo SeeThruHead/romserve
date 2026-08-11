@@ -35,4 +35,5 @@ export {
   parseAnyDat,
   parseDat
 } from "./dat/parse.ts"
+export { systemForDat } from "./dat/systems.ts"
 export { type FileHashes, Hasher, HasherError, HasherLive } from "./hasher/hasher.ts"

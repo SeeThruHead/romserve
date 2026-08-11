@@ -1,6 +1,6 @@
 ---
 id: rom-cuah
-status: open
+status: closed
 deps: [rom-29sa]
 links: []
 created: 2026-08-11T04:06:53Z
@@ -59,3 +59,34 @@ discards a third of the library even after the mapping lands.
 
 Neither source changes where the system is _stored_: `roms.system`, keyed by
 sha1, exactly as now. The CAS stays flat and knows nothing about systems.
+
+## Outcome
+
+`systemForDat` in `packages/core/src/dat/systems.ts`: a table from published DAT
+name to `SystemSlug`, covering all 112 distinct DATs we ship. A test walks
+`packages/catalog/dats/` and asserts every one of them maps, so a DAT cannot
+arrive unmapped and silently identify files it then cannot file anywhere.
+
+Several DATs answer to one system deliberately — SuperGrafx games run on a PC
+Engine, Satellaview and Sufami Turbo carts are SNES, Sony ship four separate PSP
+DATs.
+
+Three systems had to be added to the kernel's set: `ps3`, `xbox`, `xbox360`.
+EmulationStation's platform list predates them and we ship DATs for all three.
+
+**Resolution order**, in the CLI classifier: the DAT that identified the file,
+then the imported system (rom-p3h5). A match from a DAT we cannot place falls
+back rather than overriding with nothing.
+
+### Verified against the real collection
+
+94 real pcengine roms, copied to a directory called `wrongname/`, imported with
+`--system genesis`:
+
+```
+Imported … as genesis
+roms:  pcengine | 94
+```
+
+The DATs identified them and overruled both the directory name and the explicit
+flag. Before this ticket the same import wrote no rows at all.
