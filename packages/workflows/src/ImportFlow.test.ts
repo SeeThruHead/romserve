@@ -4,8 +4,8 @@ import {
   type Sha1 as CatalogSha1,
   TagString
 } from "@romserve/catalog"
-import { CasWriter, HasherLive } from "@romserve/core"
-import { AbsolutePath, SystemSlug } from "@romserve/kernel"
+import { type CasWriteItem, CasWriter, HasherLive } from "@romserve/core"
+import { AbsolutePath, Sha1, SystemSlug } from "@romserve/kernel"
 import { Effect, Exit, Layer } from "effect"
 import { createHash, randomBytes } from "node:crypto"
 import * as fs from "node:fs/promises"
@@ -214,5 +214,55 @@ describe("ImportFlow.importDirectory", () => {
     expect(Exit.isFailure(exit)).toBe(true)
     expect(calls).toHaveLength(0)
     await expect(fs.access(storeRoot)).rejects.toThrow()
+  })
+})
+
+describe("two encodings of one game in a single import", () => {
+  // The catalog keeps one rom row, so writing both blobs would leave the store
+  // holding bytes nothing references.
+  test("only one blob is written to the store", async () => {
+    const written: Array<string> = []
+    const recordingCas: Layer.Layer<CasWriter> = Layer.succeed(CasWriter, {
+      write: () => Effect.die("unused"),
+      writeAll: (items: ReadonlyArray<CasWriteItem>) =>
+        Effect.sync(() => {
+          items.forEach((item) => written.push(item.sha1))
+          return items.map((item) => ({
+            _tag: "Written" as const,
+            path: AbsolutePath.make(`/store/${item.sha1}`)
+          }))
+        })
+    })
+
+    const oneGame = Sha1.make("c".repeat(40))
+    const classify: Classifier = ({ hashes }) => ({
+      _tag: "Unmatched",
+      sha1: hashes.sha1,
+      canonicalSha1: oneGame,
+      encoding: "raw",
+      system: SystemSlug.make("snes"),
+      sourcePath: AbsolutePath.make("/x"),
+      sizeBytes: hashes.sizeBytes,
+      proposedTags: []
+    })
+
+    const calls: Array<PersistCall> = []
+    await Effect.runPromise(
+      Effect.gen(function*() {
+        const flow = yield* ImportFlow
+        yield* flow.importDirectory(AbsolutePath.make(FIXTURES_DIR))
+      }).pipe(
+        Effect.provide(
+          ImportFlow.layer({ classify }).pipe(
+            Layer.provide(HasherLive),
+            Layer.provide(recordingCas),
+            Layer.provide(recordingGameCatalog(calls))
+          )
+        )
+      ) as Effect.Effect<void>
+    )
+
+    expect(new Set(written).size).toBe(written.length)
+    expect(written).toHaveLength(1)
   })
 })

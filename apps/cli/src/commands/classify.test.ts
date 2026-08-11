@@ -1,6 +1,14 @@
-import { DatIndex, type DatName, type FileHashes } from "@romserve/core"
+import {
+  type ContainerReading,
+  DatIndex,
+  type DatName,
+  type FileHashes,
+  readContainer
+} from "@romserve/core"
 import { AbsolutePath, ByteSize, Crc32, Md5, Sha1, SystemSlug } from "@romserve/kernel"
 import { Option } from "effect"
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
 import { describe, expect, test } from "vitest"
 import { buildClassifier } from "./import.ts"
 
@@ -44,6 +52,7 @@ const catalogOf = (datName: string) => {
 }
 
 const source = AbsolutePath.make("/roms/whatever/a.sfc")
+const RAW: ContainerReading = { _tag: "Raw" }
 
 describe("buildClassifier", () => {
   // The imported system is a fallback, not the answer. A file the DATs identify
@@ -54,7 +63,7 @@ describe("buildClassifier", () => {
       SystemSlug.make("genesis")
     )
 
-    expect(classify({ path: source, hashes: known }).system).toBe("snes")
+    expect(classify({ path: source, hashes: known, container: RAW }).system).toBe("snes")
   })
 
   test("a file no DAT knows falls back to the imported system", () => {
@@ -63,7 +72,7 @@ describe("buildClassifier", () => {
       SystemSlug.make("genesis")
     )
 
-    expect(classify({ path: source, hashes: hashes("b") }).system).toBe("genesis")
+    expect(classify({ path: source, hashes: hashes("b"), container: RAW }).system).toBe("genesis")
   })
 
   // An unmapped DAT must not silently override with nothing.
@@ -73,6 +82,37 @@ describe("buildClassifier", () => {
       SystemSlug.make("genesis")
     )
 
-    expect(classify({ path: source, hashes: known }).system).toBe("genesis")
+    expect(classify({ path: source, hashes: known, container: RAW }).system).toBe("genesis")
+  })
+})
+
+describe("a zipped rom", () => {
+  const zipped = resolve(
+    import.meta.dirname,
+    "../../../../packages/core/test/fixtures/container/single.zip"
+  )
+  const member = Sha1.make("00ac137fa46e7245d6f1025c337383fe5d609628")
+
+  // The archive is the blob; the member is the game. The archive's own hash
+  // moves with compression level, so it can never be an identity.
+  test("is identified by its member and stored as an archive", () => {
+    const classify = buildClassifier(catalogOf("nes"), SystemSlug.make("snes"))
+    const outcome = classify({
+      path: AbsolutePath.make(zipped),
+      hashes: { ...hashes("d"), sizeBytes: ByteSize.make(200) },
+      container: readContainer(readFileSync(zipped))
+    })
+
+    expect(outcome.encoding).toBe("zip")
+    expect(outcome.canonicalSha1).toBe(member)
+    expect(outcome.sha1).toBe(hashes("d").sha1)
+  })
+
+  test("a raw rom keeps one hash for both", () => {
+    const classify = buildClassifier(catalogOf("nes"), SystemSlug.make("snes"))
+    const outcome = classify({ path: source, hashes: known, container: RAW })
+
+    expect(outcome.encoding).toBe("raw")
+    expect(outcome.canonicalSha1).toBe(outcome.sha1)
   })
 })

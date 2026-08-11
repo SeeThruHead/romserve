@@ -133,16 +133,18 @@ export const buildClassifier = (
   catalog: DatCatalog["Service"],
   system: SystemSlug
 ): Classifier =>
-({ hashes, path }) => {
-  const match = catalog.identify(hashes)
+({ container, hashes, path }) => {
+  // The file on disk is the blob; what is inside it is the game. For a raw rom
+  // those are the same bytes, so the two hashes agree.
+  const identity = container._tag === "Archive" ? container.hashes : hashes
+  const match = catalog.identify({ ...identity, sizeBytes: identity.sizeBytes })
+
   const common = {
     sha1: hashes.sha1,
-    // Nothing is unwrapped at import yet, so what is stored is the canonical
-    // dump and the two hashes are the same value.
-    canonicalSha1: hashes.sha1,
-    encoding: "raw" as const,
+    canonicalSha1: identity.sha1,
+    encoding: container._tag === "Archive" ? container.encoding : ("raw" as const),
     sourcePath: path,
-    sizeBytes: hashes.sizeBytes
+    sizeBytes: identity.sizeBytes
   }
 
   if (Option.isNone(match)) {

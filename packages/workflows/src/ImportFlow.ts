@@ -14,14 +14,17 @@ import {
   type CasIoError,
   type CasVerifyError,
   CasWriter,
+  type ContainerReading,
   type FileHashes,
   Hasher,
-  type HasherError
+  type HasherError,
+  readContainer
 } from "@romserve/core"
 import { AbsolutePath } from "@romserve/kernel"
 import { Context, Data, Effect, Layer } from "effect"
 import type * as Schema from "effect/Schema"
 import type { SqlError } from "effect/unstable/sql/SqlError"
+import { readFileSync } from "node:fs"
 import { readdir } from "node:fs/promises"
 import { join } from "node:path"
 
@@ -36,6 +39,12 @@ export type ImportFlowError =
 export type HashedFile = {
   readonly path: AbsolutePath
   readonly hashes: FileHashes
+  /**
+   * What the file turns out to be: the bytes themselves, or an archive holding
+   * them. Read here rather than in the classifier, which is a pure function of
+   * what it is given.
+   */
+  readonly container: ContainerReading
 }
 
 export type Classifier = (hashed: HashedFile) => ImportOutcome
@@ -44,6 +53,25 @@ export class ImportScanError extends Data.TaggedError("ImportScanError")<{
   readonly path: AbsolutePath
   readonly cause: unknown
 }> {}
+
+/**
+ * One game, one blob. A directory holding both a rom and a zip of the same rom
+ * yields two outcomes with one canonical identity; the catalog keeps one row, so
+ * writing both blobs would leave the store holding bytes nothing references.
+ *
+ * The first is kept, which makes the choice a function of the walk order rather
+ * than of chance. Choosing by preferred encoding is a later concern — there is
+ * no preference to consult yet.
+ */
+const firstOfEachGame = (
+  outcomes: ReadonlyArray<ImportOutcome>
+): ReadonlyArray<ImportOutcome> =>
+  Array.from(
+    outcomes.reduce((kept, outcome) => {
+      if (!kept.has(outcome.canonicalSha1)) kept.set(outcome.canonicalSha1, outcome)
+      return kept
+    }, new Map<string, ImportOutcome>()).values()
+  )
 
 const walkFiles = (
   root: AbsolutePath
@@ -87,10 +115,15 @@ export class ImportFlow extends Context.Service<ImportFlow, {
               const files = yield* walkFiles(dir)
               const hashed = yield* Effect.forEach(
                 files,
-                (p) => Effect.map(hasher.hashFile(p), (hashes) => ({ path: p, hashes })),
+                (p) =>
+                  Effect.map(hasher.hashFile(p), (hashes) => ({
+                    path: p,
+                    hashes,
+                    container: readContainer(readFileSync(p))
+                  })),
                 { concurrency: 4 }
               )
-              const outcomes = hashed.map(config.classify)
+              const outcomes = firstOfEachGame(hashed.map(config.classify))
               yield* cas.writeAll(
                 outcomes.map((o) => ({ sourcePath: AbsolutePath.make(o.sourcePath), sha1: o.sha1 }))
               )
