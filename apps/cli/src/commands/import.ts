@@ -11,16 +11,11 @@ import {
 } from "@romserve/catalog"
 import { CasWriter, Hasher, HasherLive } from "@romserve/core"
 import type { DatName } from "@romserve/core"
-import {
-  AbsolutePath,
-  canonicalSystem,
-  RelativePath,
-  SystemSlug,
-  TagString
-} from "@romserve/kernel"
+import { AbsolutePath, canonicalSystem, RelativePath, TagString } from "@romserve/kernel"
+import type { SystemSlug } from "@romserve/kernel"
 import type { Sha1 } from "@romserve/kernel"
 import { type Classifier, ImportFlow } from "@romserve/workflows"
-import { Console, Effect, Layer, Option, Schema } from "effect"
+import { Console, Effect, Layer, Option } from "effect"
 import * as Argument from "effect/unstable/cli/Argument"
 import * as Command from "effect/unstable/cli/Command"
 import * as Flag from "effect/unstable/cli/Flag"
