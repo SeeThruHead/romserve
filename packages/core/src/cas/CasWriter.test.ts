@@ -59,13 +59,13 @@ describe("CasWriter", () => {
     expect(Exit.isSuccess(exit)).toBe(true)
     if (Exit.isSuccess(exit)) {
       const expectedPath = path.join(storeRoot, "aa", helloSha1)
-      expect(exit.value).toEqual({ path: AbsolutePath.make(expectedPath), skipped: false })
+      expect(exit.value).toEqual({ _tag: "Written", path: AbsolutePath.make(expectedPath) })
       const bytes = await fs.readFile(expectedPath)
       expect(bytes.toString()).toBe("hello")
     }
   })
 
-  test("is idempotent — second write with same sha1 returns skipped: true", async () => {
+  test("is idempotent — a second write with the same sha1 is Skipped", async () => {
     const src = await writeSourceFile("hello.bin", "hello")
     const exit = await runWriter(
       Effect.gen(function*() {
@@ -77,7 +77,7 @@ describe("CasWriter", () => {
 
     expect(Exit.isSuccess(exit)).toBe(true)
     if (Exit.isSuccess(exit)) {
-      expect(exit.value.skipped).toBe(true)
+      expect(exit.value._tag).toBe("Skipped")
       expect(exit.value.path).toBe(path.join(storeRoot, "aa", helloSha1))
     }
   })

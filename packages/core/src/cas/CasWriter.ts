@@ -26,10 +26,9 @@ export type CasWriteInput = {
   readonly expectedSha1: Sha1
 }
 
-export type CasWriteResult = {
-  readonly path: AbsolutePath
-  readonly skipped: boolean
-}
+export type CasWriteResult =
+  | { readonly _tag: "Written"; readonly path: AbsolutePath }
+  | { readonly _tag: "Skipped"; readonly path: AbsolutePath }
 
 export type CasWriteItem = {
   readonly sourcePath: AbsolutePath
@@ -62,7 +61,7 @@ const make = ({ storeRoot }: { readonly storeRoot: AbsolutePath }): CasWriter["S
         )
       )
       if (alreadyExists) {
-        return { path: target, skipped: true }
+        return { _tag: "Skipped" as const, path: target }
       }
 
       yield* Effect.tryPromise({
@@ -94,7 +93,7 @@ const make = ({ storeRoot }: { readonly storeRoot: AbsolutePath }): CasWriter["S
         catch: (cause) => new CasIoError({ path: target, op: "rename", cause })
       }).pipe(Effect.tapError(() => unlinkTemp))
 
-      return { path: target, skipped: false }
+      return { _tag: "Written" as const, path: target }
     })
   }
 
@@ -108,7 +107,7 @@ const make = ({ storeRoot }: { readonly storeRoot: AbsolutePath }): CasWriter["S
   return {
     write: (input) =>
       write(input).pipe(
-        Effect.tap((result) => Effect.annotateCurrentSpan("cas.skipped", result.skipped)),
+        Effect.tap((result) => Effect.annotateCurrentSpan("cas.outcome", result._tag)),
         Effect.annotateSpans("cas.sha1", input.expectedSha1),
         Effect.withSpan("core/CasWriter.write")
       ),

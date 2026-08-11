@@ -97,8 +97,8 @@ describe("planProjection", () => {
         filenameTemplate: PathTemplate.make("{title}.{ext}"),
         allowedFormats: [RomFormat.make("sfc")],
         convertFrom: {
-          [RomFormat.make("smc")]: RomFormat.make("sfc"),
-          [RomFormat.make("fds")]: null
+          [RomFormat.make("smc")]: { _tag: "ConvertTo" as const, format: RomFormat.make("sfc") },
+          [RomFormat.make("fds")]: { _tag: "Skip" as const }
         }
       }
     })

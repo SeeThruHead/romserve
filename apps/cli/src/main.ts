@@ -11,7 +11,7 @@ const cli = Command.make("romserve").pipe(
 
 const telemetry = Telemetry.fromEnv()
 
-const platform = telemetry.disabled
+const platform = telemetry._tag === "Disabled"
   ? BunServices.layer
   : Layer.mergeAll(BunServices.layer, Telemetry.layer(telemetry))
 

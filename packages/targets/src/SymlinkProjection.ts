@@ -19,10 +19,11 @@ export type SymlinkProjectionConfig = {
 const blobPath = (storeRoot: AbsolutePath, sha1: Sha1): AbsolutePath =>
   AbsolutePath.make(path.join(storeRoot, sha1.slice(0, 2), sha1))
 
-type Existing = {
-  readonly links: Map<string, string>
-  readonly foreign: Set<string>
-}
+type ExistingEntry =
+  | { readonly _tag: "Link"; readonly sha1: string }
+  | { readonly _tag: "Foreign" }
+
+type Existing = ReadonlyMap<string, ExistingEntry>
 
 type Entry =
   | { readonly kind: "link"; readonly name: string; readonly sha1: string }
@@ -38,15 +39,17 @@ const walk = (dir: string, prefix: string): ReadonlyArray<Entry> =>
     return entry.isDirectory() ? walk(full, name) : [{ kind: "foreign", name }]
   })
 
-const readExisting = (root: AbsolutePath): Existing => {
-  const entries = fs.existsSync(root) ? walk(root, "") : []
-  return {
-    links: new Map(
-      entries.filter((e) => e.kind === "link").map((e) => [e.name, e.sha1] as const)
-    ),
-    foreign: new Set(entries.filter((e) => e.kind === "foreign").map((e) => e.name))
-  }
-}
+const readExisting = (root: AbsolutePath): Existing =>
+  new Map(
+    (fs.existsSync(root) ? walk(root, "") : []).map((entry) =>
+      [
+        entry.name,
+        entry.kind === "link"
+          ? { _tag: "Link" as const, sha1: entry.sha1 }
+          : { _tag: "Foreign" as const }
+      ] as const
+    )
+  )
 
 const ensureDirectory = (root: AbsolutePath): void => {
   const stat = fs.existsSync(root) ? fs.statSync(root) : undefined
@@ -67,7 +70,8 @@ const linkOne = (
   existing: Existing,
   failed: Array<FailedSpec>
 ): "created" | "unchanged" | "failed" => {
-  if (existing.foreign.has(spec.name)) {
+  const current = existing.get(spec.name)
+  if (current?._tag === "Foreign") {
     failed.push({
       spec,
       reason: "occupied-by-real-file",
@@ -76,7 +80,7 @@ const linkOne = (
     return "failed"
   }
 
-  if (existing.links.get(spec.name) === spec.sha1) return "unchanged"
+  if (current?._tag === "Link" && current.sha1 === spec.sha1) return "unchanged"
 
   const full = path.join(root, spec.name)
   try {
@@ -96,9 +100,9 @@ const linkOne = (
 
 const prune = (root: AbsolutePath, existing: Existing, wanted: ReadonlySet<string>): Count =>
   Count.make(
-    Array.from(existing.links.keys())
-      .filter((name) => !wanted.has(name))
-      .map((name) => fs.rmSync(path.join(root, name), { force: true }))
+    Array.from(existing)
+      .filter(([name, entry]) => entry._tag === "Link" && !wanted.has(name))
+      .map(([name]) => fs.rmSync(path.join(root, name), { force: true }))
       .length
   )
 

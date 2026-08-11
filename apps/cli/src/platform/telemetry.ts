@@ -12,21 +12,26 @@ import type { Layer } from "effect"
 
 const DEFAULT_ENDPOINT = "http://127.0.0.1:27686"
 
-export type TelemetryConfig = {
-  readonly serviceName: string
-  readonly serviceVersion: string
-  readonly endpoint: string
-  readonly console: boolean
-  readonly disabled: boolean
-}
+export type TelemetryConfig =
+  | { readonly _tag: "Disabled" }
+  | {
+    readonly _tag: "Enabled"
+    readonly serviceName: string
+    readonly serviceVersion: string
+    readonly endpoint: string
+    readonly console: boolean
+  }
 
-export const fromEnv = (): TelemetryConfig => ({
-  serviceName: process.env["OTEL_SERVICE_NAME"] ?? "romserve-cli",
-  serviceVersion: "0.0.0",
-  endpoint: process.env["OTEL_EXPORTER_OTLP_ENDPOINT"] ?? DEFAULT_ENDPOINT,
-  console: process.env["ROMSERVE_TRACE_CONSOLE"] === "1",
-  disabled: process.env["OTEL_SDK_DISABLED"] === "true"
-})
+export type EnabledTelemetry = Extract<TelemetryConfig, { _tag: "Enabled" }>
+
+export const fromEnv = (): TelemetryConfig =>
+  process.env["OTEL_SDK_DISABLED"] === "true" ? { _tag: "Disabled" } : {
+    _tag: "Enabled",
+    serviceName: process.env["OTEL_SERVICE_NAME"] ?? "romserve-cli",
+    serviceVersion: "0.0.0",
+    endpoint: process.env["OTEL_EXPORTER_OTLP_ENDPOINT"] ?? DEFAULT_ENDPOINT,
+    console: process.env["ROMSERVE_TRACE_CONSOLE"] === "1"
+  }
 
 class BestEffortExporter implements SpanExporter {
   constructor(private readonly inner: SpanExporter) {}
@@ -44,14 +49,14 @@ class BestEffortExporter implements SpanExporter {
   }
 }
 
-const processors = (config: TelemetryConfig) => [
+const processors = (config: EnabledTelemetry) => [
   new BatchSpanProcessor(
     new BestEffortExporter(new OTLPTraceExporter({ url: `${config.endpoint}/v1/traces` }))
   ),
   ...(config.console ? [new SimpleSpanProcessor(new ConsoleSpanExporter())] : [])
 ]
 
-export const layer = (config: TelemetryConfig): Layer.Layer<never> =>
+export const layer = (config: EnabledTelemetry): Layer.Layer<never> =>
   NodeSdk.layer(() => ({
     resource: {
       serviceName: config.serviceName,

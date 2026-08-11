@@ -14,11 +14,17 @@ export const Sidecar = Schema.Struct({
 })
 export type Sidecar = typeof Sidecar.Type
 
+export const ConvertTarget = Schema.TaggedUnion({
+  ConvertTo: { format: RomFormat },
+  Skip: {}
+})
+export type ConvertTarget = typeof ConvertTarget.Type
+
 export const LayoutRules = Schema.Struct({
   folderTemplate: PathTemplate,
   filenameTemplate: PathTemplate,
   allowedFormats: Schema.NullOr(Schema.Array(RomFormat)),
-  convertFrom: Schema.NullOr(Schema.Record(RomFormat, Schema.NullOr(RomFormat)))
+  convertFrom: Schema.NullOr(Schema.Record(RomFormat, ConvertTarget))
 })
 export type LayoutRules = typeof LayoutRules.Type
 
@@ -26,9 +32,7 @@ const PartialLayoutRules = Schema.Struct({
   folderTemplate: Schema.optionalKey(PathTemplate),
   filenameTemplate: Schema.optionalKey(PathTemplate),
   allowedFormats: Schema.optionalKey(Schema.NullOr(Schema.Array(RomFormat))),
-  convertFrom: Schema.optionalKey(
-    Schema.NullOr(Schema.Record(RomFormat, Schema.NullOr(RomFormat)))
-  )
+  convertFrom: Schema.optionalKey(Schema.NullOr(Schema.Record(RomFormat, ConvertTarget)))
 })
 export type PartialLayoutRules = typeof PartialLayoutRules.Type
 

@@ -1,6 +1,6 @@
 ---
 id: rom-lbbr
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-08-11T02:09:40Z
