@@ -21,16 +21,17 @@ describe("dry-run import", () => {
     expect(plan).toHaveLength(2)
     const byName = new Map(plan.map((p) => [p.filename, p]))
     const hello = byName.get("hello.txt")!
-    expect(hello.status).toBe("MATCHED")
+    expect(hello._tag).toBe("Matched")
     expect(hello.sha1).toBe("22596363b3de40b06f981fb85d82312e8c0ed511")
-    expect(hello.system).toBe("Test System")
-    expect(hello.canonicalName).toBe("hello.bin")
     expect(hello.casPath).toBe(
       "store/22/22596363b3de40b06f981fb85d82312e8c0ed511"
     )
+    if (hello._tag === "Matched") {
+      expect(hello.datName).toBe("Test System")
+      expect(hello.canonicalName).toBe("hello.bin")
+    }
     const unknown = byName.get("unknown.bin")!
-    expect(unknown.status).toBe("UNKNOWN")
-    expect(unknown.system).toBeUndefined()
+    expect(unknown._tag).toBe("Unknown")
   })
 
   test("renderPlan returns a non-empty multi-line table", async () => {

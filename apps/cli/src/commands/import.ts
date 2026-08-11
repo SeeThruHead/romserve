@@ -8,11 +8,11 @@ import {
   packagedDatsDir,
   RomRepository,
   RomTagRepository,
-  type Sha1,
   SystemSlug
 } from "@romserve/catalog"
 import { CasWriter, Hasher, HasherLive } from "@romserve/core"
-import { AbsolutePath } from "@romserve/kernel"
+import { AbsolutePath, RelativePath } from "@romserve/kernel"
+import type { Sha1 } from "@romserve/kernel"
 import { type Classifier, ImportFlow } from "@romserve/workflows"
 import { Console, Effect, Layer, Option, Schema } from "effect"
 import * as Argument from "effect/unstable/cli/Argument"
@@ -24,18 +24,27 @@ import { dirname, join, relative } from "node:path"
 import * as Database from "../platform/database.ts"
 import * as Migrator from "../platform/migrator.ts"
 
-export type ImportPlan = {
+type PlanCommon = {
   readonly filename: string
-  readonly sourcePath: string
-  readonly sha1: string
-  readonly status: "MATCHED" | "UNKNOWN"
-  readonly system?: string
-  readonly canonicalName?: string
-  readonly casPath: string
+  readonly sourcePath: AbsolutePath
+  readonly sha1: Sha1
+  readonly casPath: RelativePath
 }
 
-const casPathFor = (sha1: string): string =>
-  `store/${sha1.slice(0, 2).toLowerCase()}/${sha1.toLowerCase()}`
+export type MatchedPlan = PlanCommon & {
+  readonly _tag: "Matched"
+  readonly datName: string
+  readonly canonicalName: string
+}
+
+export type UnknownPlan = PlanCommon & {
+  readonly _tag: "Unknown"
+}
+
+export type ImportPlan = MatchedPlan | UnknownPlan
+
+const casPathFor = (sha1: Sha1): RelativePath =>
+  RelativePath.make(`store/${sha1.slice(0, 2)}/${sha1}`)
 
 const WALK_CONCURRENCY = 8
 
@@ -77,11 +86,11 @@ export const dryRunImport = (
           return Option.isSome(match)
             ? {
               ...base,
-              status: "MATCHED",
-              system: match.value.datName,
+              _tag: "Matched",
+              datName: match.value.datName,
               canonicalName: match.value.rom.name
             }
-            : { ...base, status: "UNKNOWN" }
+            : { ...base, _tag: "Unknown" }
         })
       ))
   })
@@ -91,10 +100,10 @@ const pad = (s: string, n: number): string => s.length >= n ? s : s + " ".repeat
 export const renderPlan = (plans: ReadonlyArray<ImportPlan>): string => {
   const cols: ReadonlyArray<[string, (p: ImportPlan) => string]> = [
     ["FILE", (p) => p.filename],
-    ["STATUS", (p) => p.status],
+    ["STATUS", (p) => p._tag === "Matched" ? "MATCHED" : "UNKNOWN"],
     ["SHA1", (p) => p.sha1],
-    ["SYSTEM", (p) => p.system ?? "-"],
-    ["CANONICAL", (p) => p.canonicalName ?? "-"],
+    ["SYSTEM", (p) => p._tag === "Matched" ? p.datName : "-"],
+    ["CANONICAL", (p) => p._tag === "Matched" ? p.canonicalName : "-"],
     ["CAS PATH", (p) => p.casPath]
   ]
   const widths = cols.map(([header, get]) =>
@@ -228,7 +237,7 @@ export const importCommand = Command.make(
       return traced(
         Effect.gen(function*() {
           const plan = yield* dryRunImport(dir)
-          const matched = plan.filter((p) => p.status === "MATCHED").length
+          const matched = plan.filter((p) => p._tag === "Matched").length
           const unknown = plan.length - matched
           yield* Console.log(renderPlan(plan))
           yield* Console.log("")
