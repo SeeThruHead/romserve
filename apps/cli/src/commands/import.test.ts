@@ -83,6 +83,13 @@ describe("persistentImport", () => {
         system: string
         game_id: number | null
       }>
+      const sizes = db.query("SELECT sha1, size_bytes FROM roms").all() as Array<{
+        sha1: string
+        size_bytes: number
+      }>
+      // A size budget cannot fit a card out of roms that all weigh nothing.
+      expect(sizes.every((r) => r.size_bytes > 0)).toBe(true)
+
       // Every scanned file, identified or not. Failing to match a DAT is a
       // fact about the DATs, not a reason to lose the rom.
       expect(roms.toSorted((a, b) => a.sha1.localeCompare(b.sha1))).toEqual(

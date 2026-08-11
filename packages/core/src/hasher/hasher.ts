@@ -1,4 +1,4 @@
-import { Crc32, Md5, Sha1 } from "@romserve/kernel"
+import { ByteSize, Crc32, Md5, Sha1 } from "@romserve/kernel"
 import type { AbsolutePath } from "@romserve/kernel"
 import { Context, Data, Effect, Layer } from "effect"
 import { createHash } from "node:crypto"
@@ -13,6 +13,8 @@ export type FileHashes = {
   readonly sha1: Sha1
   readonly crc32: Crc32
   readonly md5: Md5
+  /** Counted while hashing: the stream already sees every byte. */
+  readonly sizeBytes: ByteSize
 }
 
 export class Hasher extends Context.Service<Hasher, {
@@ -50,6 +52,7 @@ const hashFile = (path: AbsolutePath): Effect.Effect<FileHashes, HasherError> =>
         const sha1 = createHash("sha1")
         const md5 = createHash("md5")
         let crc = 0
+        let size = 0
 
         const stream = createReadStream(path)
         stream.on("data", (chunk: Buffer | string) => {
@@ -57,13 +60,15 @@ const hashFile = (path: AbsolutePath): Effect.Effect<FileHashes, HasherError> =>
           sha1.update(buf)
           md5.update(buf)
           crc = crc32Update(crc, buf)
+          size += buf.length
         })
         stream.on("error", reject)
         stream.on("end", () => {
           resolve({
             sha1: Sha1.make(sha1.digest("hex")),
             md5: Md5.make(md5.digest("hex")),
-            crc32: Crc32.make(crc.toString(16).padStart(8, "0"))
+            crc32: Crc32.make(crc.toString(16).padStart(8, "0")),
+            sizeBytes: ByteSize.make(size)
           })
         })
       }),

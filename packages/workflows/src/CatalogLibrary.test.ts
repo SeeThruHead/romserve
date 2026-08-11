@@ -43,6 +43,7 @@ const classify: Classifier = ({ hashes, path: source }) => ({
   sha1: hashes.sha1,
   sourcePath: source,
   system: SystemSlug.make("snes"),
+  sizeBytes: hashes.sizeBytes,
   proposedTags: []
 })
 

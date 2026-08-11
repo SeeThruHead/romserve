@@ -1,5 +1,5 @@
 import { test as fcTest } from "@fast-check/vitest"
-import { AbsolutePath, SystemSlug } from "@romserve/kernel"
+import { AbsolutePath, ByteSize, SystemSlug } from "@romserve/kernel"
 import { Effect, Exit, Layer } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"
 import { SqlError, UnknownError } from "effect/unstable/sql/SqlError"
@@ -40,6 +40,7 @@ const matched = (c: string, gameId: number, path: string): Matched => ({
   sha1: sha(c),
   gameId: gameId as GameId,
   system: SystemSlug.make("snes"),
+  sizeBytes: ByteSize.make(1024),
   sourcePath: AbsolutePath.make(path),
   tags: [tag("region:usa"), tag("source:no-intro")]
 })
@@ -59,6 +60,7 @@ const unmatched = (c: string, path: string): Unmatched => ({
   sha1: sha(c),
   sourcePath: AbsolutePath.make(path),
   system: SystemSlug.make("snes"),
+  sizeBytes: ByteSize.make(1024),
   proposedTags: [tag("source:romhack")]
 })
 
@@ -226,6 +228,7 @@ const matchedArb: fc.Arbitrary<Matched> = fc.record({
   gameId: gameIdArb as fc.Arbitrary<GameId>,
   system: systemSlugArb,
   sourcePath: sourcePathArb,
+  sizeBytes: fc.integer({ min: 0, max: 2 ** 32 }).map(ByteSize.make),
   tags: fc.array(tagArb as fc.Arbitrary<TagString>, { maxLength: 5 })
 })
 
@@ -234,6 +237,7 @@ const unmatchedArb: fc.Arbitrary<Unmatched> = fc.record({
   sha1: sha1Arb as fc.Arbitrary<Sha1>,
   sourcePath: sourcePathArb,
   system: systemSlugArb,
+  sizeBytes: fc.integer({ min: 0, max: 2 ** 32 }).map(ByteSize.make),
   proposedTags: fc.array(tagArb as fc.Arbitrary<TagString>, { maxLength: 5 })
 })
 

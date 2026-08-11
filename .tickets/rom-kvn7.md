@@ -1,6 +1,6 @@
 ---
 id: rom-kvn7
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-08-11T04:01:32Z
@@ -27,3 +27,25 @@ ImportOutcome then carries sizeBytes, and GameCatalog writes it.
 - A rom imported from a fixture has its real byte count in roms.size_bytes
 - LibraryEntry.sizeBytes is that number
 - A Fit operator over an imported library excludes what does not fit
+
+## Outcome
+
+`FileHashes` gained `sizeBytes`, counted in the hashing stream — it already
+reads every byte, so the count is free and there is no separate stat that could
+disagree with what was hashed. `ImportOutcome` carries it, `GameCatalog` writes
+it, and the hardcoded `sizeBytes: 0` is gone.
+
+### Verified against the real collection
+
+95 real pcengine roms, imported with the shipped DATs:
+
+```
+count 95   total 38,798,195 bytes   min 883   max 1,048,576
+du -sk on the source directory: 37,908 KB
+```
+
+The dry run that printed `0 B` for a 3.9MB collection now prints `2.1 MiB` for
+its top five.
+
+Fit is still untested against a real budget — that is rom-qjc3's job — but it
+now has real numbers to work with instead of zeroes.

@@ -1,5 +1,5 @@
 import { DatIndex, type DatName, type FileHashes } from "@romserve/core"
-import { AbsolutePath, Crc32, Md5, Sha1, SystemSlug } from "@romserve/kernel"
+import { AbsolutePath, ByteSize, Crc32, Md5, Sha1, SystemSlug } from "@romserve/kernel"
 import { Option } from "effect"
 import { describe, expect, test } from "vitest"
 import { buildClassifier } from "./import.ts"
@@ -7,7 +7,8 @@ import { buildClassifier } from "./import.ts"
 const hashes = (n: string): FileHashes => ({
   sha1: Sha1.make(n.repeat(40).slice(0, 40)),
   crc32: Crc32.make(n.repeat(8).slice(0, 8)),
-  md5: Md5.make(n.repeat(32).slice(0, 32))
+  md5: Md5.make(n.repeat(32).slice(0, 32)),
+  sizeBytes: ByteSize.make(1024)
 })
 
 const known = hashes("a")

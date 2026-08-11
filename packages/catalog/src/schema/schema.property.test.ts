@@ -100,6 +100,7 @@ const matchedArb = fc.record({
   gameId: gameIdArb,
   system: systemSlugArb,
   sourcePath: fc.stringMatching(/^\/[a-z0-9._\-/]{1,40}$/).map(AbsolutePath.make),
+  sizeBytes: fc.integer({ min: 0, max: 2 ** 32 }),
   tags: fc.array(tagArb, { maxLength: 10 })
 })
 
@@ -108,6 +109,7 @@ const unmatchedArb = fc.record({
   sha1: sha1Arb,
   sourcePath: fc.stringMatching(/^\/[a-z0-9._\-/]{1,40}$/).map(AbsolutePath.make),
   system: systemSlugArb,
+  sizeBytes: fc.integer({ min: 0, max: 2 ** 32 }),
   proposedTags: fc.array(tagArb, { maxLength: 10 })
 })
 

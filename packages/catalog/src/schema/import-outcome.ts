@@ -1,4 +1,4 @@
-import { AbsolutePath } from "@romserve/kernel"
+import { AbsolutePath, ByteSize } from "@romserve/kernel"
 import { Schema } from "effect"
 import { GameId, Sha1, SystemSlug, TagString } from "./primitives.ts"
 
@@ -7,6 +7,7 @@ export const Matched = Schema.TaggedStruct("Matched", {
   gameId: GameId,
   system: SystemSlug,
   sourcePath: AbsolutePath,
+  sizeBytes: ByteSize,
   tags: Schema.Array(TagString)
 })
 export type Matched = typeof Matched.Type
@@ -20,6 +21,7 @@ export const Unmatched = Schema.TaggedStruct("Unmatched", {
   sha1: Sha1,
   system: SystemSlug,
   sourcePath: AbsolutePath,
+  sizeBytes: ByteSize,
   proposedTags: Schema.Array(TagString)
 })
 export type Unmatched = typeof Unmatched.Type

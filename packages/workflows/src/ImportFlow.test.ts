@@ -89,6 +89,7 @@ const buildClassifier = async (): Promise<{
         gameId: gid as GameId,
         system: SystemSlug.make("snes"),
         sourcePath: p,
+        sizeBytes: hashes.sizeBytes,
         tags: [TagString.make("source:no-intro")]
       }
     }
@@ -97,6 +98,7 @@ const buildClassifier = async (): Promise<{
       sha1: hashes.sha1 as CatalogSha1,
       sourcePath: p,
       system: SystemSlug.make("snes"),
+      sizeBytes: hashes.sizeBytes,
       proposedTags: []
     }
   }

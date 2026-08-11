@@ -1,4 +1,4 @@
-import { AbsolutePath, SystemSlug, TagString } from "@romserve/kernel"
+import { AbsolutePath, ByteSize, SystemSlug, TagString } from "@romserve/kernel"
 import { Schema } from "effect"
 import { describe, expect, test } from "vitest"
 import { GameId } from "../schema/primitives.ts"
@@ -15,6 +15,7 @@ describe("ImportOutcome", () => {
       gameId: GameId.make(42),
       system: SystemSlug.make("snes"),
       sourcePath: AbsolutePath.make("/roms/zelda.sfc"),
+      sizeBytes: ByteSize.make(1024),
       tags: [TagString.make("region:usa" as const), TagString.make("source:no-intro" as const)]
     }
     expect(Schema.decodeUnknownSync(ImportOutcome)(m)).toEqual(m)
@@ -26,6 +27,7 @@ describe("ImportOutcome", () => {
       sha1,
       sourcePath: AbsolutePath.make("/roms/hacks/kaizo.sfc"),
       system: SystemSlug.make("snes"),
+      sizeBytes: ByteSize.make(1024),
       proposedTags: ["source:romhack" as const]
     }
     expect(Schema.decodeUnknownSync(ImportOutcome)(u)).toEqual(u)
@@ -38,6 +40,7 @@ describe("ImportOutcome", () => {
       sha1,
       system: SystemSlug.make("snes"),
       sourcePath: AbsolutePath.make("/roms/mystery.bin"),
+      sizeBytes: ByteSize.make(1024),
       proposedTags: []
     }
     expect(Schema.decodeUnknownSync(ImportOutcome)(u)).toEqual(u)
@@ -72,6 +75,7 @@ describe("ImportOutcome", () => {
       sha1,
       sourcePath: AbsolutePath.make("/x"),
       system: SystemSlug.make("snes"),
+      sizeBytes: ByteSize.make(1024),
       proposedTags: []
     }
     expect(u.sha1).toBe(sha1)

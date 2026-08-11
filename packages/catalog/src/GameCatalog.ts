@@ -43,7 +43,7 @@ export class GameCatalog extends Context.Service<GameCatalog, {
             sourcePath: o.sourcePath,
             displayNameOverride: null,
             part: null,
-            sizeBytes: 0,
+            sizeBytes: o.sizeBytes,
             format: formatFromPath(o.sourcePath)
           }
           yield* roms.upsert(rom)
@@ -66,7 +66,7 @@ export class GameCatalog extends Context.Service<GameCatalog, {
             sourcePath: o.sourcePath,
             displayNameOverride: null,
             part: null,
-            sizeBytes: 0,
+            sizeBytes: o.sizeBytes,
             format: formatFromPath(o.sourcePath)
           }
           yield* roms.upsert(rom)

@@ -196,7 +196,8 @@ describe("DatIndex.identify", () => {
   const hashes = (sha1: string, md5: string, crc32: string): FileHashes => ({
     sha1: Sha1.make(sha1),
     md5: Md5.make(md5),
-    crc32: Crc32.make(crc32)
+    crc32: Crc32.make(crc32),
+    sizeBytes: ByteSize.make(1024)
   })
 
   const datOf = (

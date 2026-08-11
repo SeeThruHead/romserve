@@ -142,6 +142,7 @@ export const buildClassifier = (
     sha1: hashes.sha1,
     system: fromDat ?? system,
     sourcePath: path,
+    sizeBytes: hashes.sizeBytes,
     proposedTags: Option.isSome(match) ? [TagString.make("source:dat")] : []
   }
 }
