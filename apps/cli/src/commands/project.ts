@@ -91,7 +91,7 @@ export const runProjection = (
     return [
       `${outcome.path}  —  collection ${outcome.collectionId}`,
       `${outcome.report.created} written, ${outcome.report.unchanged} unchanged, ${outcome.report.removed} removed`,
-      `${outcome.resolved} game(s) resolved, ${outcome.skipped.length} skipped, ${outcome.collisions.length} collision(s), ${outcome.report.failed.length} failed`
+      `${outcome.resolved} game(s) resolved, ${outcome.skipped.length} skipped, ${outcome.dropped.length} dropped to fit, ${outcome.collisions.length} collision(s), ${outcome.report.failed.length} failed`
     ].join("\n")
   }).pipe(Effect.provide(catalog(config)))
 

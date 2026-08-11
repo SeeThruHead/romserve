@@ -168,6 +168,6 @@ describe("CatalogLibrary", () => {
       })
     )
 
-    expect(resolved.length).toBe(fs.readdirSync(FIXTURES).length)
+    expect(resolved.entries.length).toBe(fs.readdirSync(FIXTURES).length)
   })
 })

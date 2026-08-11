@@ -60,6 +60,15 @@ const renderSkipped = (preview: ProjectionPreview): ReadonlyArray<string> =>
       )
     ]
 
+const renderDropped = (preview: ProjectionPreview): ReadonlyArray<string> =>
+  preview.dropped.length === 0
+    ? []
+    : [
+      "",
+      `Dropped ${preview.dropped.length} to fit the budget:`,
+      ...preview.dropped.map((drop) => `  ${drop.entry.title} — ${drop.reason}`)
+    ]
+
 const renderCollisions = (preview: ProjectionPreview): ReadonlyArray<string> =>
   preview.plan.collisions.length === 0
     ? []
@@ -88,6 +97,7 @@ export const renderPreview = (preview: ProjectionPreview): string => {
       humanBytes(totalBytes(preview.plan.specs))
     } across ${folders.length} folder(s); ${preview.resolved} game(s) resolved`,
     ...renderSkipped(preview),
+    ...renderDropped(preview),
     ...renderCollisions(preview)
   ].join("\n")
 }

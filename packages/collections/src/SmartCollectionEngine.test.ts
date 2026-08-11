@@ -23,7 +23,7 @@ import { noRatings } from "./schema/library-entry.ts"
 import type { LibraryEntry } from "./schema/library-entry.ts"
 import type { CollectionId } from "./schema/primitives.ts"
 import type { MaterializedQuery } from "./schema/query.ts"
-import { SmartCollectionEngine } from "./SmartCollectionEngine.ts"
+import { applyFit, SmartCollectionEngine } from "./SmartCollectionEngine.ts"
 import type { CollectionCycle } from "./SmartCollectionEngine.ts"
 import { migrations as collectionsMigrations } from "./sql/migrations/index.ts"
 import * as TestDatabase from "./testing/database.ts"
@@ -118,8 +118,8 @@ describe("SmartCollectionEngine", () => {
       operators: []
     })
 
-    const first = await runWith(entries, [row], resolve(1))
-    const second = await runWith(entries, [row], resolve(1))
+    const first = (await runWith(entries, [row], resolve(1))).entries
+    const second = (await runWith(entries, [row], resolve(1))).entries
 
     expect(first.map((c) => c.system)).toEqual(["snes", "snes"])
     expect(second.map((c) => c.sha1)).toEqual(first.map((c) => c.sha1))
@@ -168,7 +168,7 @@ describe("SmartCollectionEngine", () => {
       operators: []
     })
 
-    const result = await runWith(entries, [row], resolve(1))
+    const result = (await runWith(entries, [row], resolve(1))).entries
     expect(result.map((c) => c.sha1)).toEqual([sha(1)])
   })
 
@@ -192,7 +192,7 @@ describe("SmartCollectionEngine", () => {
       operators: [{ _tag: "TopN", n: Count.make(2), perSystem: true }]
     })
 
-    const result = await runWith(entries, [row], resolve(1))
+    const result = (await runWith(entries, [row], resolve(1))).entries
     const bySystem = result.reduce<Record<string, number>>((acc, c) => {
       acc[c.system] = (acc[c.system] ?? 0) + 1
       return acc
@@ -215,7 +215,7 @@ describe("SmartCollectionEngine", () => {
       sourceId: 1 as CollectionId
     })
 
-    const result = await runWith(entries, [parent, child], resolve(2))
+    const result = (await runWith(entries, [parent, child], resolve(2))).entries
     expect(result.map((c) => c.system).toSorted()).toEqual(["gb", "snes"])
   })
 
@@ -243,7 +243,7 @@ describe("SmartCollectionEngine", () => {
       })
     ]
 
-    const result = await runWith(entries, rows, resolve(3))
+    const result = (await runWith(entries, rows, resolve(3))).entries
     expect(result).toHaveLength(1)
     expect(result[0]!.sha1).toBe(sha(1))
   })
@@ -287,9 +287,9 @@ describe("SmartCollectionEngine", () => {
     }, { sourceId: 1 as CollectionId })
 
     const rows = [parent, first, second]
-    const parentResult = await runWith(entries, rows, resolve(1))
-    const firstResult = await runWith(entries, rows, resolve(2))
-    const secondResult = await runWith(entries, rows, resolve(3))
+    const parentResult = (await runWith(entries, rows, resolve(1))).entries
+    const firstResult = (await runWith(entries, rows, resolve(2))).entries
+    const secondResult = (await runWith(entries, rows, resolve(3))).entries
 
     const firstKeys = new Set(firstResult.map((c) => c.sha1))
     const secondKeys = new Set(secondResult.map((c) => c.sha1))
@@ -311,7 +311,7 @@ describe("SmartCollectionEngine", () => {
       operators: [{ _tag: "Fit", bytes: ByteSize.make(1000) }]
     })
 
-    const result = await runWith(entries, [row], resolve(1))
+    const result = (await runWith(entries, [row], resolve(1))).entries
     expect(result.reduce((sum, c) => sum + c.sizeBytes, 0)).toBeLessThanOrEqual(1000)
     expect(result).toHaveLength(3)
   })
@@ -324,14 +324,14 @@ describe("SmartCollectionEngine", () => {
       })
 
     test("the same seed produces identical output across runs", async () => {
-      const a = await runWith(entries, [shuffle(Seed.make(7))], resolve(1))
-      const b = await runWith(entries, [shuffle(Seed.make(7))], resolve(1))
+      const a = (await runWith(entries, [shuffle(Seed.make(7))], resolve(1))).entries
+      const b = (await runWith(entries, [shuffle(Seed.make(7))], resolve(1))).entries
       expect(a.map((c) => c.sha1)).toEqual(b.map((c) => c.sha1))
     })
 
     test("a different seed produces different output", async () => {
-      const a = await runWith(entries, [shuffle(Seed.make(7))], resolve(1))
-      const b = await runWith(entries, [shuffle(Seed.make(8))], resolve(1))
+      const a = (await runWith(entries, [shuffle(Seed.make(7))], resolve(1))).entries
+      const b = (await runWith(entries, [shuffle(Seed.make(8))], resolve(1))).entries
       expect(a.map((c) => c.sha1)).not.toEqual(b.map((c) => c.sha1))
     })
 
@@ -346,7 +346,7 @@ describe("SmartCollectionEngine", () => {
         operators: [{ _tag: "Shuffle", keepPinned: true }]
       }, { seed: Seed.make(3) })
 
-      const result = await runWith(withPins, [row], resolve(1))
+      const result = (await runWith(withPins, [row], resolve(1))).entries
       expect(result.slice(0, 2).map((c) => c.sha1).toSorted()).toEqual([sha(1), sha(2)].toSorted())
     })
   })
@@ -375,11 +375,97 @@ describe("SmartCollectionEngine", () => {
           }]
         }, { seed: Seed.make(seed) })
 
-        const first = await runWith(entries, [row], resolve(1))
-        const second = await runWith(entries, [row], resolve(1))
+        const first = (await runWith(entries, [row], resolve(1))).entries
+        const second = (await runWith(entries, [row], resolve(1))).entries
 
         expect(first.map((c) => c.sha1)).toEqual(second.map((c) => c.sha1))
       }
     )
+  })
+})
+
+describe("Fit", () => {
+  const sized = (n: number, bytes: number, over: Partial<LibraryEntry> = {}): LibraryEntry =>
+    entry(n, { sizeBytes: ByteSize.make(bytes), ...over })
+
+  const fitted = (entries: ReadonlyArray<LibraryEntry>, bytes: number) => {
+    const outcome = applyFit(entries, ByteSize.make(bytes))
+    if (outcome._tag !== "Fitted") throw new Error(`expected Fitted, got ${outcome._tag}`)
+    return outcome
+  }
+
+  const bytesOf = (entries: ReadonlyArray<LibraryEntry>) =>
+    entries.reduce((sum: number, e: LibraryEntry) => sum + e.sizeBytes, 0)
+
+  test("never exceeds the budget", () => {
+    expect(bytesOf(fitted([sized(1, 400), sized(2, 400), sized(3, 400)], 900).taken))
+      .toBeLessThanOrEqual(900)
+  })
+
+  // Silently dropping half a collection reads as "everything fit".
+  test("reports what was dropped and why", () => {
+    const outcome = fitted([sized(1, 400), sized(2, 400), sized(3, 400)], 900)
+
+    expect(outcome.dropped).toHaveLength(1)
+    expect(outcome.dropped[0]!.reason).toBe("over-budget")
+  })
+
+  // A favourite is a promise. Dropping it to make room is not a trade-off the
+  // tool gets to make on the user's behalf.
+  test("a favourite is kept even when a bigger unfavourited game came first", () => {
+    const favourite = sized(2, 200, { favorited: true })
+    const outcome = fitted([sized(1, 800), favourite], 900)
+
+    expect(outcome.taken.map((e: LibraryEntry) => e.sha1)).toContain(favourite.sha1)
+  })
+
+  test("a game being played is kept for the same reason", () => {
+    const playing = sized(2, 200, { status: "playing" })
+    const outcome = fitted([sized(1, 800), playing], 900)
+
+    expect(outcome.taken.map((e: LibraryEntry) => e.sha1)).toContain(playing.sha1)
+  })
+
+  // If the promises alone do not fit, there is no honest answer to give.
+  test("overflows when the mandatory set alone does not fit", () => {
+    const outcome = applyFit(
+      [sized(1, 800, { favorited: true }), sized(2, 800, { favorited: true })],
+      ByteSize.make(900)
+    )
+
+    expect(outcome._tag).toBe("Overflow")
+    if (outcome._tag !== "Overflow") return
+    expect(outcome.mandatoryBytes).toBe(1600)
+    expect(outcome.budget).toBe(900)
+  })
+
+  test("is deterministic for the same input", () => {
+    const entries = [sized(1, 400), sized(2, 400), sized(3, 400)]
+    expect(fitted(entries, 900).taken.map((e: LibraryEntry) => e.sha1))
+      .toEqual(fitted(entries, 900).taken.map((e: LibraryEntry) => e.sha1))
+  })
+})
+
+describe("a resolved collection carries what it dropped", () => {
+  const big = (n: number) => entry(n, { sizeBytes: ByteSize.make(400) })
+
+  test("the budget's casualties reach the caller", async () => {
+    const rows = [
+      collection(1, { filters: [], operators: [{ _tag: "Fit", bytes: ByteSize.make(900) }] })
+    ]
+
+    const outcome = await runWith([big(1), big(2), big(3)], rows, resolve(1))
+
+    expect(outcome.entries).toHaveLength(2)
+    expect(outcome.dropped).toHaveLength(1)
+    expect(outcome.dropped[0]!.reason).toBe("over-budget")
+  })
+
+  test("a collection with no budget drops nothing", async () => {
+    const rows = [collection(1, { filters: [], operators: [] })]
+
+    const outcome = await runWith([entry(1)], rows, resolve(1))
+
+    expect(outcome.dropped).toEqual([])
   })
 })

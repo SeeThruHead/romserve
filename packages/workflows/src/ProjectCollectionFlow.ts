@@ -1,4 +1,4 @@
-import type { CollectionId } from "@romserve/collections"
+import type { CollectionId, DroppedEntry } from "@romserve/collections"
 import { SmartCollectionEngine, SmartCollectionRepository } from "@romserve/collections"
 import { Count } from "@romserve/kernel"
 import type { AbsolutePath } from "@romserve/kernel"
@@ -22,6 +22,8 @@ export type ProjectionOutcome = {
   readonly resolved: Count
   readonly report: ProjectionReport
   readonly skipped: ReadonlyArray<SkippedCandidate>
+  /** Games a size budget excluded. Silence here would read as "everything fit". */
+  readonly dropped: ReadonlyArray<DroppedEntry>
   readonly collisions: ReadonlyArray<PlannedCollision>
 }
 
@@ -36,12 +38,13 @@ const runProjection = Effect.fn("workflows/projectCollection.run")(function*(id:
     onSome: (row) => Effect.succeed(row)
   })
 
-  const entries = yield* engine.resolve(id)
-  const { collisions, skipped, specs } = planProjection(entries, collection.layout)
+  const resolved = yield* engine.resolve(id)
+  const { collisions, skipped, specs } = planProjection(resolved.entries, collection.layout)
   const report = yield* writer.reconcile(collection.path, specs)
 
   yield* Effect.annotateCurrentSpan({
-    "projection.resolved": entries.length,
+    "projection.resolved": resolved.entries.length,
+    "projection.dropped": resolved.dropped.length,
     "projection.planned": specs.length,
     "projection.skipped": skipped.length,
     "projection.collisions": collisions.length
@@ -50,9 +53,10 @@ const runProjection = Effect.fn("workflows/projectCollection.run")(function*(id:
   return {
     collectionId: id,
     path: collection.path,
-    resolved: Count.make(entries.length),
+    resolved: Count.make(resolved.entries.length),
     report,
     skipped,
+    dropped: resolved.dropped,
     collisions
   } satisfies ProjectionOutcome
 })
@@ -61,6 +65,7 @@ export type ProjectionPreview = {
   readonly collectionId: CollectionId
   readonly path: AbsolutePath
   readonly resolved: Count
+  readonly dropped: ReadonlyArray<DroppedEntry>
   readonly plan: ProjectionPlan
 }
 
@@ -79,11 +84,12 @@ const runPreview = Effect.fn("workflows/previewCollection.run")(function*(id: Co
     onSome: (row) => Effect.succeed(row)
   })
 
-  const entries = yield* engine.resolve(id)
-  const plan = planProjection(entries, collection.layout)
+  const resolved = yield* engine.resolve(id)
+  const plan = planProjection(resolved.entries, collection.layout)
 
   yield* Effect.annotateCurrentSpan({
-    "projection.resolved": entries.length,
+    "projection.resolved": resolved.entries.length,
+    "projection.dropped": resolved.dropped.length,
     "projection.planned": plan.specs.length,
     "projection.skipped": plan.skipped.length,
     "projection.collisions": plan.collisions.length
@@ -92,7 +98,8 @@ const runPreview = Effect.fn("workflows/previewCollection.run")(function*(id: Co
   return {
     collectionId: id,
     path: collection.path,
-    resolved: Count.make(entries.length),
+    resolved: Count.make(resolved.entries.length),
+    dropped: resolved.dropped,
     plan
   } satisfies ProjectionPreview
 })

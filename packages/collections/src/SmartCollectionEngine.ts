@@ -1,3 +1,4 @@
+import { ByteSize } from "@romserve/kernel"
 import { Context, Data, Effect, Layer, Option } from "effect"
 import { Library } from "./Library.ts"
 import { SmartCollectionRepository } from "./repository/SmartCollectionRepository.ts"
@@ -100,33 +101,100 @@ const takeTopN = (
   })
 }
 
-const fitToBudget = (
+/**
+ * What a collection resolved to, and what it cost. A size budget that quietly
+ * truncated would read as "everything fit"; the dropped list is how the caller
+ * can say otherwise.
+ */
+export type Resolution = {
+  readonly entries: ReadonlyArray<LibraryEntry>
+  readonly dropped: ReadonlyArray<DroppedEntry>
+}
+
+export type DroppedEntry = {
+  readonly entry: LibraryEntry
+  readonly reason: "over-budget"
+}
+
+export type FitOutcome =
+  | {
+    readonly _tag: "Fitted"
+    readonly taken: ReadonlyArray<LibraryEntry>
+    readonly dropped: ReadonlyArray<DroppedEntry>
+  }
+  | {
+    readonly _tag: "Overflow"
+    readonly mandatoryBytes: ByteSize
+    readonly budget: ByteSize
+  }
+
+/**
+ * Pack a collection into a byte budget.
+ *
+ * Favourites and whatever is being played go in first and are never traded
+ * away — those are promises to the user, not candidates. If they alone do not
+ * fit there is no honest answer, so it overflows rather than quietly breaking
+ * one of them.
+ *
+ * The rest is greedy in the order the query already put them, which is the
+ * order the user asked for. An optimal packer would fit marginally more and
+ * choose in ways nobody can explain.
+ */
+export const applyFit = (
   entries: ReadonlyArray<LibraryEntry>,
-  bytes: number
-): ReadonlyArray<LibraryEntry> =>
-  entries.reduce<{ readonly taken: ReadonlyArray<LibraryEntry>; readonly used: number }>(
-    (state, entry) =>
-      state.used + entry.sizeBytes > bytes
-        ? state
-        : { taken: [...state.taken, entry], used: state.used + entry.sizeBytes },
-    { taken: [], used: 0 }
-  ).taken
+  budget: ByteSize
+): FitOutcome => {
+  const mandatory = entries.filter(isPinned)
+  const mandatoryBytes = mandatory.reduce((sum, entry) => sum + entry.sizeBytes, 0)
+  if (mandatoryBytes > budget) {
+    return { _tag: "Overflow", mandatoryBytes: ByteSize.make(mandatoryBytes), budget }
+  }
+
+  // A running total, so the fold does not rebuild two arrays per entry — a
+  // collection can be 200k long.
+  const taken: Array<LibraryEntry> = []
+  const dropped: Array<DroppedEntry> = []
+  entries.filter((entry) => !isPinned(entry)).reduce((used, entry) => {
+    if (used + entry.sizeBytes > budget) {
+      dropped.push({ entry, reason: "over-budget" })
+      return used
+    }
+    taken.push(entry)
+    return used + entry.sizeBytes
+  }, mandatoryBytes)
+
+  // Kept in the query's order rather than mandatory-first, so the result reads
+  // the way the user asked for it.
+  const keep = new Set(taken.map((entry) => entry.sha1))
+  return {
+    _tag: "Fitted",
+    taken: entries.filter((entry) => isPinned(entry) || keep.has(entry.sha1)),
+    dropped
+  }
+}
 
 const applyOperator = (
-  entries: ReadonlyArray<LibraryEntry>,
+  resolution: Resolution,
   operator: Operator,
   seed: number
-): ReadonlyArray<LibraryEntry> => {
+): Resolution => {
+  const entries = resolution.entries
   switch (operator._tag) {
     case "TopN":
-      return takeTopN(entries, operator.n, operator.perSystem)
-    case "Fit":
-      return fitToBudget(entries, operator.bytes)
+      return { ...resolution, entries: takeTopN(entries, operator.n, operator.perSystem) }
+    case "Fit": {
+      const outcome = applyFit(entries, operator.bytes)
+      // An overflow leaves the collection untouched: the caller is told what it
+      // would have cost rather than handed a set with a promise broken in it.
+      return outcome._tag === "Fitted"
+        ? { entries: outcome.taken, dropped: [...resolution.dropped, ...outcome.dropped] }
+        : resolution
+    }
     case "Shuffle": {
-      if (!operator.keepPinned) return shuffled(entries, seed)
+      if (!operator.keepPinned) return { ...resolution, entries: shuffled(entries, seed) }
       const pinned = entries.filter(isPinned)
       const rest = entries.filter((c) => !isPinned(c))
-      return [...pinned, ...shuffled(rest, seed)]
+      return { ...resolution, entries: [...pinned, ...shuffled(rest, seed)] }
     }
   }
 }
@@ -137,7 +205,7 @@ const excludedIds = (query: QueryNode): ReadonlyArray<CollectionId> =>
 export class SmartCollectionEngine extends Context.Service<SmartCollectionEngine, {
   readonly resolve: (
     id: CollectionId
-  ) => Effect.Effect<ReadonlyArray<LibraryEntry>, CollectionCycle | CollectionNotFound | Error>
+  ) => Effect.Effect<Resolution, CollectionCycle | CollectionNotFound | Error>
 }>()("collections/SmartCollectionEngine") {
   static Default: Layer.Layer<
     SmartCollectionEngine,
@@ -160,10 +228,7 @@ export class SmartCollectionEngine extends Context.Service<SmartCollectionEngine
       const resolveWith = (
         id: CollectionId,
         visiting: ReadonlyArray<CollectionId>
-      ): Effect.Effect<
-        ReadonlyArray<LibraryEntry>,
-        CollectionCycle | CollectionNotFound | Error
-      > =>
+      ): Effect.Effect<Resolution, CollectionCycle | CollectionNotFound | Error> =>
         Effect.gen(function*() {
           yield* Effect.annotateCurrentSpan("collection.depth", visiting.length)
           if (visiting.includes(id)) {
@@ -174,7 +239,7 @@ export class SmartCollectionEngine extends Context.Service<SmartCollectionEngine
 
           const pool = collection.sourceId === null
             ? yield* library.entries()
-            : yield* resolveWith(collection.sourceId, trail)
+            : (yield* resolveWith(collection.sourceId, trail)).entries
 
           const filtered = collection.query.filters.reduce(applyLocalFilter, pool)
 
@@ -182,22 +247,29 @@ export class SmartCollectionEngine extends Context.Service<SmartCollectionEngine
             excludedIds(collection.query),
             (excludedId) => resolveWith(excludedId, trail)
           )
-          const excludedKeys = new Set(excluded.flat().map((entry) => entry.sha1))
+          const excludedKeys = new Set(
+            excluded.flatMap((resolution) => resolution.entries).map((entry) => entry.sha1)
+          )
 
           const remaining = filtered
             .filter((entry) => !excludedKeys.has(entry.sha1))
             .toSorted(byRatingThenSha1)
 
-          return collection.query.operators.reduce<ReadonlyArray<LibraryEntry>>(
-            (selected, operator) => applyOperator(selected, operator, collection.seed),
-            remaining
+          return collection.query.operators.reduce<Resolution>(
+            (resolution, operator) => applyOperator(resolution, operator, collection.seed),
+            { entries: remaining, dropped: [] }
           )
         })
 
       return {
         resolve: (id: CollectionId) =>
           resolveWith(id, []).pipe(
-            Effect.tap((resolved) => Effect.annotateCurrentSpan("entry.count", resolved.length)),
+            Effect.tap((resolved) =>
+              Effect.annotateCurrentSpan({
+                "entry.count": resolved.entries.length,
+                "entry.dropped": resolved.dropped.length
+              })
+            ),
             Effect.annotateSpans("collection.id", id),
             Effect.withSpan("collections/SmartCollectionEngine.resolve")
           )
