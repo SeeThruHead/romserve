@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@romserve/events": "workspace:*",
+    "@romserve/kernel": "workspace:*",
     "effect": "catalog:",
     "fast-xml-parser": "catalog:"
   },

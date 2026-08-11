@@ -9,6 +9,7 @@
   "dependencies": {
     "@effect/sql-sqlite-bun": "catalog:",
     "@romserve/events": "workspace:*",
+    "@romserve/kernel": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

@@ -8,10 +8,11 @@
   },
   "dependencies": {
     "@romserve/catalog": "workspace:*",
-    "@romserve/core": "workspace:*",
-    "effect": "catalog:",
     "@romserve/collections": "workspace:*",
-    "@romserve/targets": "workspace:*"
+    "@romserve/core": "workspace:*",
+    "@romserve/kernel": "workspace:*",
+    "@romserve/targets": "workspace:*",
+    "effect": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

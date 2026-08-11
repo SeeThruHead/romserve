@@ -4,3 +4,4 @@ toolchains:
 stack: "backend"
 dependsOn:
   - "events"
+  - "kernel"

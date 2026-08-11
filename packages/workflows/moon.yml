@@ -7,3 +7,4 @@ dependsOn:
   - "core"
   - "collections"
   - "targets"
+  - "kernel"

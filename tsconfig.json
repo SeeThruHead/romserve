@@ -30,6 +30,9 @@
       "path": "packages/firmware"
     },
     {
+      "path": "packages/kernel"
+    },
+    {
       "path": "packages/library"
     },
     {

@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-g93m
 tags: [architecture]
 ---
+
 # Illegal states: sentinels and boolean flags
 
 Four places where a null, a boolean, or two parallel containers encode a distinction a union should carry.
@@ -30,4 +31,3 @@ Four places where a null, a boolean, or two parallel containers encode a distinc
 - CasWriteResult is a union; the boolean is gone
 - TelemetryConfig cannot be disabled-with-an-endpoint
 - A projection entry cannot be both a link and a foreign file
-

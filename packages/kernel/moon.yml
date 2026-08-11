@@ -1,0 +1,4 @@
+language: "typescript"
+toolchains:
+  default: "node"
+stack: "backend"

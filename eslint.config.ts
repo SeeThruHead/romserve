@@ -53,6 +53,9 @@ export default tseslint.config(
           pattern: `packages/${name}/**`
         })),
         { type: "events", pattern: "packages/events/**" },
+        // kernel holds branded primitive Schemas only — no services, no IO.
+        // Deliberately not a domain, so every package may depend on it.
+        { type: "kernel", pattern: "packages/kernel/**" },
         { type: "server", pattern: "packages/server/**" },
         ...uiLayers.map((layer) => ({
           type: `ui-${layer.name}`,
