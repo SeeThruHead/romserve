@@ -34,7 +34,7 @@ const alreadyCorrect = (
 const occupied = (existing: Existing, spec: LinkSpec): boolean =>
   existing.get(spec.name)?._tag === "Foreign"
 
-const write = (
+export const writeLinks = (
   config: SymlinkProjectionConfig,
   root: AbsolutePath,
   specs: ReadonlyArray<LinkSpec>,
@@ -127,7 +127,7 @@ export const layer = (
         specs: ReadonlyArray<LinkSpec>,
         shouldPrune: boolean
       ): Effect.Effect<ProjectionReport, ProjectionFailure> =>
-        reportSpan(root, specs, write(config, root, specs, shouldPrune)).pipe(
+        reportSpan(root, specs, writeLinks(config, root, specs, shouldPrune)).pipe(
           Effect.provideService(ProjectionFs, filesystem)
         )
 

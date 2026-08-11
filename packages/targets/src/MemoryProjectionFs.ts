@@ -29,6 +29,11 @@ export const layer = (state: MemoryFsState): Layer.Layer<ProjectionFs> =>
 
     ensureDirectory: (root) => Effect.sync(() => void folderOf(state, root)),
 
+    write: (root, name) =>
+      Effect.sync(() => {
+        folderOf(state, root).set(name, { _tag: "Foreign", name })
+      }),
+
     link: (root, requests) =>
       Effect.sync(() => {
         const folder = folderOf(state, root)

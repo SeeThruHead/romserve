@@ -1,4 +1,4 @@
-import type { AbsolutePath, ByteSize, Count } from "@romserve/kernel"
+import type { AbsolutePath, ByteSize, Count, RelativePath } from "@romserve/kernel"
 import { Context, Data } from "effect"
 import type { Duration, Effect } from "effect"
 
@@ -12,6 +12,8 @@ export type RsyncOptions = {
   /** mtimes within this window count as unchanged. FAT32 stores them to 2s. */
   readonly modifyWindow: Duration.Duration
   readonly dryRun: boolean
+  /** Names left alone in both directions: never copied, never deleted. */
+  readonly exclude: ReadonlyArray<RelativePath>
 }
 
 export type RsyncReport = {

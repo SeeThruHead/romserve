@@ -1,7 +1,7 @@
 import * as NodeChildProcessSpawner from "@effect/platform-node-shared/NodeChildProcessSpawner"
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem"
 import * as NodePath from "@effect/platform-node-shared/NodePath"
-import { AbsolutePath } from "@romserve/kernel"
+import { AbsolutePath, RelativePath } from "@romserve/kernel"
 import { Duration, Effect, Layer, PlatformError } from "effect"
 import { ChildProcessSpawner } from "effect/unstable/process"
 import * as fs from "node:fs"
@@ -38,7 +38,8 @@ const defaults = {
   deleteExtraneous: false,
   followSymlinks: false,
   modifyWindow: Duration.seconds(2),
-  dryRun: false
+  dryRun: false,
+  exclude: []
 } as const
 
 const run = (overrides: Partial<RsyncOptions> = {}) =>
@@ -135,6 +136,19 @@ describe("Rsync", () => {
 
     expect(fs.lstatSync(path.join(destination, "Tetris.gb")).isSymbolicLink()).toBe(false)
     expect(fs.readFileSync(path.join(destination, "Tetris.gb"), "utf8")).toBe("rom")
+  })
+
+  test("an excluded name is neither copied nor deleted", async () => {
+    write(source, "Tetris.gb", "rom")
+    write(destination, ".romserve-projection", "")
+
+    const report = await run({
+      deleteExtraneous: true,
+      exclude: [RelativePath.make(".romserve-projection")]
+    })
+
+    expect(report.deleted).toBe(0)
+    expect(exists(".romserve-projection")).toBe(true)
   })
 
   test("a missing source directory fails with the exit code and stderr", async () => {

@@ -32,6 +32,11 @@ export class ProjectionFs extends Context.Service<ProjectionFs, {
     root: AbsolutePath
   ) => Effect.Effect<ReadonlyArray<ProjectionEntry>, ProjectionFailure>
   readonly ensureDirectory: (root: AbsolutePath) => Effect.Effect<void, ProjectionFailure>
+  readonly write: (
+    root: AbsolutePath,
+    name: RelativePath,
+    contents: string
+  ) => Effect.Effect<void, ProjectionFailure>
   readonly link: (
     root: AbsolutePath,
     requests: ReadonlyArray<LinkRequest>

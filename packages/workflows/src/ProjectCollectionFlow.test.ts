@@ -1,3 +1,6 @@
+import * as NodeChildProcessSpawner from "@effect/platform-node-shared/NodeChildProcessSpawner"
+import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem"
+import * as NodePath from "@effect/platform-node-shared/NodePath"
 import {
   collectionsMigrations,
   Library,
@@ -24,7 +27,13 @@ import {
   SystemSlug
 } from "@romserve/kernel"
 import type { ProjectionWriter } from "@romserve/targets"
-import { MemoryProjectionFs, NodeProjectionFs, SymlinkProjection } from "@romserve/targets"
+import {
+  MemoryProjectionFs,
+  NodeProjectionFs,
+  RsyncBinary,
+  RsyncProjection,
+  SymlinkProjection
+} from "@romserve/targets"
 import { Effect, Layer } from "effect"
 import * as fs from "node:fs"
 import * as os from "node:os"
@@ -125,6 +134,64 @@ const run = <A, E>(
       Effect.provide(Layer.mergeAll(base(entries), writer))
     ) as Effect.Effect<A, E>
   )
+
+const rsync = RsyncBinary.layer.pipe(
+  Layer.provide(
+    NodeChildProcessSpawner.layer.pipe(
+      Layer.provide(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))
+    )
+  )
+)
+
+const virtual = () =>
+  SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }).pipe(
+    Layer.provide(NodeProjectionFs.layer)
+  )
+
+const materialized = () =>
+  RsyncProjection.layer({
+    storeRoot: AbsolutePath.make(storeRoot),
+    stagingRoot: AbsolutePath.make(path.join(tmp, "staging"))
+  }).pipe(Layer.provide(Layer.mergeAll(NodeProjectionFs.layer, rsync)))
+
+// The abstraction proof: one body, one Layer swap. A virtual projection leaves
+// links into the CAS, a materialized one leaves the bytes; the flow cannot tell.
+describe.each([["virtual", virtual], ["materialized", materialized]])(
+  "projectCollection (%s)",
+  (_name, writer) => {
+    test("resolves, renders, and writes every resolved game", async () => {
+      const entries = [
+        entry(1),
+        entry(2, { system: SystemSlug.make("gb"), format: RomFormat.make("gb") })
+      ]
+      entries.forEach((c) => seedBlob(Number(c.sha1)))
+
+      const outcome = await run(
+        entries,
+        [collection(targetPath)],
+        writer(),
+        projectCollection(1 as CollectionId)
+      )
+
+      expect(outcome.resolved).toBe(2)
+      expect(outcome.report.created).toBe(2)
+      expect(outcome.report.failed).toEqual([])
+      expect(fs.existsSync(path.join(targetPath, "snes", "Game 1.sfc"))).toBe(true)
+      expect(fs.existsSync(path.join(targetPath, "gb", "Game 2.gb"))).toBe(true)
+    })
+
+    test("a rerun writes nothing", async () => {
+      const entries = [entry(1)]
+      entries.forEach((c) => seedBlob(Number(c.sha1)))
+      const rows = [collection(targetPath)]
+
+      await run(entries, rows, writer(), projectCollection(1 as CollectionId))
+      const second = await run(entries, rows, writer(), projectCollection(1 as CollectionId))
+
+      expect(second.report.created).toBe(0)
+    })
+  }
+)
 
 describe("projectCollection", () => {
   test("resolves, renders, and writes a projection", async () => {

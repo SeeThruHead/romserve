@@ -1,6 +1,6 @@
 ---
 id: rom-9t39
-status: open
+status: closed
 deps: [rom-htoz, rom-0vrq, rom-v27y]
 links: []
 created: 2026-08-09T20:16:52Z
@@ -63,3 +63,39 @@ It performs **no IO of its own**. It composes two injected services:
 
 Keeping `Rsync` separate means saves or anything else can use it later without
 dragging projection concepts along.
+
+## Outcome
+
+`RsyncProjection` is a `ProjectionWriter` supplied as a Layer over `ProjectionFs`
+and `Rsync`. It does no IO of its own. The orchestrator did not change.
+
+**Symlinks plus `-L`, never hard links.** The ticket offered hard links when the
+staging tree shares a filesystem with the CAS. It buys nothing: the destination
+is by definition a different filesystem — that is what materializing means — so
+rsync copies the bytes either way. Hard links would only save the `-L` flag, at
+the cost of a same-device check and a second staging strategy.
+
+**Staging is reconciled, not rebuilt.** It is the same `writeLinks` that
+`SymlinkProjection` uses, pointed at `stagingRoot`, so a second run rewrites only
+the links that changed.
+
+**The `--delete` guard is a marker file.** `.romserve-projection` is written into
+every target; a non-empty folder without one is refused with reason
+`not-a-projection` (added to `ProjectionFailure`). The marker is `--exclude`d
+rather than staged, which protects it from `--delete` and keeps it out of the
+transferred count — staging it instead made `created` off by one.
+
+`Rsync` gained an `exclude` option for that, which is generic: excluded names are
+neither copied nor deleted.
+
+**The report maps to what moved**, not what was asked: `created` is rsync's files
+transferred, `removed` its files deleted, `unchanged` the remainder.
+
+**A blob missing from the store fails the whole run.** `rsync -L` cannot
+dereference a link with nothing behind it and exits 23; that becomes a
+`ProjectionFailure`. The virtual projection deliberately leaves a dangling link
+instead — visible absence. Materialized has no equivalent, and a silently
+skipped game would be worse.
+
+**Abstraction proof:** `ProjectCollectionFlow.test.ts` runs the same two bodies
+through `describe.each` over virtual and materialized, changing only the Layer.

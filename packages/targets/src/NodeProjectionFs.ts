@@ -62,6 +62,16 @@ export const layer: Layer.Layer<ProjectionFs> = Layer.succeed(ProjectionFs)({
       catch: (cause) => cause instanceof ProjectionFailure ? cause : failure(root, cause)
     }),
 
+  write: (root, name, contents) =>
+    Effect.try({
+      try: () => {
+        const full = path.join(root, name)
+        fs.mkdirSync(path.dirname(full), { recursive: true })
+        fs.writeFileSync(full, contents)
+      },
+      catch: (cause) => failure(root, cause)
+    }),
+
   link: (root, requests) =>
     Effect.try({
       try: () => requests.map((request) => linkOne(root, request)),

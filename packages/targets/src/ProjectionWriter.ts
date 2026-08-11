@@ -7,7 +7,7 @@ export const CHUNK_SIZE = 5000
 
 export class ProjectionFailure extends Data.TaggedError("ProjectionFailure")<{
   readonly path: AbsolutePath
-  readonly reason: "unwritable" | "disk-full" | "not-a-directory"
+  readonly reason: "unwritable" | "disk-full" | "not-a-directory" | "not-a-projection"
   readonly detail: string
 }> {
   override get message(): string {

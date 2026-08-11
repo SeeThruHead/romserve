@@ -12,6 +12,9 @@ const argumentsFor = (options: RsyncOptions): ReadonlyArray<string> => [
   ...(options.followSymlinks ? ["-L"] : []),
   ...(options.deleteExtraneous ? ["--delete"] : []),
   ...(options.dryRun ? ["--dry-run"] : []),
+  // Excluded names are protected from --delete too, which is the point: the
+  // marker lives in the destination and must survive a prune.
+  ...options.exclude.map((name) => `--exclude=${name}`),
   `--modify-window=${Math.round(Duration.toSeconds(options.modifyWindow))}`,
   // stats2 reports created, deleted, transferred and bytes as four numbers.
   // --itemize-changes would answer the same question with a line per entry —
