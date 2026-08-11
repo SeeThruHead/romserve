@@ -1,6 +1,6 @@
 ---
 id: rom-prhb
-status: open
+status: closed
 deps: [rom-3ywg]
 links: []
 created: 2026-08-11T05:10:01Z
@@ -27,3 +27,11 @@ Fast-forward if master has not moved.
 - CI green on projection-slice at Forgejo
 - master contains the slice
 - The branch's work is described in the merge, not just listed
+
+## Outcome
+
+Merged via the Forgejo API as PR #1, rebase strategy, so master is a
+fast-forward of projection-slice with no merge commit. Head is 4f54979.
+
+CI was green on be3cdbd before the merge; run 59 on a throwaway branch proved
+the pipeline reports red, so green means something.
