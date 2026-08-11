@@ -32,3 +32,13 @@ Since there is no UI yet, the CLI also needs a way to create a collection to pro
 - project without --dry-run produces a real projection
 - collection create/list/show is enough to make a collection and project it without touching SQLite by hand
 - Exercised end to end in a test against a fixture library
+
+
+## End-to-end testing without filling this disk (user, overnight)
+
+A small subset can be imported with the **CAS on the NAS** and **SQLite local**.
+That gives a real projection over real ROMs without copying 88GB onto the Mac,
+and it exercises the write path that the dry-run measurement deliberately skips.
+
+Pick a genuinely small query — one system, or a top-N — and keep the store root
+under `/Volumes/sync/...`, database under `/private/tmp`.

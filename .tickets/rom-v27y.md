@@ -1,6 +1,6 @@
 ---
 id: rom-v27y
-status: open
+status: in_progress
 deps: []
 links: []
 created: 2026-08-11T03:24:59Z
@@ -32,3 +32,11 @@ Watch the inner loop: FileSystem operations are Effects, and 200k of them must n
 - FileSystem is required, never constructed, inside the package
 - Most SymlinkProjection tests run without touching disk; one integration test still writes real symlinks
 - ROMSERVE_PERF=1 perf test still passes, and the ticket records the before/after rate
+
+
+## Perf measurement conditions
+
+The before/after numbers must be taken back to back under the same load. The
+first baseline attempt ran while the rom-dk60 measurement was saturating CPU and
+SMB, and came out at ~8,200 links/sec against the 10k floor — contaminated, not
+a real regression. Re-baseline immediately before comparing.
