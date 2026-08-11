@@ -27,6 +27,7 @@ catalog:
   "@opentelemetry/sdk-trace-node": ^2.2.0
   "@opentelemetry/semantic-conventions": ^1.38.0
   "@effect/platform-bun": 4.0.0-beta.107
+  "@effect/platform-node-shared": 4.0.0-beta.107
   "@effect/sql-sqlite-bun": 4.0.0-beta.107
   "@eslint/js": ^10.0.1
   "@fast-check/vitest": ^0.4.0

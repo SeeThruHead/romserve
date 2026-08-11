@@ -9,6 +9,7 @@ knowledge: no queries, no ratings, no device concept.
 - `SymlinkProjection` — the virtual layer: per-file symlinks into the CAS
 - `ProjectionFs` — the filesystem access a projection needs, as a port
 - `NodeProjectionFs` / `MemoryProjectionFs` — its two implementations
+- `Rsync` — a wrapper around the rsync binary, and `RsyncBinary`, its layer
 - Collision detection and chunking, shared by every implementation
 
 ## Services
@@ -52,6 +53,35 @@ A projection does no IO itself; it asks this service. Two consequences:
 test without disk, so a parallel in-memory writer only tested code nobody runs.
 One integration test still writes real symlinks, and the perf test still uses
 real disk — those are the claims the memory layer cannot make.
+
+### `Rsync`
+
+```
+run(options: { source, destination, deleteExtraneous, followSymlinks, modifyWindow, dryRun })
+  => Effect<RsyncReport, RsyncFailure>
+```
+
+It knows nothing about projections, collections or ROMs — it moves the contents
+of one directory into another. It lives here rather than in a package of its own
+because targets is its only consumer; the moment saves needs it, it moves.
+
+- **Directories only, contents to contents.** rsync's trailing-slash rule
+  (`src` copies the folder, `src/` copies what is inside it) is the standard way
+  to bury a tree one level too deep. The service always appends the slash, so
+  that mistake cannot be made through it.
+- **`--info=stats2` for the report.** It gives created, deleted, transferred and
+  bytes as four numbers. `--itemize-changes` answers the same question with a
+  line per entry — 200k lines to re-derive totals rsync already counted.
+- **Exit codes stay meaningful.** 23 is a partial transfer, 24 is source files
+  that vanished mid-run; they arrive as distinct `reason`s alongside the code and
+  stderr rather than collapsing into a generic failure. A missing binary is not
+  an exit code at all — it is a spawn failure, reported as `not-installed`.
+- **`unsupported-rsync`** is what you get from an rsync too old for `--info`:
+  the copy happened but the totals cannot be read, and a made-up report would be
+  worse than an error.
+
+`ChildProcessSpawner` is required, never constructed. Tests run on Node and
+supply the Node spawner; Bun's is a re-export of it.
 
 ## Schemas
 
