@@ -298,3 +298,17 @@ describe("DatParser service", () => {
     expect(exit._tag).toBe("Failure")
   })
 })
+
+describe("a DAT with no name", () => {
+  test("is rejected rather than carrying an empty name forward", () => {
+    expect(() =>
+      parseDat(`<?xml version="1.0"?>
+<datafile>
+  <header><description>d</description><version>1</version></header>
+  <game name="g"><description>g</description>
+    <rom name="g.bin" size="1" crc="00000000"/>
+  </game>
+</datafile>`)
+    ).toThrow("has no <name>")
+  })
+})

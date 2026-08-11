@@ -10,7 +10,7 @@ import {
   RomTagRepository,
   SystemSlug
 } from "@romserve/catalog"
-import { CasWriter, Hasher, HasherLive } from "@romserve/core"
+import { CasWriter, type DatName, Hasher, HasherLive } from "@romserve/core"
 import { AbsolutePath, RelativePath } from "@romserve/kernel"
 import type { Sha1 } from "@romserve/kernel"
 import { type Classifier, ImportFlow } from "@romserve/workflows"
@@ -33,7 +33,7 @@ type PlanCommon = {
 
 export type MatchedPlan = PlanCommon & {
   readonly _tag: "Matched"
-  readonly datName: string
+  readonly datName: DatName
   readonly canonicalName: string
 }
 

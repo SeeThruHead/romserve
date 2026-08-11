@@ -2,6 +2,7 @@
 
 import { ByteSize, Crc32, Md5, Sha1 } from "@romserve/kernel"
 import type { DatFile, DatGame, DatHeader, DatRom } from "./parse.ts"
+import { requireDatName } from "./parse.ts"
 
 type Token =
   | { readonly type: "lparen" }
@@ -135,7 +136,7 @@ export const parseCmpDat = (text: string): DatFile => {
     i = end + 1
     if (nameTok.value === "clrmamepro") {
       header = {
-        name: getString(body, "name") ?? "",
+        name: requireDatName(getString(body, "name") ?? ""),
         description: getString(body, "description") ?? "",
         version: getString(body, "version") ?? ""
       }

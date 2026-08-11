@@ -9,6 +9,29 @@ import { parseCmpDat } from "./parse-cmp.ts"
 // Schemas — the canonical shape of a parsed DAT file
 // ---------------------------------------------------------------------------
 
+/**
+ * The name of a published DAT — "Nintendo - Super Nintendo Entertainment
+ * System". It identifies an artefact and is compared for equality, so it is
+ * branded.
+ *
+ * A game's title is not: two games may share one, nothing is looked up by it,
+ * and it exists to be shown to a person. That is the line — identity is
+ * branded, prose is a string.
+ */
+export const DatName = Schema.String
+  .check(Schema.isMinLength(1))
+  .pipe(Schema.brand("DatName"))
+export type DatName = typeof DatName.Type
+
+/**
+ * A DAT with no name cannot be used: the system a rom belongs to is read off it.
+ * Rejecting here beats carrying an empty string to whoever looks it up.
+ */
+export const requireDatName = (raw: string): DatName => {
+  if (raw === "") throw new Error("Not a valid DAT file: <header> has no <name>")
+  return DatName.make(raw)
+}
+
 export const DatRomSchema = Schema.Struct({
   name: Schema.String,
   size: ByteSize,
@@ -26,7 +49,7 @@ export const DatGameSchema = Schema.Struct({
 export type DatGame = typeof DatGameSchema.Type
 
 export const DatHeaderSchema = Schema.Struct({
-  name: Schema.String,
+  name: DatName,
   description: Schema.String,
   version: Schema.String
 })
@@ -103,7 +126,7 @@ export const parseDat = (xml: string): DatFile => {
 
   return {
     header: {
-      name: String(header["name"] ?? ""),
+      name: requireDatName(String(header["name"] ?? "")),
       description: String(header["description"] ?? ""),
       version: String(header["version"] ?? "")
     },

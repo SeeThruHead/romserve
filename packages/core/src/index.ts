@@ -26,6 +26,7 @@ export {
   DatGameSchema,
   type DatHeader,
   DatHeaderSchema,
+  DatName,
   DatParseError,
   DatParser,
   DatParserLive,

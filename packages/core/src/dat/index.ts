@@ -1,12 +1,12 @@
 // DatIndex — O(1) hash-to-game lookup across one or more DAT files
 
 import type { FileHashes } from "../hasher/hasher.ts"
-import type { DatFile, DatGame, DatRom } from "./parse.ts"
+import type { DatFile, DatGame, DatName, DatRom } from "./parse.ts"
 
 export type DatMatch = {
   readonly game: DatGame
   readonly rom: DatRom
-  readonly datName: string
+  readonly datName: DatName
 }
 
 export class DatIndex {

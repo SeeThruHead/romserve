@@ -61,7 +61,7 @@ need catalog's ids.
 
 **The three ratings became one value object.** `ratingIgdb` / `ratingMoby` /
 `ratingUser` were three parallel fields named after their sources, and every
-reader looked one up *by source* — which made `ratingOf` a chain of comparisons
+reader looked one up _by source_ — which made `ratingOf` a chain of comparisons
 and the fallback order a repeated `??` chain. They are now
 `ratings: { igdb, moby, user }` keyed by the same `RatingSource` the query
 filters use, so `ratingOf` is an index and the fallback lives in one named

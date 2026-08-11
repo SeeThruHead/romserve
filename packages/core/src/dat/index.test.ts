@@ -4,7 +4,7 @@ import { resolve } from "node:path"
 import { describe, expect, test } from "vitest"
 import type { FileHashes } from "../hasher/hasher.ts"
 import { DatIndex } from "./index.ts"
-import { type DatFile, parseDat } from "./parse.ts"
+import { type DatFile, DatName, parseDat } from "./parse.ts"
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -42,7 +42,7 @@ describe("DatIndex", () => {
 
     test("empty DatFile produces empty index", () => {
       const dat: DatFile = {
-        header: { name: "Empty", description: "Empty", version: "1" },
+        header: { name: DatName.make("Empty"), description: "Empty", version: "1" },
         games: []
       }
       const index = DatIndex.from(dat)
@@ -230,7 +230,7 @@ describe("DatIndex.identify", () => {
   const datOf = (
     roms: ReadonlyArray<{ sha1: string | null; md5: string | null; crc32: string }>
   ): DatFile => ({
-    header: { name: "Test", description: "Test", version: "1" },
+    header: { name: DatName.make("Test"), description: "Test", version: "1" },
     games: roms.map((rom, i) => ({
       name: `Game ${i}`,
       description: `Game ${i}`,
