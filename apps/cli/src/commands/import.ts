@@ -135,15 +135,22 @@ export const buildClassifier = (
 ): Classifier =>
 ({ hashes, path }) => {
   const match = catalog.identify(hashes)
-  const fromDat = Option.isSome(match) ? systemForDat(match.value.datName) : null
+  const common = {
+    sha1: hashes.sha1,
+    sourcePath: path,
+    sizeBytes: hashes.sizeBytes
+  }
+
+  if (Option.isNone(match)) {
+    return { _tag: "Unmatched", ...common, system, proposedTags: [] }
+  }
 
   return {
-    _tag: "Unmatched",
-    sha1: hashes.sha1,
-    system: fromDat ?? system,
-    sourcePath: path,
-    sizeBytes: hashes.sizeBytes,
-    proposedTags: Option.isSome(match) ? [TagString.make("source:dat")] : []
+    _tag: "Matched",
+    ...common,
+    system: systemForDat(match.value.datName) ?? system,
+    canonicalName: match.value.game.name,
+    tags: [TagString.make("source:dat")]
   }
 }
 

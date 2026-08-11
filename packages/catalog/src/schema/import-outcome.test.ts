@@ -1,7 +1,6 @@
 import { AbsolutePath, ByteSize, SystemSlug, TagString } from "@romserve/kernel"
 import { Schema } from "effect"
 import { describe, expect, test } from "vitest"
-import { GameId } from "../schema/primitives.ts"
 import { ImportOutcome, Matched, Unmatched } from "./import-outcome.ts"
 import type { Sha1 } from "./primitives.ts"
 
@@ -12,7 +11,7 @@ describe("ImportOutcome", () => {
     const m = {
       _tag: "Matched" as const,
       sha1,
-      gameId: GameId.make(42),
+      canonicalName: "The Legend of Zelda - A Link to the Past (USA)",
       system: SystemSlug.make("snes"),
       sourcePath: AbsolutePath.make("/roms/zelda.sfc"),
       sizeBytes: ByteSize.make(1024),

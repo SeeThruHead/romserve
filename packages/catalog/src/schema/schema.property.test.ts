@@ -97,10 +97,10 @@ describe("row round-trips", () => {
 const matchedArb = fc.record({
   _tag: fc.constant("Matched" as const),
   sha1: sha1Arb,
-  gameId: gameIdArb,
   system: systemSlugArb,
   sourcePath: fc.stringMatching(/^\/[a-z0-9._\-/]{1,40}$/).map(AbsolutePath.make),
   sizeBytes: fc.integer({ min: 0, max: 2 ** 32 }),
+  canonicalName: fc.string({ minLength: 1, maxLength: 60 }),
   tags: fc.array(tagArb, { maxLength: 10 })
 })
 

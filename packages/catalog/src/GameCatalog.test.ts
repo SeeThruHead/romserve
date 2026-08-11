@@ -12,9 +12,7 @@ import { ImportReviewRepository } from "./repository/ImportReviewRepository.ts"
 import { RomRepository } from "./repository/RomRepository.ts"
 import { RomTagRepository } from "./repository/RomTagRepository.ts"
 import type { ImportOutcome, Matched, Unmatched } from "./schema/import-outcome.ts"
-import { GameId } from "./schema/primitives.ts"
 import type { Sha1, TagString } from "./schema/primitives.ts"
-import type { Game } from "./schema/rows.ts"
 import { migrations as catalogMigrations } from "./sql/migrations/index.ts"
 import * as TestDatabase from "./testing/database.ts"
 
@@ -38,21 +36,11 @@ const tag = (v: string): TagString => v as TagString
 const matched = (c: string, gameId: number, path: string): Matched => ({
   _tag: "Matched",
   sha1: sha(c),
-  gameId: gameId as GameId,
+  canonicalName: `Game ${gameId} (World)`,
   system: SystemSlug.make("snes"),
   sizeBytes: ByteSize.make(1024),
   sourcePath: AbsolutePath.make(path),
   tags: [tag("region:usa"), tag("source:no-intro")]
-})
-
-const seedGame = (id: number): Game => ({
-  id: id as GameId,
-  title: `Game ${id}`,
-  system: SystemSlug.make("snes"),
-  year: null,
-  ratingIgdb: null,
-  ratingMoby: null,
-  ratingUser: null
 })
 
 const unmatched = (c: string, path: string): Unmatched => ({
@@ -65,16 +53,14 @@ const unmatched = (c: string, path: string): Unmatched => ({
 })
 
 describe("GameCatalog.persistImport", () => {
-  test("Matched outcome writes a roms row with game_id set + rom_tags", async () => {
+  test("Matched outcome writes a roms row carrying the DAT name, plus rom_tags", async () => {
     const result = await Effect.runPromise(
       Effect.gen(function*() {
         const catalog = yield* GameCatalog
-        const games = yield* GameRepository
         const sql = yield* Client.SqlClient
-        yield* games.upsert(seedGame(42))
         yield* catalog.persistImport([matched("a", 42, "/roms/zelda.sfc")])
-        const roms = yield* sql<{ sha1: string; gameId: number | null }>`
-          SELECT sha1, game_id AS "gameId" FROM roms
+        const roms = yield* sql<{ sha1: string; gameId: number | null; title: string | null }>`
+          SELECT sha1, game_id AS "gameId", display_name_override AS "title" FROM roms
         `
         const tags = yield* sql<{ sha1: string; tag: string; origin: string | null }>`
           SELECT sha1, tag, origin FROM rom_tags ORDER BY tag
@@ -84,7 +70,11 @@ describe("GameCatalog.persistImport", () => {
       }).pipe(Effect.provide(TestLayer))
     )
 
-    expect(result.roms).toEqual([{ sha1: sha("a"), gameId: GameId.make(42) }])
+    // No gameId: being identified by a DAT and being linked to a game row are
+    // different facts, and nothing produces game rows yet.
+    expect(result.roms).toEqual([
+      { sha1: sha("a"), gameId: null, title: "Game 42 (World)" }
+    ])
     expect(result.tags).toEqual([
       { sha1: sha("a"), tag: "region:usa", origin: "dat" },
       { sha1: sha("a"), tag: "source:no-intro", origin: "dat" }
@@ -190,9 +180,7 @@ describe("GameCatalog.persistImport", () => {
     const result = await Effect.runPromise(
       Effect.gen(function*() {
         const catalog = yield* GameCatalog
-        const games = yield* GameRepository
         const sql = yield* Client.SqlClient
-        yield* games.upsert(seedGame(1))
         yield* catalog.persistImport(outcomes)
         yield* catalog.persistImport(outcomes)
         const roms = yield* sql<{ n: number }>`SELECT COUNT(*) AS n FROM roms`
@@ -213,7 +201,6 @@ describe("GameCatalog.persistImport", () => {
 })
 
 const sha1Arb = fc.stringMatching(/^[a-f0-9]{40}$/)
-const gameIdArb = fc.integer({ min: 1, max: 1_000_000 })
 const systemSlugArb = fc.constantFrom("nes", "snes", "gb", "gbc", "gba", "genesis")
   .map(SystemSlug.make)
 const tagArb = fc.tuple(
@@ -225,10 +212,10 @@ const sourcePathArb = fc.stringMatching(/^\/[a-z0-9._\-/]{1,40}$/).map(AbsoluteP
 const matchedArb: fc.Arbitrary<Matched> = fc.record({
   _tag: fc.constant("Matched" as const),
   sha1: sha1Arb as fc.Arbitrary<Sha1>,
-  gameId: gameIdArb as fc.Arbitrary<GameId>,
   system: systemSlugArb,
   sourcePath: sourcePathArb,
   sizeBytes: fc.integer({ min: 0, max: 2 ** 32 }).map(ByteSize.make),
+  canonicalName: fc.string({ minLength: 1, maxLength: 60 }),
   tags: fc.array(tagArb as fc.Arbitrary<TagString>, { maxLength: 5 })
 })
 
@@ -250,28 +237,25 @@ const outcomesArb: fc.Arbitrary<ReadonlyArray<ImportOutcome>> = fc
 
 describe("GameCatalog.persistImport — invariant", () => {
   fcTest.prop([outcomesArb])(
-    "exactly one of {roms.game_id IS NOT NULL, import_review row} per sha1",
+    "exactly one of {roms has a canonical name, import_review row} per sha1",
     async (outcomes) => {
       const result = await Effect.runPromise(
         Effect.gen(function*() {
           const catalog = yield* GameCatalog
-          const games = yield* GameRepository
           const sql = yield* Client.SqlClient
-          yield* Effect.forEach(
-            outcomes.filter((o) => o._tag === "Matched"),
-            (o) => games.upsert(seedGame(o.gameId))
-          )
           yield* catalog.persistImport(outcomes)
-          const romsRows = yield* sql<{ sha1: string; gameId: number | null }>`
-            SELECT sha1, game_id AS "gameId" FROM roms
+          const romsRows = yield* sql<{ sha1: string; title: string | null }>`
+            SELECT sha1, display_name_override AS "title" FROM roms
           `
           const reviewRows = yield* sql<{ sha1: string }>`SELECT sha1 FROM import_review`
           return { romsRows, reviewRows }
         }).pipe(Effect.provide(TestLayer))
       )
 
+      // Identified shows as a canonical name on the rom, which is what a DAT
+      // actually gives us.
       const romMatched = new Set(
-        result.romsRows.filter((r) => r.gameId !== null).map((r) => r.sha1)
+        result.romsRows.filter((r) => r.title !== null).map((r) => r.sha1)
       )
       const reviewed = new Set(result.reviewRows.map((r) => r.sha1))
 

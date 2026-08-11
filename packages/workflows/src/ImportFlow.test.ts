@@ -1,6 +1,5 @@
 import {
   GameCatalog,
-  type GameId,
   type ImportOutcome,
   type Sha1 as CatalogSha1,
   TagString
@@ -86,7 +85,7 @@ const buildClassifier = async (): Promise<{
       return {
         _tag: "Matched",
         sha1: hashes.sha1 as CatalogSha1,
-        gameId: gid as GameId,
+        canonicalName: `Game ${gid} (World)`,
         system: SystemSlug.make("snes"),
         sourcePath: p,
         sizeBytes: hashes.sizeBytes,
@@ -149,7 +148,7 @@ describe("ImportFlow.importDirectory", () => {
     matched.forEach((m) => {
       expect(m._tag).toBe("Matched")
       if (m._tag === "Matched") {
-        expect(m.gameId).toBeGreaterThanOrEqual(100)
+        expect(m.canonicalName).toMatch(/^Game \d+ \(World\)$/)
       }
     })
   })

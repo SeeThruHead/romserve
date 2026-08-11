@@ -36,12 +36,11 @@ export class GameCatalog extends Context.Service<GameCatalog, {
       const writeMatched = (o: Matched): Effect.Effect<void, Schema.SchemaError | SqlError> =>
         Effect.gen(function*() {
           const rom: Rom = {
-            _tag: "Identified",
+            _tag: "Unidentified",
             sha1: o.sha1,
-            gameId: o.gameId,
             system: o.system,
             sourcePath: o.sourcePath,
-            displayNameOverride: null,
+            displayNameOverride: o.canonicalName,
             part: null,
             sizeBytes: o.sizeBytes,
             format: formatFromPath(o.sourcePath)

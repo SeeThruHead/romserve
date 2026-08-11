@@ -1,6 +1,6 @@
 ---
 id: rom-8p8b
-status: open
+status: closed
 deps: [rom-29sa]
 links: []
 created: 2026-08-11T04:26:30Z
@@ -35,3 +35,34 @@ Titles come from DatGame.name, which is the No-Intro canonical name including it
 - LibraryEntry.title is the DAT's canonical name, not the filename
 - A file no DAT knows still gets a title from its filename
 - Verified against real files with the bundled DATs, not a fixture
+
+## Outcome
+
+`Matched` now carries `canonicalName` — what the DAT publishes — and
+`GameCatalog` writes it to `roms.display_name_override`, which
+`CatalogLibrary` already preferred over the filename.
+
+**No games row, and `Matched` lost its `gameId`.** Being identified by a DAT and
+being linked to a game are different facts. The first is what a hash lookup
+answers; the second needs game-level metadata — year, ratings, multi-disc
+grouping — that nothing produces yet. `Matched` used to carry a `gameId` that
+pointed at a row which was never written, so the catalog's own invariant
+("exactly one of game_id set, review row") was measuring a fiction. That
+invariant now keys on the canonical name, which is the fact we actually have.
+
+Games rows come when there is game-level metadata to hang on them. A game row
+whose only content is a title copied from the rom earns nothing.
+
+A file no DAT knows keeps its filename as its title and still goes to review.
+
+### Verified against the real collection
+
+554 real Game Boy roms, shipped DATs, no edits:
+
+```
+roms 554   with a DAT title 551   import_review 3
+```
+
+A top-6 projection renders No-Intro names — `Joshua & the Battle of Jericho
+(USA)`, `Mick & Mack as the Global Gladiators (USA) (Proto)` — and materializes
+6 real files, 672 KiB.

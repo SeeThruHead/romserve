@@ -1,13 +1,23 @@
 import { AbsolutePath, ByteSize } from "@romserve/kernel"
 import { Schema } from "effect"
-import { GameId, Sha1, SystemSlug, TagString } from "./primitives.ts"
+import { Sha1, SystemSlug, TagString } from "./primitives.ts"
 
+/**
+ * A DAT recognised the file and gave us the name it publishes for it.
+ *
+ * There is no gameId here. Being identified by a DAT and being linked to a game
+ * row are different facts: the first is what a hash lookup answers, the second
+ * needs game-level metadata — year, ratings, multi-disc grouping — that no
+ * workflow produces yet. Carrying a gameId that points at nothing was worse
+ * than not carrying one.
+ */
 export const Matched = Schema.TaggedStruct("Matched", {
   sha1: Sha1,
-  gameId: GameId,
   system: SystemSlug,
   sourcePath: AbsolutePath,
   sizeBytes: ByteSize,
+  /** What the DAT calls this game, e.g. "Blazing Lazers (USA)". */
+  canonicalName: Schema.String.check(Schema.isMinLength(1)),
   tags: Schema.Array(TagString)
 })
 export type Matched = typeof Matched.Type

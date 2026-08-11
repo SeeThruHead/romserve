@@ -102,7 +102,9 @@ describe("persistentImport", () => {
       const reviews = db.query("SELECT sha1 FROM import_review ORDER BY sha1").all() as Array<{
         sha1: string
       }>
-      expect(reviews.map((r) => r.sha1).toSorted()).toEqual([HELLO_SHA1, UNKNOWN_SHA1].toSorted())
+      // Review is for what could not be identified. hello.txt is in the DAT,
+      // so it is catalogued and nothing is asked of the user.
+      expect(reviews.map((r) => r.sha1)).toEqual([UNKNOWN_SHA1])
     } finally {
       db.close()
     }
