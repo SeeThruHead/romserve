@@ -25,21 +25,33 @@ describe("ImportOutcome", () => {
       _tag: "Unmatched" as const,
       sha1,
       sourcePath: AbsolutePath.make("/roms/hacks/kaizo.sfc"),
-      proposedSystem: SystemSlug.make("snes"),
+      system: SystemSlug.make("snes"),
       proposedTags: ["source:romhack" as const]
     }
     expect(Schema.decodeUnknownSync(ImportOutcome)(u)).toEqual(u)
   })
 
-  test("decodes an Unmatched outcome with no inference (empty proposals)", () => {
+  // Unmatched means no DAT recognised it, not that we do not know where it goes.
+  test("decodes an Unmatched outcome, which still carries its system", () => {
     const u = {
       _tag: "Unmatched" as const,
       sha1,
+      system: SystemSlug.make("snes"),
       sourcePath: AbsolutePath.make("/roms/mystery.bin"),
-      proposedSystem: null,
       proposedTags: []
     }
     expect(Schema.decodeUnknownSync(ImportOutcome)(u)).toEqual(u)
+  })
+
+  test("Unmatched without a system is rejected", () => {
+    expect(() =>
+      Schema.decodeUnknownSync(Unmatched)({
+        _tag: "Unmatched",
+        sha1,
+        sourcePath: "/roms/mystery.bin",
+        proposedTags: []
+      })
+    ).toThrow()
   })
 
   test("Matched without gameId is rejected", () => {
@@ -59,7 +71,7 @@ describe("ImportOutcome", () => {
       _tag: "Unmatched",
       sha1,
       sourcePath: AbsolutePath.make("/x"),
-      proposedSystem: null,
+      system: SystemSlug.make("snes"),
       proposedTags: []
     }
     expect(u.sha1).toBe(sha1)
@@ -71,7 +83,7 @@ describe("ImportOutcome", () => {
         _tag: "Matched",
         sha1,
         sourcePath: AbsolutePath.make("/x"),
-        proposedSystem: null,
+        system: null,
         proposedTags: []
       })
     ).toThrow()

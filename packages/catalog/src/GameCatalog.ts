@@ -57,28 +57,26 @@ export class GameCatalog extends Context.Service<GameCatalog, {
 
       const writeUnmatched = (o: Unmatched): Effect.Effect<void, Schema.SchemaError | SqlError> =>
         Effect.gen(function*() {
-          // Rom.system is non-nullable; when inference provides no system we
-          // cannot materialize the roms row. The import_review row carries the
-          // sha1 either way, which is what the invariant hangs on.
-          if (o.proposedSystem !== null) {
-            const rom: Rom = {
-              _tag: "Unidentified",
-              sha1: o.sha1,
-              system: o.proposedSystem,
-              sourcePath: o.sourcePath,
-              displayNameOverride: null,
-              part: null,
-              sizeBytes: 0,
-              format: formatFromPath(o.sourcePath)
-            }
-            yield* roms.upsert(rom)
+          // Every scanned file enters the catalog. Failing to identify it is a
+          // fact about the DATs, not a reason to lose the rom.
+          const rom: Rom = {
+            _tag: "Unidentified",
+            sha1: o.sha1,
+            system: o.system,
+            sourcePath: o.sourcePath,
+            displayNameOverride: null,
+            part: null,
+            sizeBytes: 0,
+            format: formatFromPath(o.sourcePath)
           }
+          yield* roms.upsert(rom)
+
           const existing = yield* reviews.findBySha1(o.sha1)
           if (Option.isNone(existing)) {
             yield* reviews.insert({
               sha1: o.sha1,
               sourcePath: o.sourcePath,
-              proposedSystem: o.proposedSystem,
+              proposedSystem: o.system,
               proposedTags: o.proposedTags,
               discoveredAt: Iso8601.make(new Date().toISOString())
             })

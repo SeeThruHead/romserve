@@ -1,6 +1,6 @@
 import { DatCatalogLive } from "@romserve/catalog"
 import { HasherLive } from "@romserve/core"
-import { AbsolutePath } from "@romserve/kernel"
+import { AbsolutePath, SystemSlug } from "@romserve/kernel"
 import { Database } from "bun:sqlite"
 import { Effect } from "effect"
 import { randomBytes } from "node:crypto"
@@ -68,7 +68,8 @@ describe("persistentImport", () => {
       persistentImport(AbsolutePath.make(ROMS_DIR), {
         storeRoot: AbsolutePath.make(storeRoot),
         db: AbsolutePath.make(dbPath),
-        catalogDir: AbsolutePath.make(CATALOG_DIR)
+        catalogDir: AbsolutePath.make(CATALOG_DIR),
+        system: SystemSlug.make("snes")
       })
     )
 
@@ -82,9 +83,14 @@ describe("persistentImport", () => {
         system: string
         game_id: number | null
       }>
-      expect(roms).toEqual([
-        { sha1: HELLO_SHA1, system: "snes", game_id: null }
-      ])
+      // Every scanned file, identified or not. Failing to match a DAT is a
+      // fact about the DATs, not a reason to lose the rom.
+      expect(roms.toSorted((a, b) => a.sha1.localeCompare(b.sha1))).toEqual(
+        [
+          { sha1: HELLO_SHA1, system: "snes", game_id: null },
+          { sha1: UNKNOWN_SHA1, system: "snes", game_id: null }
+        ].toSorted((a, b) => a.sha1.localeCompare(b.sha1))
+      )
 
       const reviews = db.query("SELECT sha1 FROM import_review ORDER BY sha1").all() as Array<{
         sha1: string
@@ -100,7 +106,8 @@ describe("persistentImport", () => {
       persistentImport(AbsolutePath.make(ROMS_DIR), {
         storeRoot: AbsolutePath.make(storeRoot),
         db: AbsolutePath.make(dbPath),
-        catalogDir: AbsolutePath.make(CATALOG_DIR)
+        catalogDir: AbsolutePath.make(CATALOG_DIR),
+        system: SystemSlug.make("snes")
       })
     )
     const firstStore = await listStore(storeRoot)
@@ -110,7 +117,8 @@ describe("persistentImport", () => {
       persistentImport(AbsolutePath.make(ROMS_DIR), {
         storeRoot: AbsolutePath.make(storeRoot),
         db: AbsolutePath.make(dbPath),
-        catalogDir: AbsolutePath.make(CATALOG_DIR)
+        catalogDir: AbsolutePath.make(CATALOG_DIR),
+        system: SystemSlug.make("snes")
       })
     )
     const secondStore = await listStore(storeRoot)

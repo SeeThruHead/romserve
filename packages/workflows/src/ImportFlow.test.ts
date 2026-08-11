@@ -96,7 +96,7 @@ const buildClassifier = async (): Promise<{
       _tag: "Unmatched",
       sha1: hashes.sha1 as CatalogSha1,
       sourcePath: p,
-      proposedSystem: null,
+      system: SystemSlug.make("snes"),
       proposedTags: []
     }
   }

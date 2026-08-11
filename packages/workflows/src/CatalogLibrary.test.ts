@@ -42,7 +42,7 @@ const classify: Classifier = ({ hashes, path: source }) => ({
   _tag: "Unmatched",
   sha1: hashes.sha1,
   sourcePath: source,
-  proposedSystem: SystemSlug.make("snes"),
+  system: SystemSlug.make("snes"),
   proposedTags: []
 })
 

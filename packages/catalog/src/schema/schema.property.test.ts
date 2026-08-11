@@ -107,7 +107,7 @@ const unmatchedArb = fc.record({
   _tag: fc.constant("Unmatched" as const),
   sha1: sha1Arb,
   sourcePath: fc.stringMatching(/^\/[a-z0-9._\-/]{1,40}$/).map(AbsolutePath.make),
-  proposedSystem: fc.option(systemSlugArb, { nil: null }),
+  system: systemSlugArb,
   proposedTags: fc.array(tagArb, { maxLength: 10 })
 })
 

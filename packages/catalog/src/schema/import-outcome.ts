@@ -11,10 +11,15 @@ export const Matched = Schema.TaggedStruct("Matched", {
 })
 export type Matched = typeof Matched.Type
 
+/**
+ * Unmatched means no DAT recognised the file, not that we have no idea what it
+ * is. The system comes from the import — the source directory or `--system` —
+ * so it is known either way, and the rom belongs in the catalog either way.
+ */
 export const Unmatched = Schema.TaggedStruct("Unmatched", {
   sha1: Sha1,
+  system: SystemSlug,
   sourcePath: AbsolutePath,
-  proposedSystem: Schema.NullOr(SystemSlug),
   proposedTags: Schema.Array(TagString)
 })
 export type Unmatched = typeof Unmatched.Type

@@ -7,11 +7,17 @@ import {
   ImportReviewRepository,
   packagedDatsDir,
   RomRepository,
-  RomTagRepository,
-  SystemSlug
+  RomTagRepository
 } from "@romserve/catalog"
-import { CasWriter, type DatName, Hasher, HasherLive } from "@romserve/core"
-import { AbsolutePath, RelativePath } from "@romserve/kernel"
+import { CasWriter, Hasher, HasherLive } from "@romserve/core"
+import type { DatName } from "@romserve/core"
+import {
+  AbsolutePath,
+  canonicalSystem,
+  RelativePath,
+  SystemSlug,
+  TagString
+} from "@romserve/kernel"
 import type { Sha1 } from "@romserve/kernel"
 import { type Classifier, ImportFlow } from "@romserve/workflows"
 import { Console, Effect, Layer, Option, Schema } from "effect"
@@ -19,7 +25,7 @@ import * as Argument from "effect/unstable/cli/Argument"
 import * as Command from "effect/unstable/cli/Command"
 import * as Flag from "effect/unstable/cli/Flag"
 import { mkdir, readdir } from "node:fs/promises"
-import { dirname, join, relative } from "node:path"
+import { basename, dirname, join, relative } from "node:path"
 import * as Database from "../platform/database.ts"
 import * as Migrator from "../platform/migrator.ts"
 import { defaultDb, defaultStoreRoot } from "./paths.ts"
@@ -119,27 +125,24 @@ export const renderPlan = (plans: ReadonlyArray<ImportPlan>): string => {
 // ---------------------------------------------------------------------------
 // Persistent import — wires ImportFlow to CAS + sqlite catalog.
 //
-// The classifier here ignores DAT matches for gameId/tag assignment because
-// no workflow yet seeds `games` rows from DATs. Every outcome is emitted as
-// Unmatched; the DAT lookup is only used to carry a SystemSlug-validated
-// proposedSystem into `roms` for files whose DAT header names a real slug.
+// Every outcome is emitted as Unmatched: no workflow seeds `games` rows from
+// DATs yet, so there is no gameId to hand over. The DAT lookup still runs, and
+// what it finds is recorded as a tag; what it cannot do is decide the system.
 // ---------------------------------------------------------------------------
 
-const decodeSystemSlug = Schema.decodeUnknownOption(SystemSlug)
-
-const buildClassifier = (catalog: DatCatalog["Service"]): Classifier => ({ path, hashes }) => {
-  const match = catalog.identify(hashes)
-  const proposedSystem = Option.isSome(match)
-    ? Option.getOrNull(decodeSystemSlug(match.value.datName))
-    : null
-  return {
-    _tag: "Unmatched",
-    sha1: hashes.sha1,
-    sourcePath: path,
-    proposedSystem,
-    proposedTags: []
-  }
-}
+const buildClassifier = (
+  catalog: DatCatalog["Service"],
+  system: SystemSlug
+): Classifier =>
+({ hashes, path }) => ({
+  _tag: "Unmatched",
+  sha1: hashes.sha1,
+  system,
+  sourcePath: path,
+  proposedTags: Option.isSome(catalog.identify(hashes))
+    ? [TagString.make("source:dat")]
+    : []
+})
 
 const Repositories = Layer.mergeAll(
   RomRepository.Default,
@@ -153,6 +156,7 @@ export type PersistentImportConfig = {
   readonly storeRoot: AbsolutePath
   readonly db: AbsolutePath
   readonly catalogDir: AbsolutePath
+  readonly system: SystemSlug
 }
 
 export const persistentImport = (
@@ -164,7 +168,7 @@ export const persistentImport = (
     yield* Effect.promise(() => mkdir(config.storeRoot, { recursive: true }))
 
     const datCatalog = yield* DatCatalog
-    const classify = buildClassifier(datCatalog)
+    const classify = buildClassifier(datCatalog, config.system)
 
     const persistentLayer = ImportFlow.layer({ classify }).pipe(
       Layer.provide(HasherLive),
@@ -195,6 +199,33 @@ const catalogFlag = Flag.directory("catalog", { mustExist: true }).pipe(
   Flag.optional
 )
 
+const systemFlag = Flag.string("system").pipe(
+  Flag.withDescription(
+    "System these roms belong to (defaults to the name of the directory being imported)."
+  ),
+  Flag.optional
+)
+
+/**
+ * The system is the importer's to decide, not the DAT's. The user's collection
+ * is organised by slug already, so the directory name is right almost always,
+ * and `--system` covers when it is not.
+ */
+const systemFor = (
+  dir: AbsolutePath,
+  override: Option.Option<string>
+): Effect.Effect<SystemSlug, Error> => {
+  const raw = Option.getOrElse(override, () => basename(dir))
+  const system = canonicalSystem(raw)
+  return system === null
+    ? Effect.fail(
+      new Error(
+        `"${raw}" is not a system romserve knows. Pass --system with one of the EmulationStation names, e.g. --system snes.`
+      )
+    )
+    : Effect.succeed(system)
+}
+
 const dryRunFlag = Flag.boolean("dry-run").pipe(
   Flag.withDescription("Print the import plan without writing anything.")
 )
@@ -218,9 +249,10 @@ export const importCommand = Command.make(
     catalog: catalogFlag,
     dryRun: dryRunFlag,
     storeRoot: storeRootFlag,
-    db: dbFlag
+    db: dbFlag,
+    system: systemFlag
   },
-  ({ catalog, db, dir: rawDir, dryRun, storeRoot }) => {
+  ({ catalog, db, dir: rawDir, dryRun, storeRoot, system }) => {
     const dir = AbsolutePath.make(rawDir)
     const catalogDir = Option.getOrElse(catalog, packagedDatsDir)
     const traced = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
@@ -249,13 +281,15 @@ export const importCommand = Command.make(
       )
     }
     return traced(Effect.gen(function*() {
+      const slug = yield* systemFor(dir, system)
       yield* persistentImport(dir, {
         storeRoot: AbsolutePath.make(storeRoot),
         db: AbsolutePath.make(db),
-        catalogDir: AbsolutePath.make(catalogDir)
+        catalogDir: AbsolutePath.make(catalogDir),
+        system: slug
       })
       yield* Console.log(
-        `Imported ${dir} → store=${storeRoot}, db=${db}.`
+        `Imported ${dir} as ${slug} → store=${storeRoot}, db=${db}.`
       )
     }))
   }

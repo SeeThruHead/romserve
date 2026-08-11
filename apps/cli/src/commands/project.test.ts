@@ -1,5 +1,5 @@
 import { CollectionId, SmartCollection, SmartCollectionRepository } from "@romserve/collections"
-import { AbsolutePath } from "@romserve/kernel"
+import { AbsolutePath, SystemSlug } from "@romserve/kernel"
 import { Effect, Layer, Schema } from "effect"
 import * as fs from "node:fs"
 import * as os from "node:os"
@@ -71,7 +71,8 @@ const importFixtures = () =>
     persistentImport(romsDir, {
       storeRoot: AbsolutePath.make(config.storeRoot),
       db: AbsolutePath.make(config.db),
-      catalogDir
+      catalogDir,
+      system: SystemSlug.make("snes")
     }) as Effect.Effect<void>
   )
 

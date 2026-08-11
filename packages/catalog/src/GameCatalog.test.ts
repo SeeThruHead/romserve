@@ -58,7 +58,7 @@ const unmatched = (c: string, path: string): Unmatched => ({
   _tag: "Unmatched",
   sha1: sha(c),
   sourcePath: AbsolutePath.make(path),
-  proposedSystem: SystemSlug.make("snes"),
+  system: SystemSlug.make("snes"),
   proposedTags: [tag("source:romhack")]
 })
 
@@ -233,7 +233,7 @@ const unmatchedArb: fc.Arbitrary<Unmatched> = fc.record({
   _tag: fc.constant("Unmatched" as const),
   sha1: sha1Arb as fc.Arbitrary<Sha1>,
   sourcePath: sourcePathArb,
-  proposedSystem: fc.option(systemSlugArb, { nil: null }),
+  system: systemSlugArb,
   proposedTags: fc.array(tagArb as fc.Arbitrary<TagString>, { maxLength: 5 })
 })
 
