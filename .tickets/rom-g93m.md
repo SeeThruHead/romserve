@@ -1,6 +1,6 @@
 ---
 id: rom-g93m
-status: open
+status: closed
 deps: [rom-p314]
 links: []
 created: 2026-08-11T01:59:40Z
@@ -111,3 +111,65 @@ Full sweep of `packages/*/src` and `apps/*/src` (UI design tokens excluded — t
 | `rom-lbbr` | Illegal states: sentinels and boolean flags (4 sites)                       |
 
 **Deliberately left as plain types**, recorded so they are not "fixed" later: free text (`title`, `name`, `detail`, DAT `description`), `MemoryProjectionState` (a `Map`, test infrastructure), `Classifier` (a function type — cannot be a Schema), `ImportFlowError` (a union of `Data.TaggedError` classes, already idiomatic), and `packages/ui` design tokens.
+
+## Closing — 2026-08-11
+
+All nine children closed, plus rom-dtb4 (`DatName`) which the audit's own
+"typed as free text for now" note turned into a follow-up.
+
+### What the sweep looks like now
+
+- No `/^[a-f0-9]{40}$/` outside the kernel.
+- `Sha1`, `Crc32`, `Md5` are three brands. Passing one where another belongs is a
+  compile error, in the one place where confusing them corrupts the CAS.
+- `SystemSlug` has one definition, in the kernel.
+- No bare `sha1:`/`crc32:`/`md5:`/`system:`/`sourcePath:` string field remains in
+  `packages/*/src` or `apps/*/src`.
+- `SmartCollection` splits virtual from materialized so a size budget on a
+  virtual collection is untypeable rather than merely rejected. `ImportPlan` is a
+  tagged union. `Rom` is `Identified | Unidentified`.
+
+### Closed last, in this pass
+
+`DatIndex` and `DatCatalog` still took `sha1: string`, `crc32: string`,
+`md5: string` — the audit's own worst-case class, at the identification
+boundary, surviving because they are lookup arguments rather than struct fields.
+They now take the brands, and `DatCatalogLive` takes an `AbsolutePath`.
+
+That deleted three tests. "SHA1 lookup is case-insensitive" and its CRC32 and MD5
+twins existed because callers passed raw uppercase DAT hex; a `Sha1` is lowercase
+by construction, so the `.toLowerCase()` inside each lookup was defending against
+a value the type no longer permits. The defence and its tests are gone.
+
+### Deliberately not done: the struct-to-Schema conversions
+
+The epic's first list — `FileHashes`, `DatMatch`, `CasWriteInput`/`Result`/`Item`,
+`HashedFile`, `ProjectionPlan`, `SkippedCandidate`, `PlannedCollision`,
+`Collisions` — are still plain TS types whose **fields** are branded kernel
+Schemas. They were left that way on purpose:
+
+- None is persisted or returned across a process boundary. They are arguments and
+  return values of in-process functions.
+- What a Schema buys is decode from unknown input and encode to a wire. Neither
+  applies: every one of these is constructed in TypeScript from already-decoded
+  values, so a Schema would add a validation pass that can only re-check what the
+  branded fields already guarantee.
+- The things that *are* persisted or crossing a wire — `DomainEvent`,
+  `ContentAdded`, every row schema, `LinkSpec`, `ProjectionReport`,
+  `ImportOutcome`, `SmartCollection` — are Schemas, with round-trip property
+  tests.
+
+`workflows/SyncOutcome` is gone: "sync" left the ubiquitous language, and its
+replacement `ProjectionOutcome` is composed of schema'd parts.
+
+If the intent was Schemas everywhere regardless of whether anything decodes them,
+this is the one item to reopen — it is a judgement call, and it is recorded here
+rather than quietly dropped.
+
+### Still plain, and why
+
+Free text stays `string`: a game `title`, a collection `name`, a failure
+`detail`, a DAT `description`. Concatenating two titles really does produce a
+title. `Classifier` is a function type and cannot be a Schema. `ImportFlowError`
+is a union of `Data.TaggedError` classes, already the idiomatic representation.
+`packages/ui` design tokens are styling constants, not domain values.

@@ -14,7 +14,7 @@ describe("dry-run import", () => {
   test("classifies a matched and an unknown file", async () => {
     const plan = await Effect.runPromise(
       dryRunImport(AbsolutePath.make(romsDir)).pipe(
-        Effect.provide(DatCatalogLive(catalogDir)),
+        Effect.provide(DatCatalogLive(AbsolutePath.make(catalogDir))),
         Effect.provide(HasherLive)
       )
     )
@@ -37,7 +37,7 @@ describe("dry-run import", () => {
   test("renderPlan returns a non-empty multi-line table", async () => {
     const plan = await Effect.runPromise(
       dryRunImport(AbsolutePath.make(romsDir)).pipe(
-        Effect.provide(DatCatalogLive(catalogDir)),
+        Effect.provide(DatCatalogLive(AbsolutePath.make(catalogDir))),
         Effect.provide(HasherLive)
       )
     )

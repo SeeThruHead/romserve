@@ -1,3 +1,4 @@
+import { AbsolutePath, Crc32, Md5, Sha1 } from "@romserve/kernel"
 import { Effect, Option } from "effect"
 import { resolve } from "node:path"
 import { describe, expect, test } from "vitest"
@@ -11,7 +12,8 @@ const mixedFixtureDir = resolve(
 const runWith = <A, E>(
   root: string,
   program: Effect.Effect<A, E, DatCatalog>
-): Promise<A> => Effect.runPromise(program.pipe(Effect.provide(DatCatalogLive(root))))
+): Promise<A> =>
+  Effect.runPromise(program.pipe(Effect.provide(DatCatalogLive(AbsolutePath.make(root)))))
 
 describe("DatCatalog — mixed XML + CMP fixture dir", () => {
   test("loads both systems", async () => {
@@ -30,7 +32,7 @@ describe("DatCatalog — mixed XML + CMP fixture dir", () => {
       mixedFixtureDir,
       Effect.gen(function*() {
         const cat = yield* DatCatalog
-        return cat.lookupBySha1("3333333333333333333333333333333333333333")
+        return cat.lookupBySha1(Sha1.make("3333333333333333333333333333333333333333"))
       })
     )
     expect(Option.isSome(match)).toBe(true)
@@ -39,12 +41,12 @@ describe("DatCatalog — mixed XML + CMP fixture dir", () => {
     expect(some.game.name).toBe("Test Game (World)")
   })
 
-  test("lookupBySha1 hits CMP DAT entry (case-insensitive)", async () => {
+  test("lookupBySha1 hits CMP DAT entry", async () => {
     const match = await runWith(
       mixedFixtureDir,
       Effect.gen(function*() {
         const cat = yield* DatCatalog
-        return cat.lookupBySha1("03c19d49263dff65d655d54b89fc4fdecf56d876")
+        return cat.lookupBySha1(Sha1.make("03c19d49263dff65d655d54b89fc4fdecf56d876"))
       })
     )
     expect(Option.isSome(match)).toBe(true)
@@ -58,7 +60,7 @@ describe("DatCatalog — mixed XML + CMP fixture dir", () => {
       mixedFixtureDir,
       Effect.gen(function*() {
         const cat = yield* DatCatalog
-        return cat.lookupByCrc32("296DA9BB")
+        return cat.lookupByCrc32(Crc32.make("296da9bb"))
       })
     )
     expect(Option.isSome(match)).toBe(true)
@@ -69,7 +71,7 @@ describe("DatCatalog — mixed XML + CMP fixture dir", () => {
       mixedFixtureDir,
       Effect.gen(function*() {
         const cat = yield* DatCatalog
-        return cat.lookupByMd5("EF8984F9E252298296F373598CA63E7E")
+        return cat.lookupByMd5(Md5.make("ef8984f9e252298296f373598ca63e7e"))
       })
     )
     expect(Option.isSome(match)).toBe(true)
@@ -80,7 +82,7 @@ describe("DatCatalog — mixed XML + CMP fixture dir", () => {
       mixedFixtureDir,
       Effect.gen(function*() {
         const cat = yield* DatCatalog
-        return cat.lookupBySha1("deadbeefdeadbeefdeadbeefdeadbeefdeadbeef")
+        return cat.lookupBySha1(Sha1.make("deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"))
       })
     )
     expect(Option.isNone(match)).toBe(true)

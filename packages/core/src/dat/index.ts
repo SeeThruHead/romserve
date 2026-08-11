@@ -1,5 +1,6 @@
 // DatIndex — O(1) hash-to-game lookup across one or more DAT files
 
+import type { Crc32, Md5, Sha1 } from "@romserve/kernel"
 import type { FileHashes } from "../hasher/hasher.ts"
 import type { DatFile, DatGame, DatName, DatRom } from "./parse.ts"
 
@@ -13,14 +14,14 @@ export class DatIndex {
   readonly #bySha1: Map<string, Array<DatMatch>>
   readonly #byCrc32: Map<string, Array<DatMatch>>
   readonly #byMd5: Map<string, Array<DatMatch>>
-  readonly #systems: Array<string>
+  readonly #systems: Array<DatName>
   readonly #size: number
 
   private constructor(
     bySha1: Map<string, Array<DatMatch>>,
     byCrc32: Map<string, Array<DatMatch>>,
     byMd5: Map<string, Array<DatMatch>>,
-    systems: Array<string>,
+    systems: Array<DatName>,
     size: number
   ) {
     this.#bySha1 = bySha1
@@ -67,20 +68,20 @@ export class DatIndex {
     return this.#size
   }
 
-  get systems(): ReadonlyArray<string> {
+  get systems(): ReadonlyArray<DatName> {
     return this.#systems
   }
 
-  lookupBySha1(sha1: string): DatMatch | undefined {
-    return this.#bySha1.get(sha1.toLowerCase())?.[0]
+  lookupBySha1(sha1: Sha1): DatMatch | undefined {
+    return this.#bySha1.get(sha1)?.[0]
   }
 
-  lookupByCrc32(crc32: string): DatMatch | undefined {
-    return this.#byCrc32.get(crc32.toLowerCase())?.[0]
+  lookupByCrc32(crc32: Crc32): DatMatch | undefined {
+    return this.#byCrc32.get(crc32)?.[0]
   }
 
-  lookupByMd5(md5: string): DatMatch | undefined {
-    return this.#byMd5.get(md5.toLowerCase())?.[0]
+  lookupByMd5(md5: Md5): DatMatch | undefined {
+    return this.#byMd5.get(md5)?.[0]
   }
 
   /**

@@ -58,33 +58,17 @@ describe("DatIndex", () => {
     test("finds a known ROM by SHA1", async () => {
       const dat = await nesFixture()
       const index = DatIndex.from(dat)
-      const result = index.lookupBySha1(
-        "016818BF6BAAF779F4F5C1658880B81D23EA40CA"
-      )
+      const result = index.lookupBySha1(Sha1.make("016818bf6baaf779f4f5c1658880b81d23ea40ca"))
       expect(result).toBeDefined()
       expect(result!.game.name).toBe("10-Yard Fight (USA, Europe)")
       expect(result!.rom.crc32).toBe("3d564757")
-    })
-
-    test("SHA1 lookup is case-insensitive", async () => {
-      const dat = await nesFixture()
-      const index = DatIndex.from(dat)
-      const upper = index.lookupBySha1(
-        "016818BF6BAAF779F4F5C1658880B81D23EA40CA"
-      )
-      const lower = index.lookupBySha1(
-        "016818bf6baaf779f4f5c1658880b81d23ea40ca"
-      )
-      expect(upper).toBeDefined()
-      expect(lower).toBeDefined()
-      expect(upper!.game.name).toBe(lower!.game.name)
     })
 
     test("returns undefined for unknown SHA1", async () => {
       const dat = await nesFixture()
       const index = DatIndex.from(dat)
       expect(
-        index.lookupBySha1("0000000000000000000000000000000000000000")
+        index.lookupBySha1(Sha1.make("0000000000000000000000000000000000000000"))
       ).toBeUndefined()
     })
   })
@@ -97,25 +81,15 @@ describe("DatIndex", () => {
     test("finds a known ROM by CRC32", async () => {
       const dat = await nesFixture()
       const index = DatIndex.from(dat)
-      const result = index.lookupByCrc32("3D564757")
+      const result = index.lookupByCrc32(Crc32.make("3d564757"))
       expect(result).toBeDefined()
       expect(result!.game.name).toBe("10-Yard Fight (USA, Europe)")
-    })
-
-    test("CRC32 lookup is case-insensitive", async () => {
-      const dat = await nesFixture()
-      const index = DatIndex.from(dat)
-      const upper = index.lookupByCrc32("3D564757")
-      const lower = index.lookupByCrc32("3d564757")
-      expect(upper).toBeDefined()
-      expect(lower).toBeDefined()
-      expect(upper!.game.name).toBe(lower!.game.name)
     })
 
     test("returns undefined for unknown CRC32", async () => {
       const dat = await nesFixture()
       const index = DatIndex.from(dat)
-      expect(index.lookupByCrc32("00000000")).toBeUndefined()
+      expect(index.lookupByCrc32(Crc32.make("00000000"))).toBeUndefined()
     })
   })
 
@@ -127,9 +101,7 @@ describe("DatIndex", () => {
     test("finds a known ROM by MD5", async () => {
       const dat = await nesFixture()
       const index = DatIndex.from(dat)
-      const result = index.lookupByMd5(
-        "BD2C15391B0641D43A35E83F5FCE073A"
-      )
+      const result = index.lookupByMd5(Md5.make("bd2c15391b0641d43a35e83f5fce073a"))
       expect(result).toBeDefined()
       expect(result!.game.name).toBe("10-Yard Fight (USA, Europe)")
     })
@@ -138,7 +110,7 @@ describe("DatIndex", () => {
       const dat = await nesFixture()
       const index = DatIndex.from(dat)
       expect(
-        index.lookupByMd5("00000000000000000000000000000000")
+        index.lookupByMd5(Md5.make("00000000000000000000000000000000"))
       ).toBeUndefined()
     })
   })
@@ -247,7 +219,7 @@ describe("DatIndex.identify", () => {
   test("a CRC-only entry is reachable — it would be invisible to a SHA1 lookup", () => {
     const index = DatIndex.from(datOf([{ sha1: null, md5: null, crc32: crc("a") }]))
 
-    expect(index.lookupBySha1(sha("f"))).toBeUndefined()
+    expect(index.lookupBySha1(Sha1.make(sha("f")))).toBeUndefined()
     expect(index.identify(hashes(sha("f"), md5("f"), crc("a")))?.game.name).toBe("Game 0")
   })
 

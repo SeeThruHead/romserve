@@ -1,4 +1,13 @@
-import { type DatFile, DatIndex, type DatMatch, type FileHashes, parseAnyDat } from "@romserve/core"
+import {
+  type DatFile,
+  DatIndex,
+  type DatMatch,
+  type DatName,
+  type FileHashes,
+  parseAnyDat
+} from "@romserve/core"
+import { AbsolutePath } from "@romserve/kernel"
+import type { Crc32, Md5, Sha1 } from "@romserve/kernel"
 import { Context, Data, Effect, Layer, Option } from "effect"
 import { readdir, readFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
@@ -11,10 +20,10 @@ export class DatCatalogError extends Data.TaggedError("DatCatalogError")<{
 
 export class DatCatalog extends Context.Service<DatCatalog, {
   readonly identify: (hashes: FileHashes) => Option.Option<DatMatch>
-  readonly lookupBySha1: (sha1: string) => Option.Option<DatMatch>
-  readonly lookupByCrc32: (crc32: string) => Option.Option<DatMatch>
-  readonly lookupByMd5: (md5: string) => Option.Option<DatMatch>
-  readonly systems: ReadonlyArray<string>
+  readonly lookupBySha1: (sha1: Sha1) => Option.Option<DatMatch>
+  readonly lookupByCrc32: (crc32: Crc32) => Option.Option<DatMatch>
+  readonly lookupByMd5: (md5: Md5) => Option.Option<DatMatch>
+  readonly systems: ReadonlyArray<DatName>
   readonly size: number
 }>()("DatCatalog") {}
 
@@ -25,13 +34,13 @@ const isDatFile = (name: string): boolean => {
 
 const WALK_CONCURRENCY = 8
 
-const walk = (root: string): Effect.Effect<ReadonlyArray<string>, unknown> =>
+const walk = (root: AbsolutePath): Effect.Effect<ReadonlyArray<AbsolutePath>, unknown> =>
   Effect.tryPromise(() => readdir(root, { withFileTypes: true })).pipe(
     Effect.flatMap((entries) =>
       Effect.forEach(
         entries,
         (entry) => {
-          const full = join(root, entry.name)
+          const full = AbsolutePath.make(join(root, entry.name))
           if (entry.isDirectory()) return walk(full)
           return Effect.succeed(entry.isFile() && isDatFile(entry.name) ? [full] : [])
         },
@@ -41,7 +50,7 @@ const walk = (root: string): Effect.Effect<ReadonlyArray<string>, unknown> =>
     Effect.map((nested) => nested.flat())
   )
 
-const readDat = (path: string): Effect.Effect<DatFile, unknown> =>
+const readDat = (path: AbsolutePath): Effect.Effect<DatFile, unknown> =>
   Effect.tryPromise(() => readFile(path, "utf-8")).pipe(
     Effect.flatMap((text) =>
       Effect.try({
@@ -55,7 +64,7 @@ const readDat = (path: string): Effect.Effect<DatFile, unknown> =>
     )
   )
 
-const loadIndex = (root: string): Effect.Effect<DatIndex, DatCatalogError> =>
+const loadIndex = (root: AbsolutePath): Effect.Effect<DatIndex, DatCatalogError> =>
   walk(root).pipe(
     Effect.flatMap((paths) => Effect.forEach(paths, readDat, { concurrency: WALK_CONCURRENCY })),
     Effect.map((dats) => DatIndex.fromMany(dats)),
@@ -70,7 +79,7 @@ const loadIndex = (root: string): Effect.Effect<DatIndex, DatCatalogError> =>
   )
 
 export const DatCatalogLive = (
-  root: string
+  root: AbsolutePath
 ): Layer.Layer<DatCatalog, DatCatalogError> =>
   Layer.effect(
     DatCatalog,

@@ -243,7 +243,7 @@ export const importCommand = Command.make(
           )
         }).pipe(
           Effect.provide(
-            Layer.mergeAll(DatCatalogLive(catalogDir), HasherLive)
+            Layer.mergeAll(DatCatalogLive(AbsolutePath.make(catalogDir)), HasherLive)
           )
         )
       )

@@ -125,7 +125,7 @@ describe("dryRunImport", () => {
   test("does not create any files under storeRoot or a db", async () => {
     await Effect.runPromise(
       dryRunImport(AbsolutePath.make(ROMS_DIR)).pipe(
-        Effect.provide(DatCatalogLive(CATALOG_DIR)),
+        Effect.provide(DatCatalogLive(AbsolutePath.make(CATALOG_DIR))),
         Effect.provide(HasherLive)
       )
     )
