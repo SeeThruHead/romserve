@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Run a command as a named child span of this run's root span, so it nests in the
+# Tempo trace. otel-cli exec sets TRACEPARENT for the command, so a wrapped
+# `dagger call` nests its own spans under this step automatically.
+#   span <name> <cmd> [args...]
+
+name="$1"; shift
+ctx="${OTEL_CTX:-/tmp/otel-ctx}"
+read -r trace_id root_span_id _ < "$ctx"
+
+exec otel-cli exec \
+  --service "${OTEL_SERVICE_NAME:-forgejo-ci}" \
+  --name "$name" \
+  --kind internal \
+  --force-trace-id "$trace_id" \
+  --force-parent-span-id "$root_span_id" \
+  -- "$@"

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Install otel-cli (if missing) and open a trace for this CI run: generate a
+# trace id + root span id and record the start time. Steps run as child spans
+# (scripts/ci/span); scripts/ci/otel-end emits the root span at the end.
+
+OTEL_CLI_VERSION="0.4.5"
+ctx="${OTEL_CTX:-/tmp/otel-ctx}"
+
+if ! command -v otel-cli >/dev/null 2>&1; then
+  url="https://github.com/equinix-labs/otel-cli/releases/download/v${OTEL_CLI_VERSION}/otel-cli_${OTEL_CLI_VERSION}_linux_amd64.tar.gz"
+  curl -fsSL "$url" | tar xz -C /usr/local/bin otel-cli
+fi
+
+read -r trace_id root_span_id < <(python3 -c "import secrets;print(secrets.token_hex(16), secrets.token_hex(8))")
+printf '%s %s %s\n' "$trace_id" "$root_span_id" "$(date +%s.%N)" > "$ctx"
+echo "otel: opened trace ${trace_id} (root ${root_span_id})"

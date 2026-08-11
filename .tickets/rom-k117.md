@@ -1,6 +1,6 @@
 ---
 id: rom-k117
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-08-11T05:09:37Z

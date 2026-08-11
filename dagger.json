@@ -1,0 +1,8 @@
+{
+  "name": "romserve-ci",
+  "engineVersion": "v0.21.8",
+  "sdk": {
+    "source": "typescript"
+  },
+  "source": "dagger"
+}

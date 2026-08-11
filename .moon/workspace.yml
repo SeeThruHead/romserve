@@ -5,6 +5,6 @@ projects:
   - "apps/*"
 
 vcs:
-  defaultBranch: "main"
+  defaultBranch: "master"
 
 telemetry: false

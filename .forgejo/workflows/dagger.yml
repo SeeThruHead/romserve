@@ -1,0 +1,38 @@
+name: dagger
+on: [push]
+
+jobs:
+  pipeline:
+    runs-on: homelab
+    env:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://192.168.0.29:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_RESOURCE_ATTRIBUTES: repo=${{ github.repository }}
+      OTEL_SERVICE_NAME: forgejo-ci
+      OTEL_CTX: /tmp/otel-ctx
+      DAGGER_NO_NAG: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dagger
+        run: curl -fsSL https://dl.dagger.io/dagger/install.sh | BIN_DIR=/usr/local/bin sh
+
+      - name: Open trace
+        run: ./scripts/ci/otel-setup
+
+      - name: Check
+        run: ./scripts/ci/span check dagger call check --source .
+
+      - name: Test
+        run: ./scripts/ci/span test dagger call test --source .
+
+      - name: Close trace
+        if: always()
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          CI_EVENT: ${{ github.event_name }}
+          CI_COMMIT: ${{ github.sha }}
+          CI_REF: ${{ github.ref_name }}
+          CI_REPO: ${{ github.repository }}
+          CI_STATUS: ${{ job.status }}
+        run: ./scripts/ci/otel-end

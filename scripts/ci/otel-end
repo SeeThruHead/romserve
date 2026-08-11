@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Emit the run's root span, covering start (from otel-setup) to now, carrying the
+# trigger context + overall status. Runs with if: always() so the trace closes
+# even on failure. Span status drives TraceQL `status = error` (failure counts).
+
+ctx="${OTEL_CTX:-/tmp/otel-ctx}"
+[[ -f "$ctx" ]] || { echo "otel: no trace context, skipping"; exit 0; }
+read -r trace_id root_span_id start < "$ctx"
+
+status="${CI_STATUS:-}"
+code=error
+[[ "$status" == "success" ]] && code=ok
+
+otel-cli span \
+  --service "${OTEL_SERVICE_NAME:-forgejo-ci}" \
+  --name "pipeline" \
+  --kind internal \
+  --force-trace-id "$trace_id" \
+  --force-span-id "$root_span_id" \
+  --start "$start" \
+  --end "$(date +%s.%N)" \
+  --status-code "$code" \
+  --attrs "ci.run=${RUN_NUMBER:-},ci.event=${CI_EVENT:-},ci.commit=${CI_COMMIT:-},ci.ref=${CI_REF:-},ci.repo=${CI_REPO:-},ci.status=${status}"
+echo "otel: closed trace ${trace_id} (status ${status})"

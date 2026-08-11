@@ -2,6 +2,7 @@
   "name": "romserve",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@11.1.2",
   "scripts": {
     "lint": "pnpm exec oxlint packages apps && pnpm exec eslint .",
     "lint:fix": "pnpm exec oxlint packages apps --fix && pnpm exec eslint . --fix",
