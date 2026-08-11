@@ -47,3 +47,41 @@ chdman for conversion during materialization.
 Storage stays compressed. Which encoding is _stored_ is decided by what the
 virtual targets can read, since a symlink cannot decompress; materialization
 converts freely.
+
+## Route established — 2026-08-11
+
+The ticket said to measure before building. Done, and both halves are now known.
+
+**Header hashes cannot identify a CHD.** A v5 header carries `rawsha1` at offset
+64 and `sha1` at 84. Neither appears in the Redump DAT for any of six psx discs
+checked — Redump hashes the track data, and a CHD's own hashes cover the
+compressed image and its metadata. Reading the header is not a shortcut.
+
+**Extraction does identify it.** `chdman extractcd` on `Ape Escape (USA).chd`
+produced a 432MB bin whose sha1 **is** in the Redump DAT. That is the route.
+
+```
+chdman:      brew install rom-tools   (26MB, no MAME)
+extraction:  5.5s for a 432MB image
+```
+
+**Track ambiguity does not arise.** All 6,744 entries in the Redump PSX DAT we
+ship are single-bin, so the extracted bin's hash is the game's identity with no
+choice to make. Worth re-checking if a DAT with genuine multi-track entries is
+ever added.
+
+### What remains, and it is now unblocked
+
+`readContainer` takes a `Buffer` and is pure. A CHD cannot be read that way: it
+needs a path, a subprocess and temp space. So the piece of work is turning
+container reading into a service — `read(path): Effect<ContainerReading, E>` —
+with the zip case unchanged and a CHD case that extracts to a scratch directory,
+hashes the bin, and deletes it.
+
+Cost to weigh when doing it: every CHD import decompresses the whole image. 137
+psx discs at ~5s each is around 12 minutes and no permanent disk. That is the
+price of identifying them at all, and it is paid once per import.
+
+Storage stays compressed: the chd is the blob, its own sha1 is the CAS address,
+and the extracted bin's sha1 is `canonical_sha1`. rom-goi7 already models exactly
+that.
