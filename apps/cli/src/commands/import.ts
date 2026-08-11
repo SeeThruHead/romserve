@@ -19,10 +19,10 @@ import * as Argument from "effect/unstable/cli/Argument"
 import * as Command from "effect/unstable/cli/Command"
 import * as Flag from "effect/unstable/cli/Flag"
 import { mkdir, readdir } from "node:fs/promises"
-import { homedir } from "node:os"
 import { dirname, join, relative } from "node:path"
 import * as Database from "../platform/database.ts"
 import * as Migrator from "../platform/migrator.ts"
+import { defaultDb, defaultStoreRoot } from "./paths.ts"
 
 type PlanCommon = {
   readonly filename: string
@@ -185,9 +185,6 @@ export const persistentImport = (
 // ---------------------------------------------------------------------------
 // Effect CLI command
 // ---------------------------------------------------------------------------
-
-const defaultStoreRoot = join(homedir(), ".romserve", "store")
-const defaultDb = join(homedir(), ".romserve", "catalog.db")
 
 const romsDirArg = Argument.directory("dir", { mustExist: true }).pipe(
   Argument.withDescription("Directory of ROM files to scan.")

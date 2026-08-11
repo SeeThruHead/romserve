@@ -2,11 +2,13 @@
 import { BunRuntime, BunServices } from "@effect/platform-bun"
 import { Effect, Layer } from "effect"
 import * as Command from "effect/unstable/cli/Command"
+import { collectionCommand } from "./commands/collection.ts"
 import { importCommand } from "./commands/import.ts"
+import { projectCommand } from "./commands/project.ts"
 import * as Telemetry from "./platform/telemetry.ts"
 
 const cli = Command.make("romserve").pipe(
-  Command.withSubcommands([importCommand])
+  Command.withSubcommands([importCommand, collectionCommand, projectCommand])
 )
 
 const telemetry = Telemetry.fromEnv()

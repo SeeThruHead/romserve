@@ -15,16 +15,22 @@
       "path": "../../packages/catalog"
     },
     {
+      "path": "../../packages/collections"
+    },
+    {
       "path": "../../packages/core"
+    },
+    {
+      "path": "../../packages/kernel"
     },
     {
       "path": "../../packages/server"
     },
     {
-      "path": "../../packages/workflows"
+      "path": "../../packages/targets"
     },
     {
-      "path": "../../packages/kernel"
+      "path": "../../packages/workflows"
     }
   ]
 }

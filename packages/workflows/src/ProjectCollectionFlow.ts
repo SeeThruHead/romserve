@@ -5,7 +5,7 @@ import type { AbsolutePath } from "@romserve/kernel"
 import type { ProjectionReport } from "@romserve/targets"
 import { ProjectionWriter } from "@romserve/targets"
 import { Data, Effect, Option } from "effect"
-import type { PlannedCollision, SkippedCandidate } from "./planProjection.ts"
+import type { PlannedCollision, ProjectionPlan, SkippedCandidate } from "./planProjection.ts"
 import { planProjection } from "./planProjection.ts"
 
 export class CollectionMissing extends Data.TaggedError("CollectionMissing")<{
@@ -56,6 +56,52 @@ const runProjection = Effect.fn("workflows/projectCollection.run")(function*(id:
     collisions
   } satisfies ProjectionOutcome
 })
+
+export type ProjectionPreview = {
+  readonly collectionId: CollectionId
+  readonly path: AbsolutePath
+  readonly resolved: Count
+  readonly plan: ProjectionPlan
+}
+
+/**
+ * Everything projectCollection does except the writing. It requires no
+ * ProjectionWriter at all, which is the point: answering "what would this query
+ * produce" must not need a card plugged in.
+ */
+const runPreview = Effect.fn("workflows/previewCollection.run")(function*(id: CollectionId) {
+  const repository = yield* SmartCollectionRepository
+  const engine = yield* SmartCollectionEngine
+
+  const found = yield* repository.findById(id)
+  const collection = yield* Option.match(found, {
+    onNone: () => Effect.fail(new CollectionMissing({ id })),
+    onSome: (row) => Effect.succeed(row)
+  })
+
+  const entries = yield* engine.resolve(id)
+  const plan = planProjection(entries, collection.layout)
+
+  yield* Effect.annotateCurrentSpan({
+    "projection.resolved": entries.length,
+    "projection.planned": plan.specs.length,
+    "projection.skipped": plan.skipped.length,
+    "projection.collisions": plan.collisions.length
+  })
+
+  return {
+    collectionId: id,
+    path: collection.path,
+    resolved: Count.make(entries.length),
+    plan
+  } satisfies ProjectionPreview
+})
+
+export const previewCollection = (id: CollectionId) =>
+  runPreview(id).pipe(
+    Effect.annotateSpans("collection.id", id),
+    Effect.withSpan("workflows/previewCollection")
+  )
 
 export const projectCollection = (id: CollectionId) =>
   runProjection(id).pipe(

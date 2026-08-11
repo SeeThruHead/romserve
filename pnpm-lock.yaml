@@ -202,12 +202,18 @@ importers:
       '@romserve/catalog':
         specifier: workspace:*
         version: link:../../packages/catalog
+      '@romserve/collections':
+        specifier: workspace:*
+        version: link:../../packages/collections
       '@romserve/core':
         specifier: workspace:*
         version: link:../../packages/core
       '@romserve/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
+      '@romserve/targets':
+        specifier: workspace:*
+        version: link:../../packages/targets
       '@romserve/workflows':
         specifier: workspace:*
         version: link:../../packages/workflows
