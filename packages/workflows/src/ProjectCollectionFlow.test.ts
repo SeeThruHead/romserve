@@ -24,7 +24,7 @@ import {
   SystemSlug
 } from "@romserve/kernel"
 import type { ProjectionWriter } from "@romserve/targets"
-import { MemoryProjection, SymlinkProjection } from "@romserve/targets"
+import { MemoryProjectionFs, NodeProjectionFs, SymlinkProjection } from "@romserve/targets"
 import { Effect, Layer } from "effect"
 import * as fs from "node:fs"
 import * as os from "node:os"
@@ -127,38 +127,27 @@ const run = <A, E>(
   )
 
 describe("projectCollection", () => {
-  const writers = [
-    {
-      name: "SymlinkProjection",
-      make: () => SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) })
-    },
-    {
-      name: "MemoryProjection",
-      make: () => MemoryProjection.layer(MemoryProjection.emptyState())
-    }
-  ]
+  test("resolves, renders, and writes a projection", async () => {
+    const entries = [
+      entry(1),
+      entry(2, { system: SystemSlug.make("gb"), format: RomFormat.make("gb") })
+    ]
+    entries.forEach((c) => seedBlob(Number(c.sha1)))
 
-  writers.forEach((writer) => {
-    test(`resolves, renders, and writes a projection with ${writer.name}`, async () => {
-      const entries = [
-        entry(1),
-        entry(2, { system: SystemSlug.make("gb"), format: RomFormat.make("gb") })
-      ]
-      entries.forEach((c) => seedBlob(Number(c.sha1)))
+    const outcome = await run(
+      entries,
+      [collection(targetPath)],
+      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }).pipe(
+        Layer.provide(NodeProjectionFs.layer)
+      ),
+      projectCollection(1 as CollectionId)
+    )
 
-      const outcome = await run(
-        entries,
-        [collection(targetPath)],
-        writer.make(),
-        projectCollection(1 as CollectionId)
-      )
-
-      expect(outcome.resolved).toBe(2)
-      expect(outcome.report.created).toBe(2)
-      expect(outcome.report.failed).toEqual([])
-      expect(outcome.collisions).toEqual([])
-      expect(outcome.path).toBe(targetPath)
-    })
+    expect(outcome.resolved).toBe(2)
+    expect(outcome.report.created).toBe(2)
+    expect(outcome.report.failed).toEqual([])
+    expect(outcome.collisions).toEqual([])
+    expect(outcome.path).toBe(targetPath)
   })
 
   test("re-running is a no-op", async () => {
@@ -169,13 +158,17 @@ describe("projectCollection", () => {
     const first = await run(
       entries,
       rows,
-      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }),
+      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }).pipe(
+        Layer.provide(NodeProjectionFs.layer)
+      ),
       projectCollection(1 as CollectionId)
     )
     const second = await run(
       entries,
       rows,
-      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }),
+      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }).pipe(
+        Layer.provide(NodeProjectionFs.layer)
+      ),
       projectCollection(1 as CollectionId)
     )
 
@@ -201,7 +194,9 @@ describe("projectCollection", () => {
     const outcome = await run(
       entries,
       rows,
-      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }),
+      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }).pipe(
+        Layer.provide(NodeProjectionFs.layer)
+      ),
       projectCollection(1 as CollectionId)
     )
 
@@ -217,7 +212,9 @@ describe("projectCollection", () => {
     await run(
       entries,
       [collection(targetPath)],
-      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }),
+      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }).pipe(
+        Layer.provide(NodeProjectionFs.layer)
+      ),
       projectCollection(1 as CollectionId)
     )
 
@@ -228,7 +225,9 @@ describe("projectCollection", () => {
           query: { filters: [], operators: [{ _tag: "TopN", n: Count.make(1), perSystem: false }] }
         })
       ],
-      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }),
+      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }).pipe(
+        Layer.provide(NodeProjectionFs.layer)
+      ),
       projectCollection(1 as CollectionId)
     )
 
@@ -248,7 +247,9 @@ describe("projectCollection", () => {
     const outcome = await run(
       entries,
       [collection(targetPath, { layout: restricted })],
-      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }),
+      SymlinkProjection.layer({ storeRoot: AbsolutePath.make(storeRoot) }).pipe(
+        Layer.provide(NodeProjectionFs.layer)
+      ),
       projectCollection(1 as CollectionId)
     )
 
@@ -261,7 +262,12 @@ describe("projectCollection", () => {
     const exit = await Effect.runPromiseExit(
       projectCollection(99 as CollectionId).pipe(
         Effect.provide(
-          Layer.mergeAll(base([]), MemoryProjection.layer(MemoryProjection.emptyState()))
+          Layer.mergeAll(
+            base([]),
+            SymlinkProjection.layer({ storeRoot: AbsolutePath.make("/store") }).pipe(
+              Layer.provide(MemoryProjectionFs.layer(MemoryProjectionFs.emptyState()))
+            )
+          )
         )
       ) as Effect.Effect<unknown, unknown>
     )

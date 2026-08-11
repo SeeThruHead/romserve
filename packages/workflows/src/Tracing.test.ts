@@ -22,7 +22,7 @@ import {
   Sha1,
   SystemSlug
 } from "@romserve/kernel"
-import { MemoryProjection } from "@romserve/targets"
+import { MemoryProjectionFs, SymlinkProjection } from "@romserve/targets"
 import { Effect, Layer } from "effect"
 import * as Tracer from "effect/Tracer"
 import { describe, expect, test } from "vitest"
@@ -124,7 +124,12 @@ describe("a full sync is traced", () => {
         return yield* projectCollection(1 as CollectionId)
       }).pipe(
         Effect.provide(
-          Layer.mergeAll(base, MemoryProjection.layer(MemoryProjection.emptyState()))
+          Layer.mergeAll(
+            base,
+            SymlinkProjection.layer({ storeRoot: AbsolutePath.make("/store") }).pipe(
+              Layer.provide(MemoryProjectionFs.layer(MemoryProjectionFs.emptyState()))
+            )
+          )
         ),
         Effect.provide(recordingTracer(recorded)),
         Effect.orDie
@@ -139,7 +144,7 @@ describe("a full sync is traced", () => {
 
     expect(names).toContain("workflows/projectCollection")
     expect(names).toContain("collections/SmartCollectionEngine.resolve")
-    expect(names).toContain("targets/MemoryProjection.reconcile")
+    expect(names).toContain("targets/SymlinkProjection.reconcile")
   })
 
   test("repository access is traced", async () => {

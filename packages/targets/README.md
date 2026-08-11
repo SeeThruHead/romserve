@@ -7,7 +7,8 @@ knowledge: no queries, no ratings, no device concept.
 
 - `ProjectionWriter` — the batch interface both materialization modes satisfy
 - `SymlinkProjection` — the virtual layer: per-file symlinks into the CAS
-- `MemoryProjection` — an in-memory layer for orchestrator tests
+- `ProjectionFs` — the filesystem access a projection needs, as a port
+- `NodeProjectionFs` / `MemoryProjectionFs` — its two implementations
 - Collision detection and chunking, shared by every implementation
 
 ## Services
@@ -26,6 +27,31 @@ touches ten entries, not two hundred thousand.
 
 The interface is deliberately identical for `virtual` and `materialized`. The
 mode is a Layer choice made when the flow is constructed, never a runtime branch.
+
+### `ProjectionFs`
+
+```
+read            (root)            => Effect<ReadonlyArray<ProjectionEntry>, ProjectionFailure>
+ensureDirectory (root)            => Effect<void, ProjectionFailure>
+link            (root, requests)  => Effect<ReadonlyArray<LinkOutcome>, ProjectionFailure>
+remove          (root, names)     => Effect<number, ProjectionFailure>
+```
+
+A projection does no IO itself; it asks this service. Two consequences:
+
+- **Every operation takes a batch.** A projection runs to 200k entries, and an
+  Effect per entry costs more than the syscall it wraps. Batching lives in the
+  interface rather than being fought for underneath it.
+- **`effect/FileSystem` cannot be used.** It has no `lstat`, and its `stat`
+  follows symlinks — a link reports as `type: "File"`. "Is this entry a link,
+  and to what?" is the whole of `reconcile`'s read, so the platform service
+  cannot express it.
+
+`MemoryProjectionFs` keeps a `Map` per root. It replaced a second fake
+`ProjectionWriter`: with the filesystem injected, the shipping writer runs in a
+test without disk, so a parallel in-memory writer only tested code nobody runs.
+One integration test still writes real symlinks, and the perf test still uses
+real disk — those are the claims the memory layer cannot make.
 
 ## Schemas
 

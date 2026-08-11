@@ -1,9 +1,10 @@
 import { AbsolutePath, ByteSize, RelativePath, Sha1 } from "@romserve/kernel"
-import { Effect } from "effect"
+import { Effect, Layer } from "effect"
 import { describe, expect, test } from "vitest"
-import * as MemoryProjection from "./MemoryProjection.ts"
+import * as MemoryProjectionFs from "./MemoryProjectionFs.ts"
 import { chunk, CHUNK_SIZE, partitionCollisions, ProjectionWriter } from "./ProjectionWriter.ts"
 import type { LinkSpec } from "./schema/projection.ts"
+import * as SymlinkProjection from "./SymlinkProjection.ts"
 
 const sha = (n: number): Sha1 => Sha1.make(String(n).padStart(40, "0"))
 
@@ -59,14 +60,23 @@ describe("chunk", () => {
   })
 })
 
-describe("ProjectionWriter (memory layer)", () => {
+describe("ProjectionWriter (over an in-memory filesystem)", () => {
   const run = <A, E>(
-    state: MemoryProjection.MemoryProjectionState,
+    state: MemoryProjectionFs.MemoryFsState,
     effect: Effect.Effect<A, E, ProjectionWriter>
-  ) => Effect.runPromise(effect.pipe(Effect.provide(MemoryProjection.layer(state))))
+  ) =>
+    Effect.runPromise(
+      effect.pipe(
+        Effect.provide(
+          SymlinkProjection.layer({ storeRoot: AbsolutePath.make("/store") }).pipe(
+            Layer.provide(MemoryProjectionFs.layer(state))
+          )
+        )
+      )
+    )
 
   test("project creates every spec on an empty folder", async () => {
-    const state = MemoryProjection.emptyState()
+    const state = MemoryProjectionFs.emptyState()
     const report = await run(
       state,
       Effect.gen(function*() {
@@ -84,7 +94,7 @@ describe("ProjectionWriter (memory layer)", () => {
   })
 
   test("reconcile run twice reports everything unchanged the second time", async () => {
-    const state = MemoryProjection.emptyState()
+    const state = MemoryProjectionFs.emptyState()
     const specs = [spec("a.sfc", 1), spec("b.sfc", 2)]
 
     const first = await run(
@@ -109,7 +119,7 @@ describe("ProjectionWriter (memory layer)", () => {
   })
 
   test("reconcile removes entries no longer desired", async () => {
-    const state = MemoryProjection.emptyState()
+    const state = MemoryProjectionFs.emptyState()
 
     await run(
       state,
@@ -134,7 +144,7 @@ describe("ProjectionWriter (memory layer)", () => {
   })
 
   test("project leaves undesired entries alone; only reconcile prunes", async () => {
-    const state = MemoryProjection.emptyState()
+    const state = MemoryProjectionFs.emptyState()
 
     await run(
       state,
@@ -159,7 +169,7 @@ describe("ProjectionWriter (memory layer)", () => {
   })
 
   test("a rename relinks one entry and drops the old name", async () => {
-    const state = MemoryProjection.emptyState()
+    const state = MemoryProjectionFs.emptyState()
 
     await run(
       state,
@@ -182,7 +192,7 @@ describe("ProjectionWriter (memory layer)", () => {
   })
 
   test("a collision is reported as data and does not abort the rest of the batch", async () => {
-    const state = MemoryProjection.emptyState()
+    const state = MemoryProjectionFs.emptyState()
     const report = await run(
       state,
       Effect.gen(function*() {
@@ -201,7 +211,7 @@ describe("ProjectionWriter (memory layer)", () => {
   })
 
   test("a large batch spanning several chunks writes every entry", async () => {
-    const state = MemoryProjection.emptyState()
+    const state = MemoryProjectionFs.emptyState()
     const specs = Array.from({ length: 12_001 }, (_, i) => spec(`game-${i}.sfc`, i))
 
     const report = await run(

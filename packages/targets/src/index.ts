@@ -1,4 +1,6 @@
-export * as MemoryProjection from "./MemoryProjection.ts"
+export * as MemoryProjectionFs from "./MemoryProjectionFs.ts"
+export * as NodeProjectionFs from "./NodeProjectionFs.ts"
+export * from "./ProjectionFs.ts"
 export * from "./ProjectionWriter.ts"
 export * from "./schema/projection.ts"
 export * as SymlinkProjection from "./SymlinkProjection.ts"

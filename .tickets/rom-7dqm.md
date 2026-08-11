@@ -33,7 +33,6 @@ Since there is no UI yet, the CLI also needs a way to create a collection to pro
 - collection create/list/show is enough to make a collection and project it without touching SQLite by hand
 - Exercised end to end in a test against a fixture library
 
-
 ## End-to-end testing without filling this disk (user, overnight)
 
 A small subset can be imported with the **CAS on the NAS** and **SQLite local**.
