@@ -64,3 +64,37 @@ map onto their own hardware.
 
 How the user then acts on it — a global setting, a per-system override, a
 one-shot conversion command — is still open.
+
+## Resolved: addressing and identity are separate mechanisms — 2026-08-11
+
+The earlier framing — "the store key becomes the hash of the canonical content" —
+was wrong, and it is what made this look complicated. Two different things were
+being collapsed into one.
+
+**The store keeps addressing bytes.** `path = sha1(contents)`, unchanged. That is
+the property that makes a CAS worth having: a blob is verifiable by rehashing it,
+deduplication is automatic, and integrity needs no index to check. Keying the
+store by canonical identity would throw all of that away and require a second
+hash stored elsewhere just to verify a file.
+
+**"One game, one representation" is a rule about what goes in, not how it is
+addressed.** The catalog holds, per rom:
+
+- its canonical identity — the hash the DAT publishes
+- the hash of the blob actually stored, which is its CAS address
+- the encoding of that blob (raw, zip, chd)
+
+A unique constraint on canonical identity gives one blob per game. A second
+encoding of a game already held is a no-op at import; it becomes a replace only
+when the user has changed their preferred encoding.
+
+So the whole thing is **one extra column and a unique index**, not a new
+addressing scheme.
+
+For a rom stored raw and unmodified, canonical identity and blob hash are the
+same value — which is every cart system today, after the NES set was unheadered.
+They diverge only where the stored form is an encoding of the canonical one.
+
+**Consequence, and it is the only one:** "do I have Chrono Trigger" is a catalog
+lookup rather than a store lookup. That is already how everything works — reads
+go through the database, never by guessing a path.
