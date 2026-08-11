@@ -28,3 +28,45 @@ Do not special-case it in the hasher. Identification is the DAT layer's problem:
 
 - The header hypothesis confirmed or refuted with bytes, not reasoning
 - If confirmed, nes match rate measured after headerless matching
+
+## Hypothesis confirmed, and the obvious fix rejected — 2026-08-11
+
+**The header is the cause.** Sampled 40 random files from the real NES set
+against the shipped No-Intro DAT:
+
+```
+headered (NES\x1a magic)  40 / 40
+matched on whole file       1
+matched on the body          39
+matched on neither           0
+```
+
+The DAT hashes the cartridge data; the collection is headered. That is why NES
+identifies at 1.1%.
+
+**Matching a headered file against a headerless DAT entry was implemented, then
+reverted.** It raised NES from 10/937 to 917/937, and it is still wrong:
+
+> the identity we match on is not the identity we store.
+
+The CAS is keyed by the SHA1 of the file we hold. Identifying by the body hash
+attaches a canonical name — and, transitively, everything the DAT knows — to
+bytes we do not have. A headered and a headerless dump of the same game collapse
+onto one DAT entry while remaining two distinct blobs in the store. That is the
+exact confusion content-addressing exists to prevent, and no downstream consumer
+could tell the difference afterwards.
+
+**Two acceptable routes**, both of which keep one file, one hash, one identity:
+
+1. Replace the NES set with a headerless one, so what we store is what No-Intro
+   published.
+2. Strip the header at import as a declared conversion, so the blob written to
+   the CAS *is* the canonical dump and its hash is the DAT's hash. Its provenance
+   is then recorded — the file we ingested is not the file we stored, and that
+   has to be visible rather than silent.
+
+Route 2 is the one that generalises: the same shape covers `cue+bin → chd` and
+zip-at-import, and it is a conversion, which is already a concept the layout
+understands. It also makes rom-185c tractable for the same reason.
+
+Neither is done here. This ticket stays open for whichever the user picks.
