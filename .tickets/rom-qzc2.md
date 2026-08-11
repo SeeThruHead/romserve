@@ -1,6 +1,6 @@
 ---
 id: rom-qzc2
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-08-11T14:40:23Z
@@ -98,3 +98,29 @@ They diverge only where the stored form is an encoding of the canonical one.
 **Consequence, and it is the only one:** "do I have Chrono Trigger" is a catalog
 lookup rather than a store lookup. That is already how everything works — reads
 go through the database, never by guessing a path.
+
+## Closing the epic — 2026-08-11
+
+The identity model and both readers are done and merged. One child remains open.
+
+| child    | state    |                                                              |
+| -------- | -------- | ------------------------------------------------------------ |
+| rom-goi7 | closed   | `canonical_sha1` + `encoding` on `roms`, unique on canonical |
+| rom-pohn | closed   | zip identified by its member                                 |
+| rom-185c | closed   | chd identified from its track data                           |
+| rom-e8h9 | **open** | materialization converts between encodings                   |
+
+**What holds now.** A rom converges to one store entry whatever its encoding: a
+zipped and an unzipped copy of _Ordyne (USA)_ produce one row and one blob, and a
+chd stores compressed while identifying on the track data Redump publishes.
+Measured: 8 real psx discs went from 0 to 6 identified, and NES from 10/937 to
+917/937 once the collection was unheadered.
+
+**Why rom-e8h9 is left.** Converting on the way out needs a target to declare
+what it can read, per system — and nothing declares anything yet. Building the
+conversion first would mean inventing that vocabulary inside the projection,
+which is where it least belongs. It is a real piece of work, not a loose end:
+the staging tree from rom-9t39 is already the seam it slots into.
+
+Until then every target gets what the store holds, which is correct for the
+current fleet — the roms are stored raw, and everything reads raw.
