@@ -49,6 +49,20 @@ const collectionA: MaterializedCollectionRow = {
 const run = <A, E>(effect: Effect.Effect<A, E, SmartCollectionRepository>) =>
   Effect.runPromise(effect.pipe(Effect.provide(TestLayer)))
 
+const runFlip = <A, E>(effect: Effect.Effect<A, E, SmartCollectionRepository>) =>
+  Effect.runPromise(Effect.flip(effect).pipe(Effect.provide(TestLayer)))
+
+const row = (
+  id: number,
+  overrides: Partial<MaterializedCollectionRow> = {}
+): MaterializedCollectionRow => ({
+  ...collectionA,
+  id: id as CollectionId,
+  name: `collection ${id}`,
+  path: AbsolutePath.make(`/mnt/${id}`),
+  ...overrides
+})
+
 describe("SmartCollectionRepository", () => {
   test("upsert → findById round-trips the row, JSON columns included", async () => {
     const result = await run(Effect.gen(function*() {
@@ -150,5 +164,72 @@ describe("SmartCollectionRepository", () => {
     )
 
     expect(exit._tag).toBe("Failure")
+  })
+})
+
+describe("references between collections", () => {
+  const referencing = (id: number, references: number) =>
+    row(id, {
+      query: {
+        filters: [{ _tag: "NotIn", collectionId: references as CollectionId }],
+        operators: []
+      }
+    })
+
+  // A NotIn lives inside the query JSON, where the foreign key system cannot
+  // see it. Without a ref table, deleting the referenced collection succeeds
+  // and the break only shows up at the next projection.
+  test("deleting a collection another one references is refused", async () => {
+    const failure = await runFlip(
+      Effect.gen(function*() {
+        const repository = yield* SmartCollectionRepository
+        yield* repository.upsert(row(1))
+        yield* repository.upsert(referencing(2, 1))
+        return yield* repository.deleteById(1 as CollectionId)
+      })
+    )
+
+    expect((failure as { _tag: string })._tag).toBe("CollectionInUse")
+  })
+
+  test("a collection nobody references still deletes", async () => {
+    const remaining = await run(
+      Effect.gen(function*() {
+        const repository = yield* SmartCollectionRepository
+        yield* repository.upsert(row(1))
+        yield* repository.deleteById(1 as CollectionId)
+        return yield* repository.list()
+      })
+    )
+
+    expect(remaining).toEqual([])
+  })
+
+  test("rewriting the query to drop the reference releases it", async () => {
+    const remaining = await run(
+      Effect.gen(function*() {
+        const repository = yield* SmartCollectionRepository
+        yield* repository.upsert(row(1))
+        yield* repository.upsert(referencing(2, 1))
+        yield* repository.upsert(row(2))
+        yield* repository.deleteById(1 as CollectionId)
+        return yield* repository.list()
+      })
+    )
+
+    expect(remaining.map((r) => r.id)).toEqual([2])
+  })
+
+  test("a sourceId is a reference too", async () => {
+    const failure = await runFlip(
+      Effect.gen(function*() {
+        const repository = yield* SmartCollectionRepository
+        yield* repository.upsert(row(1))
+        yield* repository.upsert(row(2, { sourceId: 1 as CollectionId }))
+        return yield* repository.deleteById(1 as CollectionId)
+      })
+    )
+
+    expect((failure as { _tag: string })._tag).toBe("CollectionInUse")
   })
 })

@@ -1,6 +1,6 @@
 ---
 id: rom-kq1m
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-08-11T01:59:40Z
@@ -31,3 +31,28 @@ Open choice, pick the simpler: block deletion with a typed error listing depende
 - Deleting an unreferenced collection still works
 - Rewriting a query to drop a NotIn filter releases the reference
 - sourceId and NotIn references are both tracked
+
+## Outcome
+
+`smart_collection_refs(collection_id, references_id)` is derived from the query
+on every upsert, from `referencedCollections(query)` plus `sourceId`. Deleting a
+referenced collection fails with `CollectionInUse`, naming its dependents.
+
+**The query stays JSON.** It is a variant document, always read whole, and Effect
+Schema validates it on decode. Normalising the query language so the FK system
+could see inside it would be the wrong way round; deriving a ref table from it on
+write costs one delete and one insert per upsert.
+
+**Blocking, not warning** — the open choice in the ticket. It is simpler, and it
+is the half that cannot silently break at the next projection.
+
+Rewriting a query to drop a `NotIn` releases the reference, because the table is
+rebuilt from the query rather than appended to.
+
+**The ordering test I wrote for rom-goi7 was wrong** and this ticket caught it.
+It asserted that _catalog_ migrations sort above _collections_ ones, which is a
+per-module rule dressed up as a global one — adding `3002` to collections broke
+it immediately. The invariant is module-agnostic: ids are unique, and anything
+added after the original 1001/2001 pair sorts above both. Rewritten to say that,
+and to check both modules' new schema lands on a database that only has the
+original pair.
