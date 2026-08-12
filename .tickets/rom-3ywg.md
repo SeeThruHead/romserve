@@ -87,8 +87,20 @@ So every green run before this one proved only that the container could start.
 The red proof on run 59 passed because the branch had never been built before, so
 there was no cache entry to inherit — which is exactly why it did not surface.
 
-Fixed by clearing `.moon/cache` inside the container before running. The
-`.dockerignore` did not help: dagger's `--source .` does not read it.
+Fixed properly: the source argument declares what must never leave the host, via
+`@argument({ ignore: [...] })` — `node_modules`, `.moon/cache`, `dagger/sdk`,
+build output. Deleting the cache inside the container was the first attempt and
+was the wrong shape: it patched one symptom of a mount that should never have
+carried host state in the first place.
+
+**A local `dagger call` and a CI run must be the same run.** That is the whole
+point of the tool, and it only holds if the container starts from what a fresh
+checkout has. Verified by populating a 15MB local moon cache and confirming the
+container still executes all 32 tasks with none reported as cached.
+
+Which also means the two CI failures this ticket caused — a missing `chdman` and
+a broken workspace edge — were both reproducible locally with one command, and
+should have been found before pushing.
 
 With the cache cleared the suite genuinely runs, and it immediately failed for a
 real reason — `chdman` was missing from the image. Added `mame-tools`.

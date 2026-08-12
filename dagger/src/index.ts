@@ -1,4 +1,4 @@
-import { dag, Directory, func, object } from "@dagger.io/dagger"
+import { argument, dag, Directory, func, object } from "@dagger.io/dagger"
 
 /**
  * Node base with Bun installed on top, because the repo needs both:
@@ -8,6 +8,24 @@ import { dag, Directory, func, object } from "@dagger.io/dagger"
 const BASE = "node:24-trixie-slim"
 
 const MOON_VERSION = "2.1.4"
+
+/**
+ * Host state that must never reach the container.
+ *
+ * A local run has to be the same run as CI, or it is worth nothing. These are
+ * the things that exist on a developer's machine and not on a fresh checkout —
+ * most damagingly moon's cache, which the container believed: every task
+ * reported as already passed and the suite did not run.
+ */
+const HOST_ONLY = [
+  "node_modules",
+  "**/node_modules",
+  ".moon/cache",
+  "dagger/sdk",
+  "**/dist",
+  "**/.turbo",
+  ".DS_Store"
+]
 
 @object()
 export class RomserveCi {
@@ -20,10 +38,6 @@ export class RomserveCi {
       .withMountedCache("/root/.local/share/pnpm/store", dag.cacheVolume("pnpm-store"))
       .withMountedDirectory("/repo", source)
       .withWorkdir("/repo")
-      // The host's moon cache rides in on the mount, and moon believes it:
-      // every task reports as cached and nothing actually runs. A green CI that
-      // executed no tests is worse than a red one.
-      .withExec(["sh", "-c", "rm -rf .moon/cache"])
       .withExec([
         "sh",
         "-c",
@@ -52,7 +66,7 @@ export class RomserveCi {
 
   /** Types, lint and formatting. */
   @func()
-  async check(source: Directory): Promise<string> {
+  async check(@argument({ ignore: HOST_ONLY }) source: Directory): Promise<string> {
     return this.workspace(source)
       .withExec([
         "sh",
@@ -64,7 +78,7 @@ export class RomserveCi {
 
   /** The whole suite, across every package. */
   @func()
-  async test(source: Directory): Promise<string> {
+  async test(@argument({ ignore: HOST_ONLY }) source: Directory): Promise<string> {
     return this.workspace(source)
       .withExec(["sh", "-c", "moon run :test"])
       .stdout()
