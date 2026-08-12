@@ -472,6 +472,55 @@ Play a game as though it just came out:
 
 ## 5. Architecture
 
+### A domain is a service with a public API
+
+A domain owns data and a lifecycle, and must be liftable: deleted, rewritten in
+another language, moved to another repo, or run as a separate process behind the
+same API, with nothing else noticing. That is the only test that matters, and
+everything below follows from it.
+
+**A domain's service type is its contract.** There is no contracts package, no
+shared vocabulary package, no SDK package. Everything is Effect, so the
+orchestrator imports the domain, reads the service type, and that is the
+agreement. Anything else is a second description of the same thing, kept in sync
+by hand.
+
+**Domains depend on nothing internal.** Not on each other, and not on a shared
+package. A shared type is a shared model: the moment two domains import one, they
+cannot be versioned, rewritten or deployed apart. Each declares its own `Sha1`,
+its own `SystemSlug`. The duplication is the point — they are separate models
+that happen to agree today.
+
+**The orchestrator imports every domain and translates between them.** If the
+store returns its `Sha1` and the catalog wants its own, the orchestrator converts
+at the seam. That translation _is_ the orchestrator's job, and it is the only
+place in the system that knows more than one model.
+
+**A domain never exports a repository, a row schema, or a test helper.** Those
+are how another module learns what tables you have, and a module whose tables are
+public can never be reimplemented. Domains expose intent — verbs — not storage.
+Migrations are the exception, because the shell owns the database lifecycle and
+collects migrations from every domain to run them; knowing that a domain _has_
+migrations is not knowing its schema.
+
+**There are no events.** Nothing publishes or subscribes. The orchestrator is
+allowed to call domains directly, so it does. If that ever changes — if one
+domain must react to another without the orchestrator in the middle — the answer
+is that each domain exports an SDK that encapsulates its own event shapes, and
+the orchestrator still never learns them. Not a shared envelope package.
+
+### The shell is the platform
+
+Domains are pure Effect. Every capability that touches the outside world —
+database, filesystem, HTTP, process spawning, message bus — is declared as a
+service and provided by the shell as a Layer. A domain never constructs IO and
+never imports `node:*` or a platform package.
+
+A domain may declare whatever _shape_ of capability it needs. `ProjectionFs` is
+batched rather than per-file because a 200k-entry projection cannot afford a
+fiber per file, and that is the domain's call to make. What a filesystem _is_
+remains the shell's.
+
 ### Modular Monolith
 
 Domains are isolated packages. **No domain imports from or directly calls another domain.** Each exposes a public Service interface (Effect Schema + Service definition); consumers see only that.

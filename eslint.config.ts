@@ -55,7 +55,6 @@ export default tseslint.config(
           type: `domain-${name}`,
           pattern: `packages/${name}/**`
         })),
-        { type: "events", pattern: "packages/events/**" },
         { type: "core", pattern: "packages/core/**" },
         // kernel holds branded primitive Schemas only — no services, no IO.
         // Deliberately not a domain, so every package may depend on it.

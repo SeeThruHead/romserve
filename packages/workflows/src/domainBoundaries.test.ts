@@ -30,11 +30,12 @@ const root = resolve(import.meta.dirname, "../../..")
 const DOMAINS = ["catalog", "collections", "library", "targets"]
 
 /**
- * What a domain may depend on today. `kernel` and `core` are both slated to go:
- * kernel because a shared type is a shared model, core because it is two things
- * — the store, and catalog's DAT identification — wearing one name.
+ * What a domain may depend on today. The target is nothing at all: a domain
+ * exports its service, and the orchestrator reads that service's types. Both
+ * remaining entries are slated to go — kernel because a shared type is a shared
+ * model, core because it is two things wearing one name.
  */
-const SHARED = new Set(["events", "kernel", "core"])
+const SHARED = new Set(["kernel", "core"])
 
 const manifest = (name: string) =>
   JSON.parse(readFileSync(resolve(root, "packages", name, "package.json"), "utf8")) as {

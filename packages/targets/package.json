@@ -7,7 +7,6 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@romserve/events": "workspace:*",
     "@romserve/kernel": "workspace:*",
     "effect": "catalog:"
   },

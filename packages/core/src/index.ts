@@ -1,14 +1,3 @@
-import { EpochMillis } from "@romserve/events"
-import { Sha1 } from "@romserve/kernel"
-import { Schema } from "effect"
-
-export const ContentAdded = Schema.Struct({
-  type: Schema.tag("ContentAdded"),
-  timestamp: EpochMillis,
-  hash: Sha1
-})
-export type ContentAdded = typeof ContentAdded.Type
-
 export {
   CasIoError,
   CasVerifyError,

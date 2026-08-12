@@ -3,11 +3,7 @@
   "include": [
     "src"
   ],
-  "references": [
-    {
-      "path": "../events"
-    }
-  ],
+  "references": [],
   "compilerOptions": {
     "outDir": "../../.moon/cache/types/packages/library"
   }

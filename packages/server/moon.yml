@@ -3,7 +3,6 @@ toolchains:
   default: "node"
 stack: "backend"
 dependsOn:
-  - "events"
   - "core"
   - "catalog"
   - "library"

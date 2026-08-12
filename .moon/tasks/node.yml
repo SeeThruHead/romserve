@@ -10,9 +10,22 @@ fileGroups:
     - "src/**/*.test.tsx"
   fixtures:
     - "test/**/*"
+  # Anything that changes what a task means for this project. moon.yml is in
+  # here because it declares the project's dependencies: removing one used to
+  # leave every task cached and passing against a graph that no longer existed.
   configs:
     - "tsconfig.json"
     - "package.json"
+    - "moon.yml"
+
+# Repo-wide inputs. A lockfile or catalog change alters what every task actually
+# runs against, and the task definitions themselves decide what a task is.
+implicitInputs:
+  - "/pnpm-lock.yaml"
+  - "/pnpm-workspace.yaml"
+  - "/.moon/tasks/node.yml"
+  - "/.moon/workspace.yml"
+  - "/.moon/toolchains.yml"
 
 tasks:
   typecheck:
@@ -21,6 +34,7 @@ tasks:
       - "group://sources"
       - "group://configs"
       - "/tsconfig.base.json"
+      - "/tsconfig.json"
     deps:
       - "^:typecheck"
     options:
@@ -40,6 +54,7 @@ tasks:
     command: "eslint src"
     inputs:
       - "group://sources"
+      - "group://configs"
       - "/eslint.config.ts"
     options:
       cache: true

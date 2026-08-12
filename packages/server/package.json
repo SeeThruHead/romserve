@@ -10,7 +10,6 @@
     "@romserve/catalog": "workspace:*",
     "@romserve/collections": "workspace:*",
     "@romserve/core": "workspace:*",
-    "@romserve/events": "workspace:*",
     "@romserve/firmware": "workspace:*",
     "@romserve/library": "workspace:*",
     "@romserve/saves": "workspace:*",
