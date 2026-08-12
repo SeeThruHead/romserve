@@ -1,10 +1,14 @@
+/**
+ * The shell's answer to the port `projection` declares. The domain decided the
+ * shape — batched, because 200k entries cannot each be a fiber — and the shell
+ * decides that "filesystem" means node:fs.
+ */
 import { AbsolutePath, RelativePath } from "@romserve/kernel"
+import type { LinkOutcome, LinkRequest, ProjectionEntry } from "@romserve/targets"
+import { ProjectionFailure, ProjectionFs } from "@romserve/targets"
 import { Effect, Layer } from "effect"
 import * as fs from "node:fs"
 import * as path from "node:path"
-import type { LinkOutcome, LinkRequest, ProjectionEntry } from "./ProjectionFs.ts"
-import { ProjectionFs } from "./ProjectionFs.ts"
-import { ProjectionFailure } from "./ProjectionWriter.ts"
 
 const failure = (root: AbsolutePath, cause: unknown): ProjectionFailure =>
   new ProjectionFailure({

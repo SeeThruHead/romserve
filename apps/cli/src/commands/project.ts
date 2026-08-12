@@ -3,7 +3,6 @@ import { SmartCollectionEngine, SmartCollectionRepository } from "@romserve/coll
 import type { CollectionId, SmartCollectionRow } from "@romserve/collections"
 import { AbsolutePath } from "@romserve/kernel"
 import {
-  NodeProjectionFs,
   type ProjectionWriter,
   RsyncBinary,
   RsyncProjection,
@@ -16,6 +15,7 @@ import * as Command from "effect/unstable/cli/Command"
 import * as Flag from "effect/unstable/cli/Flag"
 import * as Database from "../platform/database.ts"
 import * as Migrator from "../platform/migrator.ts"
+import * as NodeProjectionFs from "../platform/NodeProjectionFs.ts"
 import { collectionIdOf, defaultDb, defaultStagingRoot, defaultStoreRoot } from "./paths.ts"
 import { renderPreview } from "./renderProjection.ts"
 

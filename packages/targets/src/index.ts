@@ -1,5 +1,4 @@
 export * as MemoryProjectionFs from "./MemoryProjectionFs.ts"
-export * as NodeProjectionFs from "./NodeProjectionFs.ts"
 export * from "./ProjectionFs.ts"
 export * from "./ProjectionWriter.ts"
 export * from "./Rsync.ts"

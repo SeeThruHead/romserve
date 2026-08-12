@@ -2,16 +2,14 @@ import * as NodeChildProcessSpawner from "@effect/platform-node-shared/NodeChild
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem"
 import * as NodePath from "@effect/platform-node-shared/NodePath"
 import { AbsolutePath, ByteSize, RelativePath, Sha1 } from "@romserve/kernel"
+import { ProjectionWriter, RsyncBinary, RsyncProjection } from "@romserve/targets"
+import type { LinkSpec } from "@romserve/targets"
 import { Effect, Layer } from "effect"
 import * as fs from "node:fs"
 import * as os from "node:os"
 import * as path from "node:path"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
 import * as NodeProjectionFs from "./NodeProjectionFs.ts"
-import { ProjectionWriter } from "./ProjectionWriter.ts"
-import * as RsyncBinary from "./RsyncBinary.ts"
-import * as RsyncProjection from "./RsyncProjection.ts"
-import type { LinkSpec } from "./schema/projection.ts"
 
 const rsync = RsyncBinary.layer.pipe(
   Layer.provide(

@@ -1,3 +1,4 @@
+// Projects onto a real disk, so it belongs to the shell that supplies the disk.
 import * as NodeChildProcessSpawner from "@effect/platform-node-shared/NodeChildProcessSpawner"
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem"
 import * as NodePath from "@effect/platform-node-shared/NodePath"
@@ -29,17 +30,17 @@ import {
 import type { ProjectionWriter } from "@romserve/targets"
 import {
   MemoryProjectionFs,
-  NodeProjectionFs,
   RsyncBinary,
   RsyncProjection,
   SymlinkProjection
 } from "@romserve/targets"
+import { projectCollection } from "@romserve/workflows"
 import { Effect, Layer } from "effect"
 import * as fs from "node:fs"
 import * as os from "node:os"
 import * as path from "node:path"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
-import { projectCollection } from "./ProjectCollectionFlow.ts"
+import * as NodeProjectionFs from "./NodeProjectionFs.ts"
 
 const sha = (n: number): Sha1 => Sha1.make(String(n).padStart(40, "0"))
 

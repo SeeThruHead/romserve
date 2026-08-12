@@ -12,8 +12,11 @@ import tseslint from "typescript-eslint"
 // Domain packages that must NOT import from each other directly.
 // Communication is via the events package only.
 // ---------------------------------------------------------------------------
+// core is deliberately absent: it is hashing, CAS, DAT parsing and container
+// reading — primitives every domain links, with no data or lifecycle of its own.
+// A domain must be able to move to its own process, and linking a library does
+// not prevent that; importing another domain does.
 const domainPackages = [
-  "core",
   "catalog",
   "library",
   "collections",
@@ -53,6 +56,7 @@ export default tseslint.config(
           pattern: `packages/${name}/**`
         })),
         { type: "events", pattern: "packages/events/**" },
+        { type: "core", pattern: "packages/core/**" },
         // kernel holds branded primitive Schemas only — no services, no IO.
         // Deliberately not a domain, so every package may depend on it.
         { type: "kernel", pattern: "packages/kernel/**" },
