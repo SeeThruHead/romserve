@@ -63,3 +63,43 @@ references.
 The rule is written into VISION §5 now so it stops being relitigated: a domain is
 a service with a public API, its service type is the contract, and it depends on
 nothing internal.
+
+## Progress — 2026-08-15
+
+Structure done, capabilities half done.
+
+**Landed:**
+
+- `core` split. `store` is a domain — hashing, CAS, containers. DAT parsing and
+  identification moved into `catalog`, its only consumer.
+- `kernel` deleted. Every domain declares its own value types. The catalog keeps
+  the closed 144-system table because identification is its job; everywhere else
+  a system is an open validated slug.
+- `targets` renamed `projection`.
+- `saves`, `firmware`, `server` and `events` deleted — one line each, and
+  `server` declared a dependency on all seven domains while implementing nothing.
+- Twelve packages to seven.
+- **Check 1 is on and green**: no domain declares any `@romserve/*` dependency.
+- `catalog` and `projection` construct no IO. The catalog declares a `DatSource`
+  and the shell decides DATs are files.
+
+**Remaining, with the exact inventory the checks report:**
+
+Check 2 — exports internals:
+
+- `catalog` exports five repositories and its row schemas
+- `collections` exports its repository, its row schemas and `TestDatabase`
+
+Check 3 — constructs its own IO:
+
+- `store`: `cas/CasWriter.ts`, `hasher/hasher.ts`, `container/index.ts`,
+  `container/ContainerReader.ts` — the store is the hardest, because reading and
+  writing bytes is what it does. It needs ports for a blob filesystem, a byte
+  source, and running a process (chdman).
+- `catalog`, `collections`: `testing/database.ts` builds SQLite. Test support,
+  and it should move into the tests rather than ship.
+
+Check 2 is the one with teeth: `workflows` calls `RomRepository` and
+`SmartCollectionRepository` directly, and `CatalogLibrary` reads catalog's tables
+with raw SQL to satisfy collections' `Library` port. Giving the domains verbs
+means rewriting that seam.
