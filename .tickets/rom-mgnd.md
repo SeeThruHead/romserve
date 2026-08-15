@@ -1,6 +1,6 @@
 ---
 id: rom-mgnd
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-08-11T16:01:19Z
@@ -28,3 +28,9 @@ Genre weights need a genre, which today only exists as tags. Either derive from 
 - Deterministic for a fixed library and seed
 - A weight of zero excludes a system without erroring
 - Weights compose with Fit: weighting decides order, the budget decides depth
+
+## Notes
+
+**2026-08-15T22:11:52Z**
+
+Closed 2026-08-15 — deferred. These refine paths that already work; the build focus is moving to running RomServe as a server (RPC + watch folder + container + agent-driven matching). Reopen when the server surface is in place.

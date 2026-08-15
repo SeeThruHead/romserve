@@ -1,0 +1,38 @@
+---
+id: rom-hcmu
+status: open
+deps: [rom-i8jg]
+links: []
+created: 2026-08-15T22:13:20Z
+type: task
+priority: 1
+assignee: Shane Keulen
+parent: rom-7ma0
+tags: [cli, rpc]
+---
+# romserve-remote: an RPC client CLI shaped for agents
+
+A thin client over the RPC surface, designed for an agent to drive rather than a human to read. The existing in-process CLI stays as it is; this is a second deployable that talks to a running server.
+
+VISION 6 already states the intent — human or AI agent, same commands — but the current CLI prints tables for humans and executes in-process, so an agent cannot reach a server at all.
+
+## Design
+
+Thin by construction: it decodes flags into RPC requests and prints responses. No domain logic, no database, no CAS access. If it needs a rule, the rule is on the wrong side of the wire.
+
+Output is JSON by default with stable shapes, because the consumer is a program. A --human flag can pretty-print; the default must not. Every command exits non-zero on a tagged error and prints the error tag, so an agent can branch on it without parsing prose.
+
+Connection config (server URL, token) from environment, so an agent that has been handed a shell needs no arguments to reach the running instance.
+
+Commands mirror the RPC groups rather than inventing verbs: review list, review propose, review confirm, import dir, collection resolve, projection preview.
+
+Open question for whoever picks this up: whether this is a separate app or a mode of the existing CLI. Separate is the safer default — the in-process CLI has 1,775 lines of tests asserting in-process behaviour, and mixing transports in one binary risks a command silently doing the wrong one.
+
+## Acceptance Criteria
+
+- Default output is machine-readable JSON with documented shapes
+- A tagged RPC error produces a non-zero exit and the tag on stdout
+- No domain package is a dependency of this app except the shared RPC contract
+- An agent with only the server URL and a token can list the review queue and confirm a match
+- Works against a server in a container, not just localhost
+

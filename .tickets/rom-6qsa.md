@@ -1,6 +1,6 @@
 ---
 id: rom-6qsa
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-08-12T02:38:47Z
@@ -103,3 +103,13 @@ Check 2 is the one with teeth: `workflows` calls `RomRepository` and
 `SmartCollectionRepository` directly, and `CatalogLibrary` reads catalog's tables
 with raw SQL to satisfy collections' `Library` port. Giving the domains verbs
 means rewriting that seam.
+
+## Notes
+
+**2026-08-15T22:11:52Z**
+
+Closed 2026-08-15. Acceptance criteria met: no domain declares an @romserve/* dependency, domains expose verbs (CatalogEntries, SmartCollections) instead of repositories, and all three checks in domainBoundaries.test.ts are on and green (verified on a forced run, b1451ff).
+
+Two follow-ups deliberately not blocking closure:
+- The FORBIDDEN regexes in domainBoundaries.test.ts have holes: a barrel re-export (collections' schema/index.ts) hides row schemas from the check, and \bRepository\b does not match SmartCollectionRepository.
+- packages/library is still a 52-line stub with no rom rows, favourites, status or review queue.

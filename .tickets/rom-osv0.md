@@ -1,6 +1,6 @@
 ---
 id: rom-osv0
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-08-11T15:18:30Z
@@ -29,3 +29,9 @@ Do not invert the CAS/DB order to fix this. The current order is what makes a cr
 - A command lists blobs no row references, with their total size
 - Deleting them is explicit, never automatic
 - A blob referenced by a save is not reported as an orphan
+
+## Notes
+
+**2026-08-15T22:11:52Z**
+
+Closed 2026-08-15 — deferred. These refine paths that already work; the build focus is moving to running RomServe as a server (RPC + watch folder + container + agent-driven matching). Reopen when the server surface is in place.

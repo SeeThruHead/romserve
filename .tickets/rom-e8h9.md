@@ -1,6 +1,6 @@
 ---
 id: rom-e8h9
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-08-11T15:01:38Z
@@ -26,3 +26,9 @@ Virtual has no such seam: a symlink points at the blob as it is. Asking for an e
 - A materialized projection emits an encoding different from the stored one
 - A virtual projection of an unheld encoding fails clearly, naming the conflict
 - Conversion output is verified against its expected hash before it is delivered
+
+## Notes
+
+**2026-08-15T22:11:52Z**
+
+Closed 2026-08-15 — deferred. These refine paths that already work; the build focus is moving to running RomServe as a server (RPC + watch folder + container + agent-driven matching). Reopen when the server surface is in place.
