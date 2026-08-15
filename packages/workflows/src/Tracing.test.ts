@@ -12,6 +12,11 @@ import {
   SmartCollectionRepository,
   TestDatabase
 } from "@romserve/collections"
+import { MemoryProjectionFs, SymlinkProjection } from "@romserve/projection"
+import { Effect, Layer } from "effect"
+import * as Tracer from "effect/Tracer"
+import { describe, expect, test } from "vitest"
+import { projectCollection } from "./ProjectCollectionFlow.ts"
 import {
   AbsolutePath,
   ByteSize,
@@ -21,12 +26,7 @@ import {
   Seed,
   Sha1,
   SystemSlug
-} from "@romserve/kernel"
-import { MemoryProjectionFs, SymlinkProjection } from "@romserve/targets"
-import { Effect, Layer } from "effect"
-import * as Tracer from "effect/Tracer"
-import { describe, expect, test } from "vitest"
-import { projectCollection } from "./ProjectCollectionFlow.ts"
+} from "./values.ts"
 
 type Recorded = {
   readonly name: string

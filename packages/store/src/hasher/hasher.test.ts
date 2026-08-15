@@ -1,8 +1,8 @@
-import { AbsolutePath } from "@romserve/kernel"
 import { Effect } from "effect"
 import { statSync } from "node:fs"
 import { resolve } from "node:path"
 import { describe, expect, test } from "vitest"
+import { AbsolutePath } from "../values.ts"
 import { Hasher, HasherLive } from "./hasher.ts"
 
 const fixturesDir = resolve(import.meta.dirname, "../../test/fixtures/hasher")

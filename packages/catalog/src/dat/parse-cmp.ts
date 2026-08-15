@@ -1,6 +1,6 @@
 // DAT file parser — ClrMamePro text format (libretro-database, MAME)
 
-import { ByteSize, Crc32, Md5, Sha1 } from "@romserve/kernel"
+import { ByteSize, Crc32, Md5, Sha1 } from "../values.ts"
 import type { DatFile, DatGame, DatHeader, DatRom } from "./parse.ts"
 import { requireDatName } from "./parse.ts"
 

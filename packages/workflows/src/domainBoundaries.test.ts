@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs"
+import { readdirSync, readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { describe, expect, test } from "vitest"
 
@@ -27,15 +27,31 @@ const root = resolve(import.meta.dirname, "../../..")
  * It ratchets rather than asserting the end state, because a test that has been
  * red for a week is a test nobody reads.
  */
-const DOMAINS = ["store", "catalog", "collections", "library", "targets"]
+const DOMAINS = ["store", "catalog", "collections", "library", "projection"]
 
 /**
- * What a domain may depend on today. The target is nothing at all: a domain
- * exports its service and the orchestrator reads that service's types. `kernel`
- * is the last one left, and it goes for the same reason the others did — a
- * shared type is a shared model.
+ * Nothing. A domain exports its service and the types in that service's
+ * signatures, and the orchestrator reads them. There is no shared package —
+ * a shared type is a shared model, and two modules with one model cannot be
+ * versioned, rewritten or deployed apart.
  */
-const SHARED = new Set(["kernel"])
+const SHARED = new Set<string>()
+
+const entryPoint = (name: string): string =>
+  readFileSync(resolve(root, "packages", name, "src", "index.ts"), "utf8")
+
+/** Every source file a domain ships, tests excluded — those may fake anything. */
+const sourcesOf = (name: string): ReadonlyArray<string> => {
+  const walk = (dir: string): ReadonlyArray<string> =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory()
+        ? walk(resolve(dir, entry.name))
+        : entry.name.endsWith(".ts") && !entry.name.includes(".test.")
+        ? [resolve(dir, entry.name)]
+        : []
+    )
+  return walk(resolve(root, "packages", name, "src"))
+}
 
 const manifest = (name: string) =>
   JSON.parse(readFileSync(resolve(root, "packages", name, "package.json"), "utf8")) as {
@@ -60,9 +76,21 @@ describe("a domain can be lifted out", () => {
     expect(internalDeps(domain).filter((dep) => !SHARED.has(dep))).toEqual([])
   })
 
-  // Not yet: every domain still exports its repositories and row schemas. The
-  // check is written and lives in rom-6qsa; turning it on is the last step.
-  test("the forbidden list says what a public API may never contain", () => {
-    expect(FORBIDDEN.map((f) => f.why)).toHaveLength(3)
+  // Off until rom-6qsa lands the last two steps. What they find today:
+  //   catalog, collections   export repositories and row schemas
+  //   store, catalog, collections, projection   construct their own IO
+  test.skip.each(DOMAINS)("%s exposes verbs, not its internals", (domain) => {
+    const violations = FORBIDDEN.filter(({ pattern }) => pattern.test(entryPoint(domain)))
+    expect(violations.map((v) => v.why)).toEqual([])
+  })
+
+  // A domain declares the capability it needs and the shell supplies it. One
+  // that reaches for node:fs has decided what a filesystem is, and can no
+  // longer run anywhere the shell has not already been ported to.
+  test.skip.each(DOMAINS)("%s constructs no IO of its own", (domain) => {
+    const offenders = sourcesOf(domain).filter((file) =>
+      /from "node:|@effect\/platform|sql-sqlite-bun/.test(readFileSync(file, "utf8"))
+    )
+    expect(offenders.map((file) => file.replace(root, ""))).toEqual([])
   })
 })

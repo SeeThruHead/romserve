@@ -7,7 +7,6 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@romserve/kernel": "workspace:*",
     "effect": "catalog:",
     "fast-xml-parser": "catalog:"
   },

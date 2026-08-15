@@ -1,11 +1,11 @@
-import type { AbsolutePath } from "@romserve/kernel"
-import { ByteSize, Md5, Sha1 } from "@romserve/kernel"
 import { Context, Data, Effect, Layer } from "effect"
 import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import type { AbsolutePath } from "../values.ts"
+import { ByteSize, Md5, Sha1 } from "../values.ts"
 import type { ContainerReading, Digests } from "./index.ts"
 import { crc32Of, readContainer } from "./index.ts"
 

@@ -1,8 +1,8 @@
 import { Schema } from "effect"
 
-import { Crc32, Md5, Sha1 } from "@romserve/kernel"
+import { Crc32, Md5, Sha1 } from "../values.ts"
 
-export { Crc32, Md5, Sha1, SystemSlug, TagString } from "@romserve/kernel"
+export { Crc32, Md5, Sha1, SystemSlug, TagString } from "../values.ts"
 
 export const Iso8601 = Schema.String
   .check(

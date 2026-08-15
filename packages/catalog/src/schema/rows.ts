@@ -1,5 +1,5 @@
-import { AbsolutePath, Rating, RomFormat, TagOrigin, Year } from "@romserve/kernel"
 import { Schema } from "effect"
+import { AbsolutePath, Rating, RomFormat, TagOrigin, Year } from "../values.ts"
 import { GameId, ImportReviewId, Iso8601, Sha1, SystemSlug, TagString } from "./primitives.ts"
 
 /**

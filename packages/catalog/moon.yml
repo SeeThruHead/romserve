@@ -3,4 +3,3 @@ toolchains:
   default: "node"
 stack: "backend"
 dependsOn:
-  - "kernel"

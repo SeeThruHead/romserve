@@ -1,4 +1,4 @@
-import type { SystemSlug } from "@romserve/kernel"
+import type { SystemSlug } from "../values.ts"
 import type { DatName } from "./parse.ts"
 
 /**

@@ -1,5 +1,6 @@
+import { SystemSlug } from "@romserve/catalog"
 import { Library } from "@romserve/collections"
-import { AbsolutePath, SystemSlug } from "@romserve/kernel"
+import { AbsolutePath } from "@romserve/store"
 import { CatalogLibrary } from "@romserve/workflows"
 import { Effect, Layer } from "effect"
 import * as fs from "node:fs"

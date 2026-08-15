@@ -1,6 +1,6 @@
-import { AbsolutePath, ByteSize, SystemSlug, TagString } from "@romserve/kernel"
 import { Schema } from "effect"
 import { describe, expect, test } from "vitest"
+import { AbsolutePath, ByteSize, SystemSlug, TagString } from "../values.ts"
 import { ImportOutcome, Matched, Unmatched } from "./import-outcome.ts"
 import type { Sha1 } from "./primitives.ts"
 

@@ -1,5 +1,5 @@
 {
-  "name": "@romserve/targets",
+  "name": "@romserve/projection",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -7,7 +7,6 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@romserve/kernel": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

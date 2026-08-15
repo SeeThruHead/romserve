@@ -1,9 +1,9 @@
-import type { AbsolutePath } from "@romserve/kernel"
-import { ByteSize, Count } from "@romserve/kernel"
 import { Duration, Effect, Layer, Stream } from "effect"
 import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process"
 import type { RsyncFailureReason, RsyncOptions, RsyncReport } from "./Rsync.ts"
 import { Rsync, RsyncFailure } from "./Rsync.ts"
+import type { AbsolutePath } from "./values.ts"
+import { ByteSize, Count } from "./values.ts"
 
 const withTrailingSlash = (path: AbsolutePath): string => path.endsWith("/") ? path : `${path}/`
 

@@ -4,9 +4,16 @@ import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem"
 import * as NodePath from "@effect/platform-node-shared/NodePath"
 import {
   collectionsMigrations,
+  Count,
   Library,
+  PathTemplate,
+  Rating,
+  Region,
+  RomFormat,
+  Seed,
   SmartCollectionEngine,
   SmartCollectionRepository,
+  SystemSlug,
   TestDatabase
 } from "@romserve/collections"
 import type {
@@ -16,24 +23,13 @@ import type {
   MaterializedCollectionRow
 } from "@romserve/collections"
 import {
-  AbsolutePath,
-  ByteSize,
-  Count,
-  PathTemplate,
-  Rating,
-  Region,
-  RomFormat,
-  Seed,
-  Sha1,
-  SystemSlug
-} from "@romserve/kernel"
-import type { ProjectionWriter } from "@romserve/targets"
-import {
   MemoryProjectionFs,
   RsyncBinary,
   RsyncProjection,
   SymlinkProjection
-} from "@romserve/targets"
+} from "@romserve/projection"
+import type { ProjectionWriter } from "@romserve/projection"
+import { AbsolutePath, ByteSize, Sha1 } from "@romserve/store"
 import { projectCollection } from "@romserve/workflows"
 import { Effect, Layer } from "effect"
 import * as fs from "node:fs"

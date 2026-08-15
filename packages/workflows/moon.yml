@@ -5,6 +5,5 @@ stack: "backend"
 dependsOn:
   - "catalog"
   - "collections"
-  - "targets"
-  - "kernel"
+  - "projection"
   - "store"

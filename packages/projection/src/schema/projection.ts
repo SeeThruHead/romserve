@@ -1,5 +1,5 @@
-import { ByteSize, Count, RelativePath, Sha1 } from "@romserve/kernel"
 import { Schema } from "effect"
+import { ByteSize, Count, RelativePath, Sha1 } from "../values.ts"
 
 export const LinkSpec = Schema.Struct({
   name: RelativePath,

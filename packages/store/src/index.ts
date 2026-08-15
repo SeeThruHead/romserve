@@ -1,3 +1,4 @@
+export * from "./values.ts"
 /**
  * The store: keep these bytes, give them back by identity.
  *

@@ -1,3 +1,5 @@
+import { Effect, Schema } from "effect"
+import { describe, expect, test } from "vitest"
 import {
   AbsolutePath,
   ByteSize,
@@ -8,9 +10,7 @@ import {
   RomFormat,
   Seed,
   SystemSlug
-} from "@romserve/kernel"
-import { Effect, Schema } from "effect"
-import { describe, expect, test } from "vitest"
+} from "../values.ts"
 import { MaterializedCollectionRow, SmartCollection, SmartCollectionRow } from "./collection.ts"
 import type { VirtualCollection } from "./collection.ts"
 import { type Layout, rulesFor } from "./layout.ts"

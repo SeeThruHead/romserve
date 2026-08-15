@@ -9,10 +9,9 @@
   "dependencies": {
     "@romserve/catalog": "workspace:*",
     "@romserve/collections": "workspace:*",
-    "@romserve/kernel": "workspace:*",
-    "@romserve/targets": "workspace:*",
     "effect": "catalog:",
-    "@romserve/store": "workspace:*"
+    "@romserve/store": "workspace:*",
+    "@romserve/projection": "workspace:*"
   },
   "devDependencies": {
     "@effect/platform-node-shared": "catalog:",

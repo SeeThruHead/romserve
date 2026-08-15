@@ -4,16 +4,17 @@ import {
   ImportReviewRepository,
   RomRepository,
   RomTagRepository,
+  SystemSlug as CatalogSystem,
   TestDatabase
 } from "@romserve/catalog"
 import {
   collectionsMigrations,
   Library,
   SmartCollectionEngine,
-  SmartCollectionRepository
+  SmartCollectionRepository,
+  SystemSlug
 } from "@romserve/collections"
 import type { CollectionId, Layout, VirtualCollectionRow } from "@romserve/collections"
-import { AbsolutePath, PathTemplate, Seed, SystemSlug } from "@romserve/kernel"
 import { CasWriter, ContainerReader, HasherLive } from "@romserve/store"
 import { Effect, Layer } from "effect"
 import * as fs from "node:fs"
@@ -23,6 +24,7 @@ import { fileURLToPath } from "node:url"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
 import * as CatalogLibrary from "./CatalogLibrary.ts"
 import { type Classifier, ImportFlow } from "./ImportFlow.ts"
+import { AbsolutePath, PathTemplate, Seed } from "./values.ts"
 
 const FIXTURES = AbsolutePath.make(
   path.resolve(fileURLToPath(import.meta.url), "../../test/fixtures/roms")
@@ -44,7 +46,7 @@ const classify: Classifier = ({ hashes, path: source }) => ({
   canonicalSha1: hashes.sha1,
   encoding: "raw",
   sourcePath: source,
-  system: SystemSlug.make("snes"),
+  system: CatalogSystem.make("snes"),
   sizeBytes: hashes.sizeBytes,
   proposedTags: []
 })

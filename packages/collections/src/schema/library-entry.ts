@@ -1,5 +1,5 @@
-import { ByteSize, Rating, Region, RomFormat, Sha1 } from "@romserve/kernel"
 import { Schema } from "effect"
+import { ByteSize, Rating, Region, RomFormat, Sha1 } from "../values.ts"
 import { SystemSlug, TagString } from "./primitives.ts"
 
 export const LibraryStatus = Schema.Literals([

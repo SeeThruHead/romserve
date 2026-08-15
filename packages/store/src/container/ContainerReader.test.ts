@@ -1,7 +1,7 @@
-import { AbsolutePath, Sha1 } from "@romserve/kernel"
 import { Effect } from "effect"
 import { resolve } from "node:path"
 import { describe, expect, test } from "vitest"
+import { AbsolutePath, Sha1 } from "../values.ts"
 import { ContainerReader } from "./ContainerReader.ts"
 
 const fixtures = resolve(import.meta.dirname, "../../test/fixtures/container")

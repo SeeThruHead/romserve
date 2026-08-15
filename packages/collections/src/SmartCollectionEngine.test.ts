@@ -1,17 +1,4 @@
 import { test as fcTest } from "@fast-check/vitest"
-import {
-  AbsolutePath,
-  ByteSize,
-  Count,
-  PathTemplate,
-  Rating,
-  Region,
-  RomFormat,
-  Seed,
-  Sha1,
-  SystemSlug,
-  TagString
-} from "@romserve/kernel"
 import { Effect, Layer } from "effect"
 import * as fc from "fast-check"
 import { describe, expect, test } from "vitest"
@@ -27,6 +14,19 @@ import { applyFit, SmartCollectionEngine } from "./SmartCollectionEngine.ts"
 import type { CollectionCycle } from "./SmartCollectionEngine.ts"
 import { migrations as collectionsMigrations } from "./sql/migrations/index.ts"
 import * as TestDatabase from "./testing/database.ts"
+import {
+  AbsolutePath,
+  ByteSize,
+  Count,
+  PathTemplate,
+  Rating,
+  Region,
+  RomFormat,
+  Seed,
+  Sha1,
+  SystemSlug,
+  TagString
+} from "./values.ts"
 
 const layout: Layout = {
   defaults: {

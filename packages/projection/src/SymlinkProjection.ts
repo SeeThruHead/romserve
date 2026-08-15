@@ -1,5 +1,3 @@
-import type { Sha1 } from "@romserve/kernel"
-import { AbsolutePath, Count } from "@romserve/kernel"
 import { Effect, Layer } from "effect"
 import * as path from "node:path"
 import type { ProjectionEntry } from "./ProjectionFs.ts"
@@ -12,6 +10,8 @@ import {
   ProjectionWriter
 } from "./ProjectionWriter.ts"
 import type { FailedSpec, LinkSpec, ProjectionReport } from "./schema/projection.ts"
+import type { Sha1 } from "./values.ts"
+import { AbsolutePath, Count } from "./values.ts"
 
 export type SymlinkProjectionConfig = {
   readonly storeRoot: AbsolutePath

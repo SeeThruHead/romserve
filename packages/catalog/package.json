@@ -8,7 +8,6 @@
   },
   "dependencies": {
     "@effect/sql-sqlite-bun": "catalog:",
-    "@romserve/kernel": "workspace:*",
     "effect": "catalog:",
     "fast-xml-parser": "catalog:"
   },

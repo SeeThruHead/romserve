@@ -1,4 +1,3 @@
-import { AbsolutePath, Count, PathTemplate, Seed, SystemSlug, Weight } from "@romserve/kernel"
 import { Effect, Layer, Option } from "effect"
 import { describe, expect, test } from "vitest"
 import type { MaterializedCollectionRow } from "../schema/collection.ts"
@@ -6,6 +5,7 @@ import type { Layout } from "../schema/layout.ts"
 import type { CollectionId } from "../schema/primitives.ts"
 import { migrations as collectionsMigrations } from "../sql/migrations/index.ts"
 import * as TestDatabase from "../testing/database.ts"
+import { AbsolutePath, Count, PathTemplate, Seed, SystemSlug, Weight } from "../values.ts"
 import { SmartCollectionRepository } from "./SmartCollectionRepository.ts"
 
 const TestLayer = SmartCollectionRepository.Default.pipe(

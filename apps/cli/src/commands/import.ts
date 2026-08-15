@@ -1,4 +1,5 @@
 import {
+  canonicalSystem,
   DatCatalog,
   DatCatalogLive,
   GameCatalog,
@@ -8,12 +9,13 @@ import {
   packagedDatsDir,
   RomRepository,
   RomTagRepository,
-  systemForDat
+  systemForDat,
+  TagString
 } from "@romserve/catalog"
-import type { DatName } from "@romserve/catalog"
-import { AbsolutePath, canonicalSystem, RelativePath, TagString } from "@romserve/kernel"
-import type { Sha1, SystemSlug } from "@romserve/kernel"
-import { CasWriter, ContainerReader, Hasher, HasherLive } from "@romserve/store"
+import type { DatName, SystemSlug } from "@romserve/catalog"
+import { RelativePath } from "@romserve/projection"
+import { AbsolutePath, CasWriter, ContainerReader, Hasher, HasherLive } from "@romserve/store"
+import type { Sha1 } from "@romserve/store"
 import { type Classifier, ImportFlow } from "@romserve/workflows"
 import { Console, Effect, Layer, Option } from "effect"
 import * as Argument from "effect/unstable/cli/Argument"

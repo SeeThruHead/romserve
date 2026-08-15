@@ -1,7 +1,7 @@
-import type { AbsolutePath, RelativePath } from "@romserve/kernel"
 import { Effect, Layer } from "effect"
 import type { LinkOutcome, ProjectionEntry } from "./ProjectionFs.ts"
 import { ProjectionFs } from "./ProjectionFs.ts"
+import type { AbsolutePath, RelativePath } from "./values.ts"
 
 export type MemoryFsState = Map<string, Map<string, ProjectionEntry>>
 

@@ -2,9 +2,9 @@ import {
   GameCatalog,
   type ImportOutcome,
   type Sha1 as CatalogSha1,
+  SystemSlug,
   TagString
 } from "@romserve/catalog"
-import { AbsolutePath, Sha1, SystemSlug } from "@romserve/kernel"
 import { type CasWriteItem, CasWriter, ContainerReader, HasherLive } from "@romserve/store"
 import { Effect, Exit, Layer } from "effect"
 import { createHash, randomBytes } from "node:crypto"
@@ -14,6 +14,7 @@ import * as path from "node:path"
 import { fileURLToPath } from "node:url"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
 import { type Classifier, ImportFlow } from "./ImportFlow.ts"
+import { AbsolutePath, Sha1 } from "./values.ts"
 
 const FIXTURES_DIR = path.resolve(
   fileURLToPath(import.meta.url),

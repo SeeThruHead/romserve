@@ -1,10 +1,10 @@
-import { AbsolutePath, RomFormat, SystemSlug } from "@romserve/kernel"
 import { Effect, Layer, Option } from "effect"
 import { describe, expect, test } from "vitest"
 import type { Sha1 } from "../schema/primitives.ts"
 import type { Rom } from "../schema/rows.ts"
 import { migrations as catalogMigrations } from "../sql/migrations/index.ts"
 import * as TestDatabase from "../testing/database.ts"
+import { AbsolutePath, RomFormat, SystemSlug } from "../values.ts"
 import { RomRepository } from "./RomRepository.ts"
 
 const TestLayer = RomRepository.Default.pipe(

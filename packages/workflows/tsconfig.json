@@ -12,10 +12,7 @@
       "path": "../collections"
     },
     {
-      "path": "../targets"
-    },
-    {
-      "path": "../kernel"
+      "path": "../projection"
     }
   ],
   "compilerOptions": {

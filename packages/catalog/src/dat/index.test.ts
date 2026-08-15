@@ -1,8 +1,8 @@
-import { ByteSize, Crc32, Md5, Sha1 } from "@romserve/kernel"
 import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { describe, expect, test } from "vitest"
 import type { Digests } from "../schema/primitives.ts"
+import { ByteSize, Crc32, Md5, Sha1 } from "../values.ts"
 import { DatIndex } from "./index.ts"
 import { type DatFile, DatName, parseDat } from "./parse.ts"
 

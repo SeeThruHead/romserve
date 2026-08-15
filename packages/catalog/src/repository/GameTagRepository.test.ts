@@ -1,10 +1,10 @@
-import { SystemSlug, Year } from "@romserve/kernel"
 import { Effect, Layer } from "effect"
 import { describe, expect, test } from "vitest"
 import type { GameId, TagString } from "../schema/primitives.ts"
 import type { Game, GameTag } from "../schema/rows.ts"
 import { migrations as catalogMigrations } from "../sql/migrations/index.ts"
 import * as TestDatabase from "../testing/database.ts"
+import { SystemSlug, Year } from "../values.ts"
 import { GameRepository } from "./GameRepository.ts"
 import { GameTagRepository } from "./GameTagRepository.ts"
 

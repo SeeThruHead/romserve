@@ -1,11 +1,11 @@
 import { type DatFile, DatIndex, type DatMatch, type DatName, parseAnyDat } from "@romserve/catalog"
-import { AbsolutePath } from "@romserve/kernel"
-import type { Crc32, Md5, Sha1 } from "@romserve/kernel"
 import { Context, Data, Effect, Layer, Option } from "effect"
 import { readdir, readFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Digests } from "./schema/primitives.ts"
+import { AbsolutePath } from "./values.ts"
+import type { Crc32, Md5, Sha1 } from "./values.ts"
 
 export class DatCatalogError extends Data.TaggedError("DatCatalogError")<{
   readonly reason: string

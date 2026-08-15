@@ -21,16 +21,13 @@
       "path": "packages/collections"
     },
     {
-      "path": "packages/kernel"
-    },
-    {
       "path": "packages/library"
     },
     {
       "path": "packages/store"
     },
     {
-      "path": "packages/targets"
+      "path": "packages/projection"
     },
     {
       "path": "packages/ui"

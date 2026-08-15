@@ -1,11 +1,11 @@
-import { AbsolutePath } from "@romserve/kernel"
-import type { Sha1 } from "@romserve/kernel"
 import { Cause, Effect, Exit } from "effect"
 import { randomBytes } from "node:crypto"
 import * as fs from "node:fs/promises"
 import * as os from "node:os"
 import * as path from "node:path"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
+import { AbsolutePath } from "../values.ts"
+import type { Sha1 } from "../values.ts"
 import { CasIoError, CasVerifyError, CasWriter } from "./CasWriter.ts"
 
 const helloSha1 = "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d" as Sha1

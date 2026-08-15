@@ -1,8 +1,8 @@
-import { AbsolutePath, Crc32, Md5, Sha1 } from "@romserve/kernel"
 import { Effect, Option } from "effect"
 import { resolve } from "node:path"
 import { describe, expect, test } from "vitest"
 import { DatCatalog, DatCatalogLive, packagedDatsDir } from "./catalog.ts"
+import { AbsolutePath, Crc32, Md5, Sha1 } from "./values.ts"
 
 const mixedFixtureDir = resolve(
   import.meta.dirname,

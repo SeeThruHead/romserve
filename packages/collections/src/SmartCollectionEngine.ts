@@ -1,4 +1,3 @@
-import { ByteSize } from "@romserve/kernel"
 import { Context, Data, Effect, Layer, Option } from "effect"
 import { Library } from "./Library.ts"
 import { SmartCollectionRepository } from "./repository/SmartCollectionRepository.ts"
@@ -6,6 +5,7 @@ import type { SmartCollectionRow } from "./schema/collection.ts"
 import type { LibraryEntry } from "./schema/library-entry.ts"
 import type { CollectionId } from "./schema/primitives.ts"
 import type { Filter, Operator, QueryNode, RatingSource } from "./schema/query.ts"
+import { ByteSize } from "./values.ts"
 
 export class CollectionCycle extends Data.TaggedError("CollectionCycle")<{
   readonly path: ReadonlyArray<CollectionId>

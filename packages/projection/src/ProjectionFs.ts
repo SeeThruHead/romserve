@@ -1,7 +1,7 @@
-import type { AbsolutePath, RelativePath } from "@romserve/kernel"
 import { Context } from "effect"
 import type { Effect } from "effect"
 import type { ProjectionFailure } from "./ProjectionWriter.ts"
+import type { AbsolutePath, RelativePath } from "./values.ts"
 
 export type ProjectionEntry =
   | { readonly _tag: "Link"; readonly name: RelativePath; readonly target: AbsolutePath }

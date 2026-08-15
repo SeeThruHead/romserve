@@ -1,6 +1,6 @@
 import { SmartCollection, SmartCollectionRepository } from "@romserve/collections"
 import type { SmartCollectionRow } from "@romserve/collections"
-import { AbsolutePath } from "@romserve/kernel"
+import { AbsolutePath } from "@romserve/store"
 import { Console, Effect, Layer, Option, Schema } from "effect"
 import * as Argument from "effect/unstable/cli/Argument"
 import * as Command from "effect/unstable/cli/Command"

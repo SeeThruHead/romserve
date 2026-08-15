@@ -1,12 +1,12 @@
 import type { CollectionId, DroppedEntry } from "@romserve/collections"
 import { SmartCollectionEngine, SmartCollectionRepository } from "@romserve/collections"
-import { Count } from "@romserve/kernel"
-import type { AbsolutePath } from "@romserve/kernel"
-import type { ProjectionReport } from "@romserve/targets"
-import { ProjectionWriter } from "@romserve/targets"
+import type { ProjectionReport } from "@romserve/projection"
+import { ProjectionWriter } from "@romserve/projection"
 import { Data, Effect, Option } from "effect"
 import type { PlannedCollision, ProjectionPlan, SkippedCandidate } from "./planProjection.ts"
 import { planProjection } from "./planProjection.ts"
+import { Count } from "./values.ts"
+import type { AbsolutePath } from "./values.ts"
 
 export class CollectionMissing extends Data.TaggedError("CollectionMissing")<{
   readonly id: CollectionId

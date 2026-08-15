@@ -1,5 +1,5 @@
-import { PathTemplate, RelativePath, RomFormat } from "@romserve/kernel"
 import { Schema } from "effect"
+import { PathTemplate, RelativePath, RomFormat } from "../values.ts"
 import { SystemSlug } from "./primitives.ts"
 
 export const Sanitize = Schema.Literals(["none", "fat32"])
@@ -29,10 +29,10 @@ export const LayoutRules = Schema.Struct({
 export type LayoutRules = typeof LayoutRules.Type
 
 const PartialLayoutRules = Schema.Struct({
-  folderTemplate: Schema.optionalKey(PathTemplate),
-  filenameTemplate: Schema.optionalKey(PathTemplate),
-  allowedFormats: Schema.optionalKey(Schema.NullOr(Schema.Array(RomFormat))),
-  convertFrom: Schema.optionalKey(Schema.NullOr(Schema.Record(RomFormat, ConvertTarget)))
+  folderTemplate: Schema.optional(PathTemplate),
+  filenameTemplate: Schema.optional(PathTemplate),
+  allowedFormats: Schema.optional(Schema.NullOr(Schema.Array(RomFormat))),
+  convertFrom: Schema.optional(Schema.NullOr(Schema.Record(RomFormat, ConvertTarget)))
 })
 export type PartialLayoutRules = typeof PartialLayoutRules.Type
 
@@ -40,12 +40,12 @@ export const Layout = Schema.Struct({
   defaults: LayoutRules,
   // Both partial: a layout overrides the systems it cares about and inherits
   // the defaults for the rest.
-  systems: Schema.Record(SystemSlug, Schema.optionalKey(PartialLayoutRules)),
+  systems: Schema.Record(SystemSlug, Schema.optional(PartialLayoutRules)),
   // The folder a device expects for a system, not another system: a MiSTer
   // wants genesis under `megadrive/`. It is a path segment and is typed as one
   // — calling it a SystemSlug said `megadrive` was a system you could import
   // into, which it is not.
-  systemAliases: Schema.Record(SystemSlug, Schema.optionalKey(RelativePath)),
+  systemAliases: Schema.Record(SystemSlug, Schema.optional(RelativePath)),
   ordinalFolders: Schema.Boolean,
   sidecars: Schema.Array(Sidecar),
   sanitize: Sanitize

@@ -1,12 +1,12 @@
-import { AbsolutePath, SystemSlug, Weight } from "@romserve/kernel"
 import { Schema } from "effect"
+import { AbsolutePath, SystemSlug, Weight } from "../values.ts"
 import { Layout } from "./layout.ts"
 import { CollectionId, Seed } from "./primitives.ts"
 import { MaterializedQuery, VirtualQuery } from "./query.ts"
 
 // Partial: a collection weights the handful of systems it cares about, not all
 // 144. The key type stays closed, so a typo is still a compile error.
-const Weights = Schema.Record(SystemSlug, Schema.optionalKey(Weight))
+const Weights = Schema.Record(SystemSlug, Schema.optional(Weight))
 
 const Common = {
   id: CollectionId,

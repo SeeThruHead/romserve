@@ -1,7 +1,7 @@
 // DatIndex — O(1) hash-to-game lookup across one or more DAT files
 
-import type { Crc32, Md5, Sha1 } from "@romserve/kernel"
 import type { Digests } from "../schema/primitives.ts"
+import type { Crc32, Md5, Sha1 } from "../values.ts"
 import type { DatFile, DatGame, DatName, DatRom } from "./parse.ts"
 
 export type DatMatch = {

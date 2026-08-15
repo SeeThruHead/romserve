@@ -1,6 +1,6 @@
-import type { AbsolutePath, ByteSize, Count, RelativePath } from "@romserve/kernel"
 import { Context, Data } from "effect"
 import type { Duration, Effect } from "effect"
+import type { AbsolutePath, ByteSize, Count, RelativePath } from "./values.ts"
 
 export type RsyncOptions = {
   readonly source: AbsolutePath

@@ -1,5 +1,5 @@
-import { ByteSize, Count, Rating } from "@romserve/kernel"
 import { Schema } from "effect"
+import { ByteSize, Count, Rating } from "../values.ts"
 import { CollectionId, SystemSlug, TagString } from "./primitives.ts"
 
 export const RatingSource = Schema.Literals(["igdb", "moby", "user"])

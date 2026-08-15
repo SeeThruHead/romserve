@@ -1,4 +1,6 @@
 import type { Layout, LibraryEntry } from "@romserve/collections"
+import { describe, expect, test } from "vitest"
+import { planProjection } from "./planProjection.ts"
 import {
   ByteSize,
   PathTemplate,
@@ -7,9 +9,7 @@ import {
   RomFormat,
   Sha1,
   SystemSlug
-} from "@romserve/kernel"
-import { describe, expect, test } from "vitest"
-import { planProjection } from "./planProjection.ts"
+} from "./values.ts"
 
 const sha = (n: number): Sha1 => Sha1.make(String(n).padStart(40, "0"))
 

@@ -1,4 +1,3 @@
-import { AbsolutePath, SystemSlug } from "@romserve/kernel"
 import { Effect, Layer, Option } from "effect"
 import { describe, expect, test } from "vitest"
 import { Iso8601, Sha1 } from "../schema/primitives.ts"
@@ -6,6 +5,7 @@ import type { TagString } from "../schema/primitives.ts"
 import type { ImportReview } from "../schema/rows.ts"
 import { migrations as catalogMigrations } from "../sql/migrations/index.ts"
 import * as TestDatabase from "../testing/database.ts"
+import { AbsolutePath, SystemSlug } from "../values.ts"
 import { ImportReviewRepository } from "./ImportReviewRepository.ts"
 
 const TestLayer = ImportReviewRepository.Default.pipe(

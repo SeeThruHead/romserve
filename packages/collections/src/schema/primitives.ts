@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 
-export { Seed, SystemSlug, TagString } from "@romserve/kernel"
+export { Seed, SystemSlug, TagString } from "../values.ts"
 
 export const CollectionId = Schema.Number
   .check(Schema.isInt(), Schema.isGreaterThan(0))

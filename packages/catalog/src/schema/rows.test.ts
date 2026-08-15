@@ -1,7 +1,7 @@
-import { AbsolutePath, ByteSize, Rating, RomFormat, SystemSlug, Year } from "@romserve/kernel"
 import { Schema } from "effect"
 import { describe, expect, test } from "vitest"
 import { GameId, Iso8601 } from "../schema/primitives.ts"
+import { AbsolutePath, ByteSize, Rating, RomFormat, SystemSlug, Year } from "../values.ts"
 import { Game, GameTag, ImportReview, romFromRow, RomRow, RomTag } from "./rows.ts"
 
 const sha1 = "a".repeat(40)

@@ -19,11 +19,10 @@
     "@opentelemetry/semantic-conventions": "catalog:",
     "@romserve/catalog": "workspace:*",
     "@romserve/collections": "workspace:*",
-    "@romserve/kernel": "workspace:*",
-    "@romserve/targets": "workspace:*",
     "@romserve/workflows": "workspace:*",
     "effect": "catalog:",
-    "@romserve/store": "workspace:*"
+    "@romserve/store": "workspace:*",
+    "@romserve/projection": "workspace:*"
   },
   "devDependencies": {
     "@effect/platform-node-shared": "catalog:",

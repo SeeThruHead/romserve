@@ -1,7 +1,7 @@
-import type { AbsolutePath } from "@romserve/kernel"
 import { Context, Data } from "effect"
 import type { Effect } from "effect"
 import type { FailedSpec, LinkSpec, ProjectionReport } from "./schema/projection.ts"
+import type { AbsolutePath } from "./values.ts"
 
 export const CHUNK_SIZE = 5000
 

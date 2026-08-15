@@ -1,13 +1,13 @@
 import { BunChildProcessSpawner, BunFileSystem, BunPath } from "@effect/platform-bun"
 import { SmartCollectionEngine, SmartCollectionRepository } from "@romserve/collections"
 import type { CollectionId, SmartCollectionRow } from "@romserve/collections"
-import { AbsolutePath } from "@romserve/kernel"
 import {
   type ProjectionWriter,
   RsyncBinary,
   RsyncProjection,
   SymlinkProjection
-} from "@romserve/targets"
+} from "@romserve/projection"
+import { AbsolutePath } from "@romserve/store"
 import { CatalogLibrary, previewCollection, projectCollection } from "@romserve/workflows"
 import { Console, Effect, Layer, Option } from "effect"
 import * as Argument from "effect/unstable/cli/Argument"

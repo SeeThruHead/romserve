@@ -1,7 +1,6 @@
 import * as NodeChildProcessSpawner from "@effect/platform-node-shared/NodeChildProcessSpawner"
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem"
 import * as NodePath from "@effect/platform-node-shared/NodePath"
-import { AbsolutePath, RelativePath } from "@romserve/kernel"
 import { Duration, Effect, Layer, PlatformError } from "effect"
 import { ChildProcessSpawner } from "effect/unstable/process"
 import * as fs from "node:fs"
@@ -11,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest"
 import type { RsyncOptions } from "./Rsync.ts"
 import { Rsync, RsyncFailure } from "./Rsync.ts"
 import * as RsyncBinary from "./RsyncBinary.ts"
+import { AbsolutePath, RelativePath } from "./values.ts"
 
 // vitest runs on Node, so the Node spawner is the real one here. Bun's is a
 // re-export of it; the shell picks whichever its runtime provides.

@@ -1,8 +1,8 @@
 // DAT file parser — Logiqx XML format (No-Intro, Redump)
 
-import { ByteSize, Crc32, Md5, Sha1 } from "@romserve/kernel"
 import { Context, Data, Effect, Layer, Schema } from "effect"
 import { XMLParser } from "fast-xml-parser"
+import { ByteSize, Crc32, Md5, Sha1 } from "../values.ts"
 import { parseCmpDat } from "./parse-cmp.ts"
 
 // ---------------------------------------------------------------------------

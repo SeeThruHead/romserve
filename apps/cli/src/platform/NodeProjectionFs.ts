@@ -3,9 +3,9 @@
  * shape — batched, because 200k entries cannot each be a fiber — and the shell
  * decides that "filesystem" means node:fs.
  */
-import { AbsolutePath, RelativePath } from "@romserve/kernel"
-import type { LinkOutcome, LinkRequest, ProjectionEntry } from "@romserve/targets"
-import { ProjectionFailure, ProjectionFs } from "@romserve/targets"
+import { ProjectionFailure, ProjectionFs, RelativePath } from "@romserve/projection"
+import type { LinkOutcome, LinkRequest, ProjectionEntry } from "@romserve/projection"
+import { AbsolutePath } from "@romserve/store"
 import { Effect, Layer } from "effect"
 import * as fs from "node:fs"
 import * as path from "node:path"

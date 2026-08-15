@@ -1,4 +1,4 @@
-import type { LinkSpec } from "@romserve/targets"
+import type { LinkSpec } from "@romserve/projection"
 import type { ProjectionPreview } from "@romserve/workflows"
 
 const KIB = 1024

@@ -1,5 +1,3 @@
-import type { AbsolutePath } from "@romserve/kernel"
-import { Count, RelativePath } from "@romserve/kernel"
 import { Duration, Effect, Layer } from "effect"
 import type { ProjectionEntry } from "./ProjectionFs.ts"
 import { ProjectionFs } from "./ProjectionFs.ts"
@@ -8,6 +6,8 @@ import type { RsyncFailure } from "./Rsync.ts"
 import { Rsync } from "./Rsync.ts"
 import type { LinkSpec, ProjectionReport } from "./schema/projection.ts"
 import { writeLinks } from "./SymlinkProjection.ts"
+import type { AbsolutePath } from "./values.ts"
+import { Count, RelativePath } from "./values.ts"
 
 export type RsyncProjectionConfig = {
   readonly storeRoot: AbsolutePath

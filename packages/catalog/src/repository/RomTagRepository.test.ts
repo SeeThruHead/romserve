@@ -1,10 +1,10 @@
-import { AbsolutePath, ByteSize, RomFormat, SystemSlug } from "@romserve/kernel"
 import { Effect, Layer } from "effect"
 import { describe, expect, test } from "vitest"
 import type { Sha1, TagString } from "../schema/primitives.ts"
 import type { Rom, RomTag } from "../schema/rows.ts"
 import { migrations as catalogMigrations } from "../sql/migrations/index.ts"
 import * as TestDatabase from "../testing/database.ts"
+import { AbsolutePath, ByteSize, RomFormat, SystemSlug } from "../values.ts"
 import { RomRepository } from "./RomRepository.ts"
 import { RomTagRepository } from "./RomTagRepository.ts"
 

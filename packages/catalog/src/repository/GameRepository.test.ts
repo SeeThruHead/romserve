@@ -1,10 +1,10 @@
-import { Rating, SystemSlug, Year } from "@romserve/kernel"
 import { Effect, Layer, Option } from "effect"
 import { describe, expect, test } from "vitest"
 import type { GameId } from "../schema/primitives.ts"
 import type { Game } from "../schema/rows.ts"
 import { migrations as catalogMigrations } from "../sql/migrations/index.ts"
 import * as TestDatabase from "../testing/database.ts"
+import { Rating, SystemSlug, Year } from "../values.ts"
 import { GameRepository } from "./GameRepository.ts"
 
 const TestLayer = GameRepository.Default.pipe(

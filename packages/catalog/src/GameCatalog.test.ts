@@ -1,5 +1,4 @@
 import { test as fcTest } from "@fast-check/vitest"
-import { AbsolutePath, ByteSize, SystemSlug } from "@romserve/kernel"
 import { Effect, Exit, Layer } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"
 import { SqlError, UnknownError } from "effect/unstable/sql/SqlError"
@@ -15,6 +14,7 @@ import type { ImportOutcome, Matched, Unmatched } from "./schema/import-outcome.
 import type { Sha1, TagString } from "./schema/primitives.ts"
 import { migrations as catalogMigrations } from "./sql/migrations/index.ts"
 import * as TestDatabase from "./testing/database.ts"
+import { AbsolutePath, ByteSize, SystemSlug } from "./values.ts"
 
 const RepoLayer = Layer.mergeAll(
   RomRepository.Default,

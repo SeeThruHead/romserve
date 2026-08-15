@@ -1,10 +1,10 @@
-import { AbsolutePath, ByteSize, RelativePath, Sha1 } from "@romserve/kernel"
 import { Effect, Layer } from "effect"
 import { describe, expect, test } from "vitest"
 import * as MemoryProjectionFs from "./MemoryProjectionFs.ts"
 import { chunk, CHUNK_SIZE, partitionCollisions, ProjectionWriter } from "./ProjectionWriter.ts"
 import type { LinkSpec } from "./schema/projection.ts"
 import * as SymlinkProjection from "./SymlinkProjection.ts"
+import { AbsolutePath, ByteSize, RelativePath, Sha1 } from "./values.ts"
 
 const sha = (n: number): Sha1 => Sha1.make(String(n).padStart(40, "0"))
 

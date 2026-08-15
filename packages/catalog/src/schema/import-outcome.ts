@@ -1,5 +1,5 @@
-import { AbsolutePath, ByteSize } from "@romserve/kernel"
 import { Schema } from "effect"
+import { AbsolutePath, ByteSize } from "../values.ts"
 import { Sha1, SystemSlug, TagString } from "./primitives.ts"
 import { RomEncoding } from "./rows.ts"
 

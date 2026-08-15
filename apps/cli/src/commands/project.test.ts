@@ -1,5 +1,6 @@
+import { SystemSlug } from "@romserve/catalog"
 import { CollectionId, SmartCollection, SmartCollectionRepository } from "@romserve/collections"
-import { AbsolutePath, SystemSlug } from "@romserve/kernel"
+import { AbsolutePath } from "@romserve/store"
 import { Effect, Layer, Schema } from "effect"
 import * as fs from "node:fs"
 import * as os from "node:os"

@@ -1,6 +1,6 @@
-import { ByteSize, Crc32, Md5, Sha1 } from "@romserve/kernel"
 import { createHash } from "node:crypto"
 import { inflateRawSync } from "node:zlib"
+import { ByteSize, Crc32, Md5, Sha1 } from "../values.ts"
 
 /** The three digests, over whatever bytes were read. */
 export type Digests = {
