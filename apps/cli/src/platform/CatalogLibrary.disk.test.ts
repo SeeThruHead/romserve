@@ -1,9 +1,7 @@
 import {
+  CatalogEntries,
   catalogMigrations,
   GameCatalog,
-  ImportReviewRepository,
-  RomRepository,
-  RomTagRepository,
   SystemSlug as CatalogSystem
 } from "@romserve/catalog"
 import {
@@ -12,7 +10,7 @@ import {
   PathTemplate,
   Seed,
   SmartCollectionEngine,
-  SmartCollectionRepository,
+  SmartCollections,
   SystemSlug
 } from "@romserve/collections"
 import type { CollectionId, Layout, VirtualCollectionRow } from "@romserve/collections"
@@ -84,20 +82,14 @@ const database = TestDatabase
   .migratorFor({ ...catalogMigrations, ...collectionsMigrations })
   .pipe(Layer.provideMerge(TestDatabase.memory))
 
-const repositories = Layer.mergeAll(
-  RomRepository.Default,
-  RomTagRepository.Default,
-  ImportReviewRepository.Default
-)
-
 const stack = Layer.mergeAll(
-  CatalogLibrary.layer,
-  GameCatalog.Default.pipe(Layer.provide(repositories)),
-  SmartCollectionRepository.Default
+  CatalogLibrary.layer.pipe(Layer.provide(CatalogEntries.layer)),
+  GameCatalog.layer,
+  SmartCollections.layer
 ).pipe(Layer.provide(database))
 
 const importThenAsk = <A, E>(
-  effect: Effect.Effect<A, E, Library | SmartCollectionEngine | SmartCollectionRepository>
+  effect: Effect.Effect<A, E, Library | SmartCollectionEngine | SmartCollections>
 ) =>
   Effect.runPromise(
     Effect.gen(function*() {
@@ -107,7 +99,7 @@ const importThenAsk = <A, E>(
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
-          SmartCollectionEngine.Default,
+          SmartCollectionEngine.layer,
           ImportFlow.layer({ classify }).pipe(
             Layer.provide(HasherLive.pipe(Layer.provide(NodeFiles.layer))),
             Layer.provide(
@@ -177,8 +169,8 @@ describe("CatalogLibrary", () => {
   test("a collection resolves against the imported catalog end to end", async () => {
     const resolved = await importThenAsk(
       Effect.gen(function*() {
-        const repository = yield* SmartCollectionRepository
-        yield* repository.upsert(collection)
+        const repository = yield* SmartCollections
+        yield* repository.define(collection)
         const engine = yield* SmartCollectionEngine
         return yield* engine.resolve(1 as CollectionId)
       })

@@ -1,4 +1,4 @@
-import { SmartCollection, SmartCollectionRepository } from "@romserve/collections"
+import { SmartCollection, SmartCollections } from "@romserve/collections"
 import type { SmartCollectionRow } from "@romserve/collections"
 import { AbsolutePath } from "@romserve/store"
 import { Console, Effect, Layer, Option, Schema } from "effect"
@@ -22,7 +22,7 @@ const dbFlag = Flag.file("db").pipe(
 )
 
 const repository = (db: string) =>
-  SmartCollectionRepository.Default.pipe(
+  SmartCollections.layer.pipe(
     Layer.provide(Migrator.layer),
     Layer.provideMerge(Database.layer({ filename: db }))
   )
@@ -47,8 +47,8 @@ const createCommand = Command.make(
     Effect.gen(function*() {
       const contents = yield* Effect.promise(() => readFile(file, "utf8"))
       const collection = yield* decode(JSON.parse(contents))
-      const collections = yield* SmartCollectionRepository
-      yield* collections.upsert(collection)
+      const collections = yield* SmartCollections
+      yield* collections.define(collection)
       yield* Console.log(`Saved ${describe(collection)}`)
     }).pipe(Effect.provide(repository(db)))
 )
@@ -58,7 +58,7 @@ const listCommand = Command.make(
   { db: dbFlag },
   ({ db }) =>
     Effect.gen(function*() {
-      const collections = yield* SmartCollectionRepository
+      const collections = yield* SmartCollections
       const rows = yield* collections.list()
       yield* Console.log(
         rows.length === 0 ? "No collections." : rows.map(describe).join("\n")
@@ -71,8 +71,8 @@ const showCommand = Command.make(
   { id: idArgument, db: dbFlag },
   ({ db, id }) =>
     Effect.gen(function*() {
-      const collections = yield* SmartCollectionRepository
-      const found = yield* collections.findById(yield* collectionIdOf(id))
+      const collections = yield* SmartCollections
+      const found = yield* collections.get(yield* collectionIdOf(id))
       yield* Option.match(found, {
         onNone: () => Console.log(`No collection ${id}.`),
         onSome: (row) => Console.log(JSON.stringify(row, null, 2))

@@ -1,4 +1,4 @@
-import { SystemSlug } from "@romserve/catalog"
+import { CatalogEntries, SystemSlug } from "@romserve/catalog"
 import { Library } from "@romserve/collections"
 import { AbsolutePath } from "@romserve/store"
 import { CatalogLibrary } from "@romserve/workflows"
@@ -44,6 +44,7 @@ const titles = async (): Promise<ReadonlyArray<string>> => {
     }).pipe(
       Effect.provide(
         CatalogLibrary.layer.pipe(
+          Layer.provide(CatalogEntries.layer),
           Layer.provide(Migrator.layer),
           Layer.provideMerge(Database.layer({ filename: db }))
         )

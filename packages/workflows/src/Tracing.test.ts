@@ -9,7 +9,7 @@ import {
   collectionsMigrations,
   Library,
   SmartCollectionEngine,
-  SmartCollectionRepository
+  SmartCollections
 } from "@romserve/collections"
 import { MemoryProjectionFs, SymlinkProjection } from "@romserve/projection"
 import { Effect, Layer } from "effect"
@@ -108,17 +108,17 @@ const entry = (n: number): LibraryEntry => ({
 describe("a full sync is traced", () => {
   const run = async (): Promise<ReadonlyArray<Recorded>> => {
     const recorded: Array<Recorded> = []
-    const base = SmartCollectionEngine.Default.pipe(
+    const base = SmartCollectionEngine.layer.pipe(
       Layer.provideMerge(Library.fixed([entry(1), entry(2)])),
-      Layer.provideMerge(SmartCollectionRepository.Default),
+      Layer.provideMerge(SmartCollections.layer),
       Layer.provide(TestDatabase.migratorFor({ ...catalogMigrations, ...collectionsMigrations })),
       Layer.provideMerge(TestDatabase.memory)
     )
 
     await Effect.runPromise(
       Effect.gen(function*() {
-        const repository = yield* SmartCollectionRepository
-        yield* repository.upsert(collection)
+        const repository = yield* SmartCollections
+        yield* repository.define(collection)
         return yield* projectCollection(1 as CollectionId)
       }).pipe(
         Effect.provide(
@@ -145,7 +145,11 @@ describe("a full sync is traced", () => {
     expect(names).toContain("targets/SymlinkProjection.reconcile")
   })
 
-  test("repository access is traced", async () => {
+  // The span still names the repository, because that is what actually ran.
+  // It is an implementation detail of collections and nobody outside asserts on
+  // it — this test lives in the orchestrator only because that is where a whole
+  // projection can be run.
+  test("the collection lookup is traced", async () => {
     const names = (await run()).map((span) => span.name)
     expect(names).toContain("collections/SmartCollectionRepository.findById")
   })

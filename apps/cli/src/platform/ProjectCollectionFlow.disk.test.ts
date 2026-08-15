@@ -12,7 +12,7 @@ import {
   RomFormat,
   Seed,
   SmartCollectionEngine,
-  SmartCollectionRepository,
+  SmartCollections,
   SystemSlug
 } from "@romserve/collections"
 import type {
@@ -107,9 +107,9 @@ const seedBlob = (n: number): void => {
 }
 
 const base = (entries: ReadonlyArray<LibraryEntry>) =>
-  SmartCollectionEngine.Default.pipe(
+  SmartCollectionEngine.layer.pipe(
     Layer.provideMerge(Library.fixed(entries)),
-    Layer.provideMerge(SmartCollectionRepository.Default),
+    Layer.provideMerge(SmartCollections.layer),
     Layer.provideMerge(TestDatabase.migratorFor(collectionsMigrations)),
     Layer.provideMerge(TestDatabase.memory)
   )
@@ -118,12 +118,12 @@ const run = <A, E>(
   entries: ReadonlyArray<LibraryEntry>,
   rows: ReadonlyArray<MaterializedCollectionRow>,
   writer: Layer.Layer<ProjectionWriter>,
-  effect: Effect.Effect<A, E, SmartCollectionEngine | SmartCollectionRepository | ProjectionWriter>
+  effect: Effect.Effect<A, E, SmartCollectionEngine | SmartCollections | ProjectionWriter>
 ) =>
   Effect.runPromise(
     Effect.gen(function*() {
-      const repository = yield* SmartCollectionRepository
-      yield* Effect.forEach(rows, (row) => repository.upsert(row))
+      const repository = yield* SmartCollections
+      yield* Effect.forEach(rows, (row) => repository.define(row))
       return yield* effect
     }).pipe(
       Effect.provide(Layer.mergeAll(base(entries), writer))

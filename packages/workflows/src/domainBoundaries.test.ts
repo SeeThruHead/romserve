@@ -80,10 +80,7 @@ describe("a domain can be lifted out", () => {
     expect(internalDeps(domain).filter((dep) => !SHARED.has(dep))).toEqual([])
   })
 
-  // Off until rom-6qsa lands the last two steps. What they find today:
-  //   catalog, collections   export repositories and row schemas
-  //   store, catalog, collections, projection   construct their own IO
-  test.skip.each(DOMAINS)("%s exposes verbs, not its internals", (domain) => {
+  test.each(DOMAINS)("%s exposes verbs, not its internals", (domain) => {
     const violations = FORBIDDEN.filter(({ pattern }) => pattern.test(entryPoint(domain)))
     expect(violations.map((v) => v.why)).toEqual([])
   })

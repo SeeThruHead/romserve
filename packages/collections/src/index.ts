@@ -1,6 +1,7 @@
 export * from "./Library.ts"
-export * from "./repository/SmartCollectionRepository.ts"
+export { CollectionInUse } from "./repository/SmartCollectionRepository.ts"
 export * from "./schema/index.ts"
 export * from "./SmartCollectionEngine.ts"
+export { SmartCollections } from "./SmartCollections.ts"
 export { migrations as collectionsMigrations } from "./sql/migrations/index.ts"
 export * from "./values.ts"

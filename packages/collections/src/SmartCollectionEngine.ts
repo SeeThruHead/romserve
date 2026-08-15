@@ -1,4 +1,5 @@
 import { Context, Data, Effect, Layer, Option } from "effect"
+import type * as Client from "effect/unstable/sql/SqlClient"
 import { Library } from "./Library.ts"
 import { SmartCollectionRepository } from "./repository/SmartCollectionRepository.ts"
 import type { SmartCollectionRow } from "./schema/collection.ts"
@@ -207,73 +208,75 @@ export class SmartCollectionEngine extends Context.Service<SmartCollectionEngine
     id: CollectionId
   ) => Effect.Effect<Resolution, CollectionCycle | CollectionNotFound | Error>
 }>()("collections/SmartCollectionEngine") {
-  static Default: Layer.Layer<
-    SmartCollectionEngine,
-    never,
-    SmartCollectionRepository | Library
-  > = Layer.effect(SmartCollectionEngine)(
-    Effect.gen(function*() {
-      const repository = yield* SmartCollectionRepository
-      const library = yield* Library
+  /**
+   * Wired from a database and a Library, which is the one thing collections
+   * cannot supply itself: which games exist is another module's business, so it
+   * is asked for rather than reached for.
+   */
+  static layer: Layer.Layer<SmartCollectionEngine, never, Client.SqlClient | Library> = Layer
+    .effect(SmartCollectionEngine)(
+      Effect.gen(function*() {
+        const repository = yield* SmartCollectionRepository
+        const library = yield* Library
 
-      const load = (id: CollectionId) =>
-        repository.findById(id).pipe(
-          Effect.mapError((cause) => cause as Error),
-          Effect.flatMap(Option.match({
-            onNone: () => Effect.fail(new CollectionNotFound({ id })),
-            onSome: (row: SmartCollectionRow) => Effect.succeed(row)
-          }))
-        )
-
-      const resolveWith = (
-        id: CollectionId,
-        visiting: ReadonlyArray<CollectionId>
-      ): Effect.Effect<Resolution, CollectionCycle | CollectionNotFound | Error> =>
-        Effect.gen(function*() {
-          yield* Effect.annotateCurrentSpan("collection.depth", visiting.length)
-          if (visiting.includes(id)) {
-            return yield* Effect.fail(new CollectionCycle({ path: [...visiting, id] }))
-          }
-          const trail = [...visiting, id]
-          const collection = yield* load(id)
-
-          const pool = collection.sourceId === null
-            ? yield* library.entries()
-            : (yield* resolveWith(collection.sourceId, trail)).entries
-
-          const filtered = collection.query.filters.reduce(applyLocalFilter, pool)
-
-          const excluded = yield* Effect.forEach(
-            excludedIds(collection.query),
-            (excludedId) => resolveWith(excludedId, trail)
-          )
-          const excludedKeys = new Set(
-            excluded.flatMap((resolution) => resolution.entries).map((entry) => entry.sha1)
+        const load = (id: CollectionId) =>
+          repository.findById(id).pipe(
+            Effect.mapError((cause) => cause as Error),
+            Effect.flatMap(Option.match({
+              onNone: () => Effect.fail(new CollectionNotFound({ id })),
+              onSome: (row: SmartCollectionRow) => Effect.succeed(row)
+            }))
           )
 
-          const remaining = filtered
-            .filter((entry) => !excludedKeys.has(entry.sha1))
-            .toSorted(byRatingThenSha1)
+        const resolveWith = (
+          id: CollectionId,
+          visiting: ReadonlyArray<CollectionId>
+        ): Effect.Effect<Resolution, CollectionCycle | CollectionNotFound | Error> =>
+          Effect.gen(function*() {
+            yield* Effect.annotateCurrentSpan("collection.depth", visiting.length)
+            if (visiting.includes(id)) {
+              return yield* Effect.fail(new CollectionCycle({ path: [...visiting, id] }))
+            }
+            const trail = [...visiting, id]
+            const collection = yield* load(id)
 
-          return collection.query.operators.reduce<Resolution>(
-            (resolution, operator) => applyOperator(resolution, operator, collection.seed),
-            { entries: remaining, dropped: [] }
-          )
-        })
+            const pool = collection.sourceId === null
+              ? yield* library.entries()
+              : (yield* resolveWith(collection.sourceId, trail)).entries
 
-      return {
-        resolve: (id: CollectionId) =>
-          resolveWith(id, []).pipe(
-            Effect.tap((resolved) =>
-              Effect.annotateCurrentSpan({
-                "entry.count": resolved.entries.length,
-                "entry.dropped": resolved.dropped.length
-              })
-            ),
-            Effect.annotateSpans("collection.id", id),
-            Effect.withSpan("collections/SmartCollectionEngine.resolve")
-          )
-      }
-    })
-  )
+            const filtered = collection.query.filters.reduce(applyLocalFilter, pool)
+
+            const excluded = yield* Effect.forEach(
+              excludedIds(collection.query),
+              (excludedId) => resolveWith(excludedId, trail)
+            )
+            const excludedKeys = new Set(
+              excluded.flatMap((resolution) => resolution.entries).map((entry) => entry.sha1)
+            )
+
+            const remaining = filtered
+              .filter((entry) => !excludedKeys.has(entry.sha1))
+              .toSorted(byRatingThenSha1)
+
+            return collection.query.operators.reduce<Resolution>(
+              (resolution, operator) => applyOperator(resolution, operator, collection.seed),
+              { entries: remaining, dropped: [] }
+            )
+          })
+
+        return {
+          resolve: (id: CollectionId) =>
+            resolveWith(id, []).pipe(
+              Effect.tap((resolved) =>
+                Effect.annotateCurrentSpan({
+                  "entry.count": resolved.entries.length,
+                  "entry.dropped": resolved.dropped.length
+                })
+              ),
+              Effect.annotateSpans("collection.id", id),
+              Effect.withSpan("collections/SmartCollectionEngine.resolve")
+            )
+        }
+      })
+    ).pipe(Layer.provide(SmartCollectionRepository.Default))
 }

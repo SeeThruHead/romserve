@@ -80,7 +80,7 @@ const collection = (
 })
 
 const harness = (entries: ReadonlyArray<LibraryEntry>) =>
-  SmartCollectionEngine.Default.pipe(
+  SmartCollectionEngine.layer.pipe(
     Layer.provideMerge(Library.fixed(entries)),
     Layer.provideMerge(SmartCollectionRepository.Default),
     Layer.provideMerge(TestDatabase.migratorFor(collectionsMigrations)),

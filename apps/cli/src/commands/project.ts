@@ -1,5 +1,6 @@
 import { BunChildProcessSpawner, BunFileSystem, BunPath } from "@effect/platform-bun"
-import { SmartCollectionEngine, SmartCollectionRepository } from "@romserve/collections"
+import { CatalogEntries } from "@romserve/catalog"
+import { SmartCollectionEngine, SmartCollections } from "@romserve/collections"
 import type { CollectionId, SmartCollectionRow } from "@romserve/collections"
 import {
   type ProjectionWriter,
@@ -26,9 +27,9 @@ export type ProjectConfig = {
 }
 
 const catalog = (config: ProjectConfig) =>
-  SmartCollectionEngine.Default.pipe(
-    Layer.provideMerge(SmartCollectionRepository.Default),
-    Layer.provideMerge(CatalogLibrary.layer),
+  SmartCollectionEngine.layer.pipe(
+    Layer.provideMerge(SmartCollections.layer),
+    Layer.provideMerge(CatalogLibrary.layer.pipe(Layer.provide(CatalogEntries.layer))),
     Layer.provide(Migrator.layer),
     Layer.provideMerge(Database.layer({ filename: config.db }))
   )
@@ -77,8 +78,8 @@ export const runProjection = (
   config: ProjectConfig
 ): Effect.Effect<string, unknown> =>
   Effect.gen(function*() {
-    const collections = yield* SmartCollectionRepository
-    const found = yield* collections.findById(id)
+    const collections = yield* SmartCollections
+    const found = yield* collections.get(id)
     const row = yield* Option.match(found, {
       onNone: () => Effect.fail(new Error(`collection ${id} does not exist`)),
       onSome: (value) => Effect.succeed(value)

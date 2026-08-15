@@ -1,5 +1,5 @@
 import { SystemSlug } from "@romserve/catalog"
-import { CollectionId, SmartCollection, SmartCollectionRepository } from "@romserve/collections"
+import { CollectionId, SmartCollection, SmartCollections } from "@romserve/collections"
 import { AbsolutePath } from "@romserve/store"
 import { Effect, Layer, Schema } from "effect"
 import * as fs from "node:fs"
@@ -86,11 +86,11 @@ const createCollection = (
     Effect.gen(function*() {
       const contents = JSON.parse(fs.readFileSync(collectionFile(materialization), "utf8"))
       const decoded = yield* Schema.decodeUnknownEffect(SmartCollection)(contents)
-      const repository = yield* SmartCollectionRepository
-      yield* repository.upsert(decoded)
+      const repository = yield* SmartCollections
+      yield* repository.define(decoded)
     }).pipe(
       Effect.provide(
-        SmartCollectionRepository.Default.pipe(
+        SmartCollections.layer.pipe(
           Layer.provide(Migrator.layer),
           Layer.provideMerge(Database.layer({ filename: config.db }))
         )

@@ -1,5 +1,5 @@
 import type { CollectionId, DroppedEntry } from "@romserve/collections"
-import { SmartCollectionEngine, SmartCollectionRepository } from "@romserve/collections"
+import { SmartCollectionEngine, SmartCollections } from "@romserve/collections"
 import type { ProjectionReport } from "@romserve/projection"
 import { ProjectionWriter } from "@romserve/projection"
 import { Data, Effect, Option } from "effect"
@@ -28,11 +28,11 @@ export type ProjectionOutcome = {
 }
 
 const runProjection = Effect.fn("workflows/projectCollection.run")(function*(id: CollectionId) {
-  const repository = yield* SmartCollectionRepository
+  const repository = yield* SmartCollections
   const engine = yield* SmartCollectionEngine
   const writer = yield* ProjectionWriter
 
-  const found = yield* repository.findById(id)
+  const found = yield* repository.get(id)
   const collection = yield* Option.match(found, {
     onNone: () => Effect.fail(new CollectionMissing({ id })),
     onSome: (row) => Effect.succeed(row)
@@ -75,10 +75,10 @@ export type ProjectionPreview = {
  * produce" must not need a card plugged in.
  */
 const runPreview = Effect.fn("workflows/previewCollection.run")(function*(id: CollectionId) {
-  const repository = yield* SmartCollectionRepository
+  const repository = yield* SmartCollections
   const engine = yield* SmartCollectionEngine
 
-  const found = yield* repository.findById(id)
+  const found = yield* repository.get(id)
   const collection = yield* Option.match(found, {
     onNone: () => Effect.fail(new CollectionMissing({ id })),
     onSome: (row) => Effect.succeed(row)

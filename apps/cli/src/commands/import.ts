@@ -3,11 +3,6 @@ import {
   DatCatalog,
   DatCatalogLive,
   GameCatalog,
-  GameRepository,
-  GameTagRepository,
-  ImportReviewRepository,
-  RomRepository,
-  RomTagRepository,
   systemForDat,
   TagString
 } from "@romserve/catalog"
@@ -171,14 +166,6 @@ export const buildClassifier = (
   }
 }
 
-const Repositories = Layer.mergeAll(
-  RomRepository.Default,
-  RomTagRepository.Default,
-  GameRepository.Default,
-  GameTagRepository.Default,
-  ImportReviewRepository.Default
-)
-
 export type PersistentImportConfig = {
   readonly storeRoot: AbsolutePath
   readonly db: AbsolutePath
@@ -211,9 +198,7 @@ export const persistentImport = (
           )
         )
       ),
-      Layer.provide(
-        GameCatalog.Default.pipe(Layer.provide(Repositories))
-      ),
+      Layer.provide(GameCatalog.layer),
       Layer.provide(Migrator.layer),
       Layer.provide(Database.layer({ filename: config.db }))
     )

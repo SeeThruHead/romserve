@@ -1,12 +1,18 @@
-import { catalogMigrations, GameRepository, SystemSlug } from "@romserve/catalog"
-import type { GameId } from "@romserve/catalog"
-import { collectionsMigrations, SmartCollectionRepository } from "@romserve/collections"
+import {
+  AbsolutePath,
+  ByteSize,
+  catalogMigrations,
+  GameCatalog,
+  Sha1,
+  SystemSlug
+} from "@romserve/catalog"
+import { collectionsMigrations, SmartCollections } from "@romserve/collections"
 import type { CollectionId, MaterializedCollectionRow } from "@romserve/collections"
 import { Effect, Layer } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"
 import { describe, expect, test } from "vitest"
 import * as TestDatabase from "./testDatabase.test-support.ts"
-import { AbsolutePath, PathTemplate, Seed, Year } from "./values.ts"
+import { PathTemplate, Seed } from "./values.ts"
 
 const collectionRow: MaterializedCollectionRow = {
   id: 1 as CollectionId,
@@ -36,8 +42,8 @@ const collectionRow: MaterializedCollectionRow = {
 const Migrations = TestDatabase.migratorFor({ ...catalogMigrations, ...collectionsMigrations })
 
 const OneClient = Layer.mergeAll(
-  GameRepository.Default,
-  SmartCollectionRepository.Default
+  GameCatalog.layer,
+  SmartCollections.layer
 ).pipe(
   Layer.provide(Migrations),
   Layer.provideMerge(TestDatabase.memory)
@@ -48,23 +54,26 @@ describe("one database client serves every domain", () => {
     const counts = await Effect.runPromise(
       Effect.gen(function*() {
         const sql = yield* Client.SqlClient
-        const games = yield* GameRepository
-        const collections = yield* SmartCollectionRepository
+        const games = yield* GameCatalog
+        const collections = yield* SmartCollections
 
         yield* Effect.gen(function*() {
-          yield* games.upsert({
-            id: 1 as GameId,
-            title: "Chrono Trigger",
-            system: SystemSlug.make("snes"),
-            year: Year.make(1995),
-            ratingIgdb: null,
-            ratingMoby: null,
-            ratingUser: null
-          })
-          yield* collections.upsert(collectionRow)
+          yield* games.persistImport([
+            {
+              _tag: "Unmatched",
+              sha1: Sha1.make("a".repeat(40)),
+              canonicalSha1: Sha1.make("a".repeat(40)),
+              encoding: "raw",
+              system: SystemSlug.make("snes"),
+              sourcePath: AbsolutePath.make("/roms/chrono.sfc"),
+              sizeBytes: ByteSize.make(1024),
+              proposedTags: []
+            }
+          ])
+          yield* collections.define(collectionRow)
         }).pipe(sql.withTransaction)
 
-        const gameRows = yield* sql<{ n: number }>`SELECT count(*) as n FROM games`
+        const gameRows = yield* sql<{ n: number }>`SELECT count(*) as n FROM roms`
         const collectionRows = yield* sql<
           { n: number }
         >`SELECT count(*) as n FROM smart_collections`
@@ -97,24 +106,27 @@ describe("one database client serves every domain", () => {
     const counts = await Effect.runPromise(
       Effect.gen(function*() {
         const sql = yield* Client.SqlClient
-        const games = yield* GameRepository
-        const collections = yield* SmartCollectionRepository
+        const games = yield* GameCatalog
+        const collections = yield* SmartCollections
 
         yield* Effect.gen(function*() {
-          yield* games.upsert({
-            id: 2 as GameId,
-            title: "Doomed",
-            system: SystemSlug.make("snes"),
-            year: Year.make(1995),
-            ratingIgdb: null,
-            ratingMoby: null,
-            ratingUser: null
-          })
-          yield* collections.upsert(collectionRow)
+          yield* games.persistImport([
+            {
+              _tag: "Unmatched",
+              sha1: Sha1.make("a".repeat(40)),
+              canonicalSha1: Sha1.make("a".repeat(40)),
+              encoding: "raw",
+              system: SystemSlug.make("snes"),
+              sourcePath: AbsolutePath.make("/roms/chrono.sfc"),
+              sizeBytes: ByteSize.make(1024),
+              proposedTags: []
+            }
+          ])
+          yield* collections.define(collectionRow)
           return yield* Effect.fail(new Error("abort"))
         }).pipe(sql.withTransaction, Effect.ignore)
 
-        const gameRows = yield* sql<{ n: number }>`SELECT count(*) as n FROM games`
+        const gameRows = yield* sql<{ n: number }>`SELECT count(*) as n FROM roms`
         const collectionRows = yield* sql<
           { n: number }
         >`SELECT count(*) as n FROM smart_collections`

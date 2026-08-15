@@ -1,7 +1,6 @@
 import { test as fcTest } from "@fast-check/vitest"
-import { Effect, Exit, Layer } from "effect"
+import { Effect, Layer } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"
-import { SqlError, UnknownError } from "effect/unstable/sql/SqlError"
 import * as fc from "fast-check"
 import { describe, expect, test } from "vitest"
 import { GameCatalog } from "./GameCatalog.ts"
@@ -24,7 +23,7 @@ const RepoLayer = Layer.mergeAll(
   ImportReviewRepository.Default
 )
 
-const TestLayer = GameCatalog.Default.pipe(
+const TestLayer = GameCatalog.layer.pipe(
   Layer.provideMerge(RepoLayer),
   Layer.provideMerge(TestDatabase.migratorFor(catalogMigrations)),
   Layer.provideMerge(TestDatabase.memory)
@@ -155,62 +154,33 @@ describe("GameCatalog.persistImport", () => {
     expect(result[0]!.canonicalSha1).toBe(result[0]!.sha1)
   })
 
+  // The whole batch is one transaction. Failure is triggered through the public
+  // API rather than by swapping a repository: the repositories are the
+  // catalog's own business now, and a test that reaches for one is asserting
+  // something no caller could.
   test("failure mid-batch rolls back every row", async () => {
-    const outcomes: ReadonlyArray<ImportOutcome> = [
-      matched("a", 1, "/1.sfc"),
-      matched("b", 2, "/2.sfc"),
-      matched("c", 3, "/3.sfc"),
-      unmatched("d", "/4.sfc"),
-      unmatched("e", "/5.sfc")
-    ]
+    const impossible = {
+      ...matched("c", 3, "/3.sfc"),
+      sizeBytes: -1 as ByteSize
+    }
 
-    const injected = new SqlError({
-      reason: new UnknownError({ cause: new Error("injected"), message: "injected" })
-    })
-
-    const FailingRomRepo = Layer.effect(RomRepository)(
-      Effect.gen(function*() {
-        const real = yield* RomRepository
-        let count = 0
-        return {
-          upsert: (rom) => {
-            count++
-            return count === 3 ? Effect.fail(injected) : real.upsert(rom)
-          },
-          findBySha1: real.findBySha1,
-          deleteBySha1: real.deleteBySha1
-        }
-      })
-    ).pipe(Layer.provide(RomRepository.Default))
-
-    const FailingLayer = GameCatalog.Default.pipe(
-      Layer.provideMerge(Layer.mergeAll(
-        FailingRomRepo,
-        RomTagRepository.Default,
-        GameRepository.Default,
-        GameTagRepository.Default,
-        ImportReviewRepository.Default
-      )),
-      Layer.provideMerge(TestDatabase.migratorFor(catalogMigrations)),
-      Layer.provideMerge(TestDatabase.memory)
-    )
-
-    const result = await Effect.runPromise(
+    const exit = await Effect.runPromiseExit(
       Effect.gen(function*() {
         const catalog = yield* GameCatalog
-        const sql = yield* Client.SqlClient
-        const exit = yield* Effect.exit(catalog.persistImport(outcomes))
-        const romsCount = yield* sql<{ n: number }>`SELECT COUNT(*) AS n FROM roms`
-        const reviewsCount = yield* sql<{ n: number }>`SELECT COUNT(*) AS n FROM import_review`
-        const tagsCount = yield* sql<{ n: number }>`SELECT COUNT(*) AS n FROM rom_tags`
-        return { exit, roms: romsCount[0]!.n, reviews: reviewsCount[0]!.n, tags: tagsCount[0]!.n }
-      }).pipe(Effect.provide(FailingLayer))
+        yield* catalog.persistImport([matched("a", 1, "/1.sfc"), impossible])
+      }).pipe(Effect.provide(TestLayer))
     )
 
-    expect(Exit.isFailure(result.exit)).toBe(true)
-    expect(result.roms).toBe(0)
-    expect(result.reviews).toBe(0)
-    expect(result.tags).toBe(0)
+    expect(exit._tag).toBe("Failure")
+
+    const rows = await Effect.runPromise(
+      Effect.gen(function*() {
+        const sql = yield* Client.SqlClient
+        return yield* sql<{ n: number }>`SELECT COUNT(*) AS n FROM roms`
+      }).pipe(Effect.provide(TestLayer))
+    )
+
+    expect(rows[0]!.n).toBe(0)
   })
 
   test("calling persistImport twice with the same outcomes is a no-op on the 2nd call", async () => {

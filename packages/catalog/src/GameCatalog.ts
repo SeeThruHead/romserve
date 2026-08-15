@@ -22,11 +22,13 @@ export class GameCatalog extends Context.Service<GameCatalog, {
     outcomes: ReadonlyArray<ImportOutcome>
   ) => Effect.Effect<void, Schema.SchemaError | SqlError>
 }>()("catalog/GameCatalog") {
-  static Default: Layer.Layer<
-    GameCatalog,
-    never,
-    Client.SqlClient | RomRepository | RomTagRepository | ImportReviewRepository
-  > = Layer.effect(GameCatalog)(
+  /**
+   * Everything the catalog needs to persist an import, wired from a database
+   * and nothing else. Its repositories are its own business: a caller that had
+   * to assemble them would know what tables it keeps, and could never be handed
+   * a catalog written in another language.
+   */
+  static layer: Layer.Layer<GameCatalog, never, Client.SqlClient> = Layer.effect(GameCatalog)(
     Effect.gen(function*() {
       const sql = yield* Client.SqlClient
       const roms = yield* RomRepository
@@ -113,5 +115,13 @@ export class GameCatalog extends Context.Service<GameCatalog, {
           )
       }
     })
+  ).pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        RomRepository.Default,
+        RomTagRepository.Default,
+        ImportReviewRepository.Default
+      )
+    )
   )
 }
