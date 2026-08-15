@@ -7,7 +7,9 @@ tags:
 
 tasks:
   test:
-    script: "vitest run"
+    # Browser mode: every worker is a headless Chromium, so an uncapped pool is
+    # far more expensive here than in the node projects. See .moon/tasks/node.yml.
+    script: "vitest run --maxWorkers=2"
     inputs:
       - "@group(sources)"
       - "@group(tests)"

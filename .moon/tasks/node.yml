@@ -71,7 +71,13 @@ tasks:
       runInCI: true
 
   test:
-    command: "bun x --bun vitest run"
+    # --maxWorkers is not a throttle, it is a correction. vitest's default pool
+    # is one fork per core (10 here), and moon runs one of these per project in
+    # parallel — ~100 OS processes for suites whose largest is 16 files. That is
+    # enough to exhaust a 16 GB machine and make it swap until the UI stops
+    # responding. Measured on the biggest suite: 2 workers matches the unbounded
+    # time exactly (2.36s vs 2.35s), so the fan-out was buying nothing.
+    command: "bun x --bun vitest run --maxWorkers=2"
     inputs:
       - "group://sources"
       - "group://tests"
