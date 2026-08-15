@@ -1,12 +1,13 @@
 import { DatCatalogLive, SystemSlug } from "@romserve/catalog"
 import { AbsolutePath, HasherLive } from "@romserve/store"
 import { Database } from "bun:sqlite"
-import { Effect } from "effect"
+import { Effect, Layer } from "effect"
 import { randomBytes } from "node:crypto"
 import * as fs from "node:fs/promises"
 import * as os from "node:os"
 import * as path from "node:path"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
+import * as NodeDatSource from "../platform/NodeDatSource.ts"
 import { dryRunImport, persistentImport } from "./import.ts"
 
 const FIXTURES = path.resolve(import.meta.dirname, "../../test/fixtures")
@@ -141,7 +142,7 @@ describe("dryRunImport", () => {
   test("does not create any files under storeRoot or a db", async () => {
     await Effect.runPromise(
       dryRunImport(AbsolutePath.make(ROMS_DIR)).pipe(
-        Effect.provide(DatCatalogLive(AbsolutePath.make(CATALOG_DIR))),
+        Effect.provide(DatCatalogLive.pipe(Layer.provide(NodeDatSource.layer(CATALOG_DIR)))),
         Effect.provide(HasherLive)
       )
     )

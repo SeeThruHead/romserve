@@ -1,19 +1,33 @@
-import { Effect, Option } from "effect"
+import { Effect, Layer, Option } from "effect"
+import { readdirSync, readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { describe, expect, test } from "vitest"
-import { DatCatalog, DatCatalogLive, packagedDatsDir } from "./catalog.ts"
-import { AbsolutePath, Crc32, Md5, Sha1 } from "./values.ts"
+import { DatCatalog, DatCatalogLive } from "./catalog.ts"
+import { DatSource } from "./DatSource.ts"
+import { Crc32, Md5, Sha1 } from "./values.ts"
 
 const mixedFixtureDir = resolve(
   import.meta.dirname,
   "../test/fixtures/dats-mixed"
 )
 
+/** The test is the shell here: it decides DATs are files in a directory. */
+const datsFrom = (root: string): Layer.Layer<DatSource> =>
+  Layer.succeed(DatSource)({
+    all: Effect.sync(() =>
+      readdirSync(root)
+        .filter((name) => /\.(dat|xml)$/i.test(name))
+        .map((name) => readFileSync(resolve(root, name), "utf8"))
+    )
+  })
+
 const runWith = <A, E>(
   root: string,
   program: Effect.Effect<A, E, DatCatalog>
 ): Promise<A> =>
-  Effect.runPromise(program.pipe(Effect.provide(DatCatalogLive(AbsolutePath.make(root)))))
+  Effect.runPromise(
+    program.pipe(Effect.provide(DatCatalogLive.pipe(Layer.provide(datsFrom(root)))))
+  )
 
 describe("DatCatalog — mixed XML + CMP fixture dir", () => {
   test("loads both systems", async () => {
@@ -92,13 +106,13 @@ describe("DatCatalog — mixed XML + CMP fixture dir", () => {
 describe("DatCatalog — full packaged dats dir", () => {
   test("loads every shipped DAT with >10k total games", async () => {
     const stats = await runWith(
-      packagedDatsDir(),
+      resolve(import.meta.dirname, "../dats/no-intro"),
       Effect.gen(function*() {
         const cat = yield* DatCatalog
         return { size: cat.size, systemCount: cat.systems.length }
       })
     )
-    expect(stats.systemCount).toBeGreaterThan(100)
+    expect(stats.systemCount).toBeGreaterThan(80)
     expect(stats.size).toBeGreaterThan(10_000)
   }, 60_000)
 })

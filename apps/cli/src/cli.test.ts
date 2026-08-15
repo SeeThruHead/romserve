@@ -1,9 +1,10 @@
 import { DatCatalogLive } from "@romserve/catalog"
 import { AbsolutePath, HasherLive } from "@romserve/store"
-import { Effect } from "effect"
+import { Effect, Layer } from "effect"
 import { resolve } from "node:path"
 import { describe, expect, test } from "vitest"
 import { dryRunImport, renderPlan } from "./commands/import.ts"
+import * as NodeDatSource from "./platform/NodeDatSource.ts"
 
 const fixtures = resolve(import.meta.dirname, "../test/fixtures")
 const romsDir = resolve(fixtures, "roms")
@@ -13,7 +14,7 @@ describe("dry-run import", () => {
   test("classifies a matched and an unknown file", async () => {
     const plan = await Effect.runPromise(
       dryRunImport(AbsolutePath.make(romsDir)).pipe(
-        Effect.provide(DatCatalogLive(AbsolutePath.make(catalogDir))),
+        Effect.provide(DatCatalogLive.pipe(Layer.provide(NodeDatSource.layer(catalogDir)))),
         Effect.provide(HasherLive)
       )
     )
@@ -36,7 +37,7 @@ describe("dry-run import", () => {
   test("renderPlan returns a non-empty multi-line table", async () => {
     const plan = await Effect.runPromise(
       dryRunImport(AbsolutePath.make(romsDir)).pipe(
-        Effect.provide(DatCatalogLive(AbsolutePath.make(catalogDir))),
+        Effect.provide(DatCatalogLive.pipe(Layer.provide(NodeDatSource.layer(catalogDir)))),
         Effect.provide(HasherLive)
       )
     )

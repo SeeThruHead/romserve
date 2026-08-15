@@ -1,4 +1,4 @@
-export { DatCatalog, DatCatalogError, DatCatalogLive, packagedDatsDir } from "./catalog.ts"
+export { DatCatalog, DatCatalogError, DatCatalogLive } from "./catalog.ts"
 export { DatIndex, type DatMatch } from "./dat/index.ts"
 export { parseCmpDat } from "./dat/parse-cmp.ts"
 export {
@@ -18,6 +18,7 @@ export {
   parseDat
 } from "./dat/parse.ts"
 export { systemForDat } from "./dat/systems.ts"
+export { DatSource, DatSourceError } from "./DatSource.ts"
 export { GameCatalog } from "./GameCatalog.ts"
 export { GameRepository } from "./repository/GameRepository.ts"
 export { GameTagRepository } from "./repository/GameTagRepository.ts"

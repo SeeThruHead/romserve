@@ -1,10 +1,10 @@
-import { type DatFile, DatIndex, type DatMatch, type DatName, parseAnyDat } from "@romserve/catalog"
 import { Context, Data, Effect, Layer, Option } from "effect"
-import { readdir, readFile } from "node:fs/promises"
-import { join, resolve } from "node:path"
-import { fileURLToPath } from "node:url"
+import { DatIndex } from "./dat/index.ts"
+import type { DatMatch } from "./dat/index.ts"
+import { parseAnyDat } from "./dat/parse.ts"
+import type { DatName } from "./dat/parse.ts"
+import { DatSource } from "./DatSource.ts"
 import type { Digests } from "./schema/primitives.ts"
-import { AbsolutePath } from "./values.ts"
 import type { Crc32, Md5, Sha1 } from "./values.ts"
 
 export class DatCatalogError extends Data.TaggedError("DatCatalogError")<{
@@ -21,63 +21,29 @@ export class DatCatalog extends Context.Service<DatCatalog, {
   readonly size: number
 }>()("DatCatalog") {}
 
-const isDatFile = (name: string): boolean => {
-  const lower = name.toLowerCase()
-  return lower.endsWith(".dat") || lower.endsWith(".xml")
-}
-
-const WALK_CONCURRENCY = 8
-
-const walk = (root: AbsolutePath): Effect.Effect<ReadonlyArray<AbsolutePath>, unknown> =>
-  Effect.tryPromise(() => readdir(root, { withFileTypes: true })).pipe(
-    Effect.flatMap((entries) =>
-      Effect.forEach(
-        entries,
-        (entry) => {
-          const full = AbsolutePath.make(join(root, entry.name))
-          if (entry.isDirectory()) return walk(full)
-          return Effect.succeed(entry.isFile() && isDatFile(entry.name) ? [full] : [])
-        },
-        { concurrency: WALK_CONCURRENCY }
-      )
-    ),
-    Effect.map((nested) => nested.flat())
-  )
-
-const readDat = (path: AbsolutePath): Effect.Effect<DatFile, unknown> =>
-  Effect.tryPromise(() => readFile(path, "utf-8")).pipe(
-    Effect.flatMap((text) =>
-      Effect.try({
-        try: () => parseAnyDat(text),
-        catch: (cause) =>
-          new Error(
-            `Failed to parse ${path}: ${cause instanceof Error ? cause.message : String(cause)}`,
-            { cause }
-          )
-      })
-    )
-  )
-
-const loadIndex = (root: AbsolutePath): Effect.Effect<DatIndex, DatCatalogError> =>
-  walk(root).pipe(
-    Effect.flatMap((paths) => Effect.forEach(paths, readDat, { concurrency: WALK_CONCURRENCY })),
+const loadIndex = (
+  source: DatSource["Service"]
+): Effect.Effect<DatIndex, DatCatalogError> =>
+  source.all.pipe(
+    Effect.flatMap((texts) => Effect.forEach(texts, (text) => Effect.try(() => parseAnyDat(text)))),
     Effect.map((dats) => DatIndex.fromMany(dats)),
     Effect.mapError((cause) =>
-      new DatCatalogError({
-        reason: `Failed to load DAT catalog from ${root}`,
-        cause
-      })
+      new DatCatalogError({ reason: "Failed to load the DAT catalog", cause })
     ),
     Effect.tap((index) => Effect.annotateCurrentSpan("dat.systems", index.systems.length)),
     Effect.withSpan("catalog/DatCatalog.loadIndex")
   )
 
-export const DatCatalogLive = (
-  root: AbsolutePath
-): Layer.Layer<DatCatalog, DatCatalogError> =>
-  Layer.effect(
-    DatCatalog,
-    loadIndex(root).pipe(
+/**
+ * Built from whatever DATs the shell hands over. The catalog never learns where
+ * they came from.
+ */
+export const DatCatalogLive: Layer.Layer<DatCatalog, DatCatalogError, DatSource> = Layer.effect(
+  DatCatalog
+)(
+  Effect.gen(function*() {
+    const source = yield* DatSource
+    return yield* loadIndex(source).pipe(
       Effect.map((index) =>
         DatCatalog.of({
           identify: (hashes) => Option.fromNullishOr(index.identify(hashes)),
@@ -89,6 +55,5 @@ export const DatCatalogLive = (
         })
       )
     )
-  )
-
-export const packagedDatsDir = (): string => resolve(fileURLToPath(import.meta.url), "../../dats")
+  })
+)

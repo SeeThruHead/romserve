@@ -6,7 +6,6 @@ import {
   GameRepository,
   GameTagRepository,
   ImportReviewRepository,
-  packagedDatsDir,
   RomRepository,
   RomTagRepository,
   systemForDat,
@@ -25,6 +24,7 @@ import { mkdir, readdir } from "node:fs/promises"
 import { basename, dirname, join, relative } from "node:path"
 import * as Database from "../platform/database.ts"
 import * as Migrator from "../platform/migrator.ts"
+import * as NodeDatSource from "../platform/NodeDatSource.ts"
 import { defaultDb, defaultStoreRoot } from "./paths.ts"
 
 type PlanCommon = {
@@ -210,7 +210,9 @@ export const persistentImport = (
       const flow = yield* ImportFlow
       yield* flow.importDirectory(romsDir)
     }).pipe(Effect.provide(persistentLayer))
-  }).pipe(Effect.provide(DatCatalogLive(config.catalogDir)))
+  }).pipe(
+    Effect.provide(DatCatalogLive.pipe(Layer.provide(NodeDatSource.layer(config.catalogDir))))
+  )
 
 // ---------------------------------------------------------------------------
 // Effect CLI command
@@ -280,7 +282,7 @@ export const importCommand = Command.make(
   },
   ({ catalog, db, dir: rawDir, dryRun, storeRoot, system }) => {
     const dir = AbsolutePath.make(rawDir)
-    const catalogDir = Option.getOrElse(catalog, packagedDatsDir)
+    const catalogDir = Option.getOrElse(catalog, NodeDatSource.packagedDatsDir)
     const traced = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
       effect.pipe(
         Effect.withSpan("cli/import", {
@@ -301,7 +303,10 @@ export const importCommand = Command.make(
           )
         }).pipe(
           Effect.provide(
-            Layer.mergeAll(DatCatalogLive(AbsolutePath.make(catalogDir)), HasherLive)
+            Layer.mergeAll(
+              DatCatalogLive.pipe(Layer.provide(NodeDatSource.layer(catalogDir))),
+              HasherLive
+            )
           )
         )
       )

@@ -1,5 +1,4 @@
 import { Effect, Layer } from "effect"
-import * as path from "node:path"
 import type { ProjectionEntry } from "./ProjectionFs.ts"
 import { ProjectionFs } from "./ProjectionFs.ts"
 import {
@@ -17,8 +16,11 @@ export type SymlinkProjectionConfig = {
   readonly storeRoot: AbsolutePath
 }
 
+// Joined here rather than with node:path: a domain that imports a platform
+// module has decided what platform it runs on. Two segments and a separator do
+// not need one.
 const blobPath = (storeRoot: AbsolutePath, sha1: Sha1): AbsolutePath =>
-  AbsolutePath.make(path.join(storeRoot, sha1.slice(0, 2), sha1))
+  AbsolutePath.make(`${storeRoot.replace(/\/+$/, "")}/${sha1.slice(0, 2)}/${sha1}`)
 
 type Existing = ReadonlyMap<string, ProjectionEntry>
 
