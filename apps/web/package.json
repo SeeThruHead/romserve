@@ -11,7 +11,6 @@
   "dependencies": {
     "@mantine/core": "catalog:",
     "@mantine/hooks": "catalog:",
-    "@romserve/server": "workspace:*",
     "@romserve/ui": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"

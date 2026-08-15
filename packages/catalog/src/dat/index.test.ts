@@ -2,7 +2,7 @@ import { ByteSize, Crc32, Md5, Sha1 } from "@romserve/kernel"
 import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
 import { describe, expect, test } from "vitest"
-import type { FileHashes } from "../hasher/hasher.ts"
+import type { Digests } from "../schema/primitives.ts"
 import { DatIndex } from "./index.ts"
 import { type DatFile, DatName, parseDat } from "./parse.ts"
 
@@ -193,11 +193,10 @@ const md5 = (c: string): string => c.repeat(32)
 const crc = (c: string): string => c.repeat(8)
 
 describe("DatIndex.identify", () => {
-  const hashes = (sha1: string, md5: string, crc32: string): FileHashes => ({
+  const hashes = (sha1: string, md5: string, crc32: string): Digests => ({
     sha1: Sha1.make(sha1),
     md5: Md5.make(md5),
-    crc32: Crc32.make(crc32),
-    sizeBytes: ByteSize.make(1024)
+    crc32: Crc32.make(crc32)
   })
 
   const datOf = (

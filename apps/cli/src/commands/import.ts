@@ -7,12 +7,13 @@ import {
   ImportReviewRepository,
   packagedDatsDir,
   RomRepository,
-  RomTagRepository
+  RomTagRepository,
+  systemForDat
 } from "@romserve/catalog"
-import { CasWriter, ContainerReader, Hasher, HasherLive, systemForDat } from "@romserve/core"
-import type { DatName } from "@romserve/core"
+import type { DatName } from "@romserve/catalog"
 import { AbsolutePath, canonicalSystem, RelativePath, TagString } from "@romserve/kernel"
 import type { Sha1, SystemSlug } from "@romserve/kernel"
+import { CasWriter, ContainerReader, Hasher, HasherLive } from "@romserve/store"
 import { type Classifier, ImportFlow } from "@romserve/workflows"
 import { Console, Effect, Layer, Option } from "effect"
 import * as Argument from "effect/unstable/cli/Argument"
@@ -137,7 +138,13 @@ export const buildClassifier = (
   // The file on disk is the blob; what is inside it is the game. For a raw rom
   // those are the same bytes, so the two hashes agree.
   const identity = container._tag === "Archive" ? container.hashes : hashes
-  const match = catalog.identify({ ...identity, sizeBytes: identity.sizeBytes })
+  // The store hands back its own shape; the catalog wants its own. Converting
+  // between two domains' models is exactly what a shell is for.
+  const match = catalog.identify({
+    sha1: identity.sha1,
+    crc32: identity.crc32,
+    md5: identity.md5
+  })
 
   const common = {
     sha1: hashes.sha1,

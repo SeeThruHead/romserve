@@ -1,17 +1,11 @@
-import {
-  type DatFile,
-  DatIndex,
-  type DatMatch,
-  type DatName,
-  type FileHashes,
-  parseAnyDat
-} from "@romserve/core"
+import { type DatFile, DatIndex, type DatMatch, type DatName, parseAnyDat } from "@romserve/catalog"
 import { AbsolutePath } from "@romserve/kernel"
 import type { Crc32, Md5, Sha1 } from "@romserve/kernel"
 import { Context, Data, Effect, Layer, Option } from "effect"
 import { readdir, readFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+import type { Digests } from "./schema/primitives.ts"
 
 export class DatCatalogError extends Data.TaggedError("DatCatalogError")<{
   readonly reason: string
@@ -19,7 +13,7 @@ export class DatCatalogError extends Data.TaggedError("DatCatalogError")<{
 }> {}
 
 export class DatCatalog extends Context.Service<DatCatalog, {
-  readonly identify: (hashes: FileHashes) => Option.Option<DatMatch>
+  readonly identify: (hashes: Digests) => Option.Option<DatMatch>
   readonly lookupBySha1: (sha1: Sha1) => Option.Option<DatMatch>
   readonly lookupByCrc32: (crc32: Crc32) => Option.Option<DatMatch>
   readonly lookupByMd5: (md5: Md5) => Option.Option<DatMatch>

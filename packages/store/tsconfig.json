@@ -9,6 +9,6 @@
     }
   ],
   "compilerOptions": {
-    "outDir": "../../.moon/cache/types/packages/core"
+    "outDir": "../../.moon/cache/types/packages/store"
   }
 }

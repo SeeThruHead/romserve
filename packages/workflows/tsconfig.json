@@ -4,14 +4,12 @@
     "src"
   ],
   "references": [
+    { "path": "../store" },
     {
       "path": "../catalog"
     },
     {
       "path": "../collections"
-    },
-    {
-      "path": "../core"
     },
     {
       "path": "../targets"

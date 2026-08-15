@@ -1,25 +1,27 @@
-import {
-  type ContainerReading,
-  DatIndex,
-  type DatName,
-  type FileHashes,
-  readContainer
-} from "@romserve/core"
+import { DatIndex, type DatName, type Digests } from "@romserve/catalog"
 import { AbsolutePath, ByteSize, Crc32, Md5, Sha1, SystemSlug } from "@romserve/kernel"
+import { type ContainerReading, type FileHashes, readContainer } from "@romserve/store"
 import { Option } from "effect"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { describe, expect, test } from "vitest"
 import { buildClassifier } from "./import.ts"
 
-const hashes = (n: string): FileHashes => ({
+/** What the catalog needs to identify a file. */
+const digests = (n: string): Digests => ({
   sha1: Sha1.make(n.repeat(40).slice(0, 40)),
   crc32: Crc32.make(n.repeat(8).slice(0, 8)),
-  md5: Md5.make(n.repeat(32).slice(0, 32)),
+  md5: Md5.make(n.repeat(32).slice(0, 32))
+})
+
+/** What the store's hasher produces: those digests, plus what the store adds. */
+const hashes = (n: string): FileHashes => ({
+  ...digests(n),
   sizeBytes: ByteSize.make(1024)
 })
 
 const known = hashes("a")
+const knownDigests = digests("a")
 
 const catalogOf = (datName: string) => {
   const index = DatIndex.from({
@@ -34,15 +36,15 @@ const catalogOf = (datName: string) => {
       roms: [{
         name: "a.sfc",
         size: 1024,
-        crc32: known.crc32,
-        md5: known.md5,
-        sha1: known.sha1
+        crc32: knownDigests.crc32,
+        md5: knownDigests.md5,
+        sha1: knownDigests.sha1
       }]
     }]
   } as never)
 
   return {
-    identify: (h: FileHashes) => Option.fromNullishOr(index.identify(h)),
+    identify: (h: Digests) => Option.fromNullishOr(index.identify(h)),
     lookupBySha1: (s: Sha1) => Option.fromNullishOr(index.lookupBySha1(s)),
     lookupByCrc32: (c: Crc32) => Option.fromNullishOr(index.lookupByCrc32(c)),
     lookupByMd5: (m: Md5) => Option.fromNullishOr(index.lookupByMd5(m)),
@@ -89,7 +91,7 @@ describe("buildClassifier", () => {
 describe("a zipped rom", () => {
   const zipped = resolve(
     import.meta.dirname,
-    "../../../../packages/core/test/fixtures/container/single.zip"
+    "../../../../packages/store/test/fixtures/container/single.zip"
   )
   const member = Sha1.make("00ac137fa46e7245d6f1025c337383fe5d609628")
 

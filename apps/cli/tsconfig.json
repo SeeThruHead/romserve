@@ -11,6 +11,7 @@
     "src"
   ],
   "references": [
+    { "path": "../../packages/store" },
     {
       "path": "../../packages/catalog"
     },
@@ -18,13 +19,7 @@
       "path": "../../packages/collections"
     },
     {
-      "path": "../../packages/core"
-    },
-    {
       "path": "../../packages/kernel"
-    },
-    {
-      "path": "../../packages/server"
     },
     {
       "path": "../../packages/targets"

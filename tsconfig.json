@@ -21,22 +21,13 @@
       "path": "packages/collections"
     },
     {
-      "path": "packages/core"
-    },
-    {
-      "path": "packages/firmware"
-    },
-    {
       "path": "packages/kernel"
     },
     {
       "path": "packages/library"
     },
     {
-      "path": "packages/saves"
-    },
-    {
-      "path": "packages/server"
+      "path": "packages/store"
     },
     {
       "path": "packages/targets"

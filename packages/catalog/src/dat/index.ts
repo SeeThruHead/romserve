@@ -1,7 +1,7 @@
 // DatIndex — O(1) hash-to-game lookup across one or more DAT files
 
 import type { Crc32, Md5, Sha1 } from "@romserve/kernel"
-import type { FileHashes } from "../hasher/hasher.ts"
+import type { Digests } from "../schema/primitives.ts"
 import type { DatFile, DatGame, DatName, DatRom } from "./parse.ts"
 
 export type DatMatch = {
@@ -98,7 +98,7 @@ export class DatIndex {
    * the shipped DATs exactly two CRC32s are shared by different files, so this
    * is a guard, not a common path.
    */
-  identify(hashes: FileHashes): DatMatch | undefined {
+  identify(hashes: Digests): DatMatch | undefined {
     const bySha1 = this.#bySha1.get(hashes.sha1)?.[0]
     if (bySha1 !== undefined) return bySha1
 
@@ -109,14 +109,14 @@ export class DatIndex {
 
 const entries = (
   found: ReadonlyArray<DatMatch> | undefined,
-  hashes: FileHashes
+  hashes: Digests
 ): ReadonlyArray<DatMatch> => (found ?? []).filter((match) => corroborates(match, hashes))
 
 /** One survivor is an identification; several is an ambiguity, not a guess. */
 const single = (matches: ReadonlyArray<DatMatch>): DatMatch | undefined =>
   matches.length === 1 ? matches[0] : undefined
 
-const corroborates = (match: DatMatch, hashes: FileHashes): boolean =>
+const corroborates = (match: DatMatch, hashes: Digests): boolean =>
   (match.rom.sha1 === null || match.rom.sha1 === hashes.sha1) &&
   (match.rom.md5 === null || match.rom.md5 === hashes.md5) &&
   (match.rom.crc32 === null || match.rom.crc32 === hashes.crc32)

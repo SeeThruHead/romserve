@@ -4,7 +4,7 @@ toolchains:
 stack: "backend"
 dependsOn:
   - "catalog"
-  - "core"
   - "collections"
   - "targets"
   - "kernel"
+  - "store"

@@ -27,15 +27,15 @@ const root = resolve(import.meta.dirname, "../../..")
  * It ratchets rather than asserting the end state, because a test that has been
  * red for a week is a test nobody reads.
  */
-const DOMAINS = ["catalog", "collections", "library", "targets"]
+const DOMAINS = ["store", "catalog", "collections", "library", "targets"]
 
 /**
  * What a domain may depend on today. The target is nothing at all: a domain
- * exports its service, and the orchestrator reads that service's types. Both
- * remaining entries are slated to go — kernel because a shared type is a shared
- * model, core because it is two things wearing one name.
+ * exports its service and the orchestrator reads that service's types. `kernel`
+ * is the last one left, and it goes for the same reason the others did — a
+ * shared type is a shared model.
  */
-const SHARED = new Set(["kernel", "core"])
+const SHARED = new Set(["kernel"])
 
 const manifest = (name: string) =>
   JSON.parse(readFileSync(resolve(root, "packages", name, "package.json"), "utf8")) as {

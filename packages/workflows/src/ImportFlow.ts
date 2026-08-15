@@ -10,6 +10,7 @@
 // retry would produce, so re-running the import simply reuses it.
 
 import { GameCatalog, type ImportOutcome } from "@romserve/catalog"
+import { AbsolutePath } from "@romserve/kernel"
 import {
   type CasIoError,
   type CasVerifyError,
@@ -20,8 +21,7 @@ import {
   type FileHashes,
   Hasher,
   type HasherError
-} from "@romserve/core"
-import { AbsolutePath } from "@romserve/kernel"
+} from "@romserve/store"
 import { Context, Data, Effect, Layer } from "effect"
 import type * as Schema from "effect/Schema"
 import type { SqlError } from "effect/unstable/sql/SqlError"

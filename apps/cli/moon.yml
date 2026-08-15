@@ -3,6 +3,5 @@ toolchains:
   default: "node"
 stack: "frontend"
 dependsOn:
-  - "server"
   - "workflows"
   - "kernel"

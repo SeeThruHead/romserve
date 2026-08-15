@@ -1,6 +1,6 @@
 import { DatCatalogLive } from "@romserve/catalog"
-import { HasherLive } from "@romserve/core"
 import { AbsolutePath } from "@romserve/kernel"
+import { HasherLive } from "@romserve/store"
 import { Effect } from "effect"
 import { resolve } from "node:path"
 import { describe, expect, test } from "vitest"
