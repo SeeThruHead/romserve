@@ -50,3 +50,16 @@ The frontend will list roms, inspect the CAS, build smart collections, configure
 The 'separate app vs mode of the existing CLI' question is CLOSED: separate. The existing in-process CLI stays as it is; this is a new client that talks to a running server.
 
 Design rule: if the frontend can do it and the CLI cannot, the ticket is not done.
+
+**2026-08-15T22:24:03Z**
+
+NAME DECIDED 2026-08-15: the new RPC-client CLI is `romctl`, in apps/romctl.
+
+The existing in-process CLI is renamed `romserve-local` (see the rename ticket). `romserve` is freed for the product and the server.
+
+  romserve-local import ./roms   in-process, local sqlite, no server
+  romctl import ./roms           RPC to a running server
+
+Chosen because they share no prefix — an LLM or a shell completion cannot slide from one to the other, which `romserve` vs `romserve-remote` invited.
+
+Hard guard, and it belongs in this ticket: romctl REQUIRES a server URL and exits non-zero immediately without one. Reaching for the wrong binary must fail loudly, never silently run in-process against a different database. romctl links no domain package and constructs no service layer — if it can run with the server down, it is wrong.
