@@ -36,3 +36,17 @@ Open question for whoever picks this up: whether this is a separate app or a mod
 - An agent with only the server URL and a token can list the review queue and confirm a match
 - Works against a server in a container, not just localhost
 
+
+## Notes
+
+**2026-08-15T22:20:53Z**
+
+CORRECTION 2026-08-15 — supersedes the design above.
+
+Not 'agent-shaped'. The CLI exposes the FULL RPC surface — every endpoint the web frontend calls, the CLI can call. Same endpoints, no subset, no separate agent API. No MCP.
+
+The frontend will list roms, inspect the CAS, build smart collections, configure targets. All of that must be doable from the CLI because both are clients of the same RPC server.
+
+The 'separate app vs mode of the existing CLI' question is CLOSED: separate. The existing in-process CLI stays as it is; this is a new client that talks to a running server.
+
+Design rule: if the frontend can do it and the CLI cannot, the ticket is not done.

@@ -43,3 +43,19 @@ Image should build for the architecture the Unraid box actually runs; verify rat
 - Dropping a folder into the mounted watch share imports it end to end, with traces in Maple
 - Container restarts cleanly with no data loss and no half-written projection
 
+
+## Notes
+
+**2026-08-15T22:20:53Z**
+
+CORRECTION 2026-08-15 — supersedes the storage and host notes above.
+
+SQLite lives on a mount in the container's /config folder. Exactly like Sonarr, Radarr and every other *arr. Nothing special. Disregard the earlier cache-vs-array warning.
+
+Deployment host is an OPEN QUESTION, not a decision:
+- Ubuntu host: already has the rom storage mounted, but is not the machine holding the disks
+- Unraid: direct local disk access, has an SSD for docker
+
+It must work over SMB either way, because the service is not necessarily on the same machine as the storage. Performance over SMB is the thing to measure before choosing — that measurement is part of this ticket.
+
+Scope reminder: this service takes an input folder of roms, moves them into the content-addressed store, and creates symlinks or rsyncs files out. That is all it does today. Build it that simply.

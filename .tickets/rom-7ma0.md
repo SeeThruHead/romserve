@@ -39,3 +39,9 @@ Telemetry is not an afterthought here. A background service that imports on its 
 - Every operation the server performs emits traces to Maple
 - The existing in-process CLI still works and its tests still pass
 
+
+## Notes
+
+**2026-08-15T22:20:53Z**
+
+CORRECTION 2026-08-15: the CLI is a full-surface RPC client, not an agent-specific tool. Frontend and CLI are peers over one RPC API. No MCP.
