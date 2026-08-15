@@ -5,6 +5,7 @@ import { resolve } from "node:path"
 import { describe, expect, test } from "vitest"
 import { dryRunImport, renderPlan } from "./commands/import.ts"
 import * as NodeDatSource from "./platform/NodeDatSource.ts"
+import * as NodeFiles from "./platform/NodeFiles.ts"
 
 const fixtures = resolve(import.meta.dirname, "../test/fixtures")
 const romsDir = resolve(fixtures, "roms")
@@ -15,7 +16,7 @@ describe("dry-run import", () => {
     const plan = await Effect.runPromise(
       dryRunImport(AbsolutePath.make(romsDir)).pipe(
         Effect.provide(DatCatalogLive.pipe(Layer.provide(NodeDatSource.layer(catalogDir)))),
-        Effect.provide(HasherLive)
+        Effect.provide(HasherLive.pipe(Layer.provide(NodeFiles.layer)))
       )
     )
     expect(plan).toHaveLength(2)
@@ -38,7 +39,7 @@ describe("dry-run import", () => {
     const plan = await Effect.runPromise(
       dryRunImport(AbsolutePath.make(romsDir)).pipe(
         Effect.provide(DatCatalogLive.pipe(Layer.provide(NodeDatSource.layer(catalogDir)))),
-        Effect.provide(HasherLive)
+        Effect.provide(HasherLive.pipe(Layer.provide(NodeFiles.layer)))
       )
     )
     const text = renderPlan(plan)

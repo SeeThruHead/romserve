@@ -1,11 +1,8 @@
 import { Context, Data, Effect, Layer } from "effect"
-import { createHash, randomBytes } from "node:crypto"
-import { createReadStream, createWriteStream } from "node:fs"
-import * as fs from "node:fs/promises"
-import * as path from "node:path"
-import { Transform } from "node:stream"
-import { pipeline } from "node:stream/promises"
-import { AbsolutePath, Sha1 } from "../values.ts"
+import { Files } from "../Files.ts"
+import { Hasher } from "../hasher/hasher.ts"
+import { AbsolutePath } from "../values.ts"
+import type { Sha1 } from "../values.ts"
 
 export class CasVerifyError extends Data.TaggedError("CasVerifyError")<{
   readonly expected: Sha1
@@ -43,92 +40,86 @@ export class CasWriter extends Context.Service<CasWriter, {
     items: ReadonlyArray<CasWriteItem>
   ) => Effect.Effect<ReadonlyArray<CasWriteResult>, CasVerifyError | CasIoError>
 }>()("core/CasWriter") {
-  static layer(config: { readonly storeRoot: AbsolutePath }): Layer.Layer<CasWriter> {
-    return Layer.succeed(CasWriter, make(config))
+  static layer(
+    config: { readonly storeRoot: AbsolutePath }
+  ): Layer.Layer<CasWriter, never, Files | Hasher> {
+    return Layer.effect(CasWriter)(make(config))
   }
 }
 
-const make = ({ storeRoot }: { readonly storeRoot: AbsolutePath }): CasWriter["Service"] => {
-  const write = ({ source, expectedSha1 }: CasWriteInput) => {
-    const shardDir = AbsolutePath.make(path.join(storeRoot, expectedSha1.slice(0, 2)))
-    const target = AbsolutePath.make(path.join(shardDir, expectedSha1))
+const make = ({ storeRoot }: { readonly storeRoot: AbsolutePath }) =>
+  Effect.gen(function*() {
+    const files = yield* Files
+    const hasher = yield* Hasher
 
-    return Effect.gen(function*() {
-      const alreadyExists = yield* Effect.promise(() =>
-        fs.access(target).then(
-          () => true,
-          () => false
+    const blobPath = (sha1: Sha1): AbsolutePath =>
+      AbsolutePath.make(`${storeRoot.replace(/\/+$/, "")}/${sha1.slice(0, 2)}/${sha1}`)
+
+    /**
+     * Copy, then verify what landed, then move into place. The hash is taken
+     * from the copy rather than the source, so a file that changes underneath
+     * us is caught rather than trusted.
+     */
+    const write = ({ expectedSha1, source }: CasWriteInput) =>
+      Effect.gen(function*() {
+        const target = blobPath(expectedSha1)
+
+        if (
+          yield* files.exists(target).pipe(
+            Effect.mapError((cause) => new CasIoError({ path: target, op: "mkdir", cause }))
+          )
+        ) {
+          return { _tag: "Skipped" as const, path: target }
+        }
+
+        const scratch = yield* files.scratchDirectory.pipe(
+          Effect.mapError((cause) => new CasIoError({ path: target, op: "mkdir", cause }))
         )
-      )
-      if (alreadyExists) {
-        return { _tag: "Skipped" as const, path: target }
-      }
+        const staged = AbsolutePath.make(`${scratch}/${expectedSha1}`)
+        const discard = files.remove(scratch).pipe(Effect.ignore)
 
-      yield* Effect.tryPromise({
-        try: () => fs.mkdir(shardDir, { recursive: true }),
-        catch: (cause) => new CasIoError({ path: shardDir, op: "mkdir", cause })
+        yield* files.copy(source, staged).pipe(
+          Effect.mapError((cause) => new CasIoError({ path: source, op: "copy", cause })),
+          Effect.tapError(() => discard)
+        )
+
+        const actual = yield* hasher.hashFile(staged).pipe(
+          Effect.map((hashes) => hashes.sha1),
+          Effect.mapError((cause) => new CasIoError({ path: staged, op: "copy", cause })),
+          Effect.tapError(() => discard)
+        )
+
+        if (actual !== expectedSha1) {
+          yield* discard
+          return yield* Effect.fail(
+            new CasVerifyError({ expected: expectedSha1, actual, source })
+          )
+        }
+
+        yield* files.writeAtomic(target, staged).pipe(
+          Effect.mapError((cause) => new CasIoError({ path: target, op: "rename", cause })),
+          Effect.tapError(() => discard)
+        )
+        yield* discard
+
+        return { _tag: "Written" as const, path: target }
       })
 
-      const tempPath = AbsolutePath.make(path.join(
-        shardDir,
-        `${expectedSha1}.tmp.${process.pid}.${randomBytes(8).toString("hex")}`
-      ))
-
-      const unlinkTemp = Effect.promise(() => fs.unlink(tempPath).catch(() => undefined))
-
-      const actual = yield* Effect.tryPromise({
-        try: () => copyAndHash(source, tempPath).then(Sha1.make),
-        catch: (cause) => new CasIoError({ path: source, op: "copy", cause })
-      }).pipe(Effect.tapError(() => unlinkTemp))
-
-      if (actual !== expectedSha1) {
-        yield* unlinkTemp
-        return yield* Effect.fail(
-          new CasVerifyError({ expected: expectedSha1, actual, source })
+    return {
+      write: (input: CasWriteInput) =>
+        write(input).pipe(
+          Effect.tap((result) => Effect.annotateCurrentSpan("cas.outcome", result._tag)),
+          Effect.annotateSpans("cas.sha1", input.expectedSha1),
+          Effect.withSpan("store/CasWriter.write")
+        ),
+      writeAll: (items: ReadonlyArray<CasWriteItem>) =>
+        Effect.forEach(
+          items,
+          (item) => write({ source: item.sourcePath, expectedSha1: item.sha1 }),
+          { concurrency: 4 }
+        ).pipe(
+          Effect.tap(() => Effect.annotateCurrentSpan("cas.count", items.length)),
+          Effect.withSpan("store/CasWriter.writeAll")
         )
-      }
-
-      yield* Effect.tryPromise({
-        try: () => fs.rename(tempPath, target),
-        catch: (cause) => new CasIoError({ path: target, op: "rename", cause })
-      }).pipe(Effect.tapError(() => unlinkTemp))
-
-      return { _tag: "Written" as const, path: target }
-    })
-  }
-
-  const writeAll: CasWriter["Service"]["writeAll"] = (items) =>
-    Effect.forEach(
-      items,
-      (item) => write({ source: item.sourcePath, expectedSha1: item.sha1 }),
-      { concurrency: 4 }
-    )
-
-  return {
-    write: (input) =>
-      write(input).pipe(
-        Effect.tap((result) => Effect.annotateCurrentSpan("cas.outcome", result._tag)),
-        Effect.annotateSpans("cas.sha1", input.expectedSha1),
-        Effect.withSpan("core/CasWriter.write")
-      ),
-    writeAll: (items) =>
-      writeAll(items).pipe(
-        Effect.tap(() => Effect.annotateCurrentSpan("cas.count", items.length)),
-        Effect.withSpan("core/CasWriter.writeAll")
-      )
-  }
-}
-
-const copyAndHash = async (source: string, tempPath: string): Promise<string> => {
-  const hash = createHash("sha1")
-  const tap = new Transform({
-    transform(chunk, _encoding, done) {
-      const buf = typeof chunk === "string" ? Buffer.from(chunk) : (chunk as Buffer)
-      hash.update(buf)
-      done(null, buf)
     }
   })
-
-  await pipeline(createReadStream(source), tap, createWriteStream(tempPath))
-  return hash.digest("hex")
-}

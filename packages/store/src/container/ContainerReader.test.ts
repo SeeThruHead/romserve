@@ -1,18 +1,44 @@
-import { Effect } from "effect"
+import { Effect, Layer } from "effect"
+import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { describe, expect, test } from "vitest"
+import { DiscExtractor } from "../DiscExtractor.ts"
+import { filesFrom } from "../testFiles.ts"
 import { AbsolutePath, Sha1 } from "../values.ts"
 import { ContainerReader } from "./ContainerReader.ts"
 
+// The test plays the shell: it decides these bytes came from files, and it
+// decides what unpacking a disc yields.
 const fixtures = resolve(import.meta.dirname, "../../test/fixtures/container")
-const at = (name: string) => AbsolutePath.make(resolve(fixtures, name))
+const at = (name: string) => AbsolutePath.make(`/${name}`)
+
+const contents = new Map(
+  ["game.sfc", "single.zip", "stored.zip", "multi.zip", "tiny.chd"].map((
+    name
+  ) => [`/${name}`, new Uint8Array(readFileSync(resolve(fixtures, name)))])
+)
+
+/** One track, whose bytes the tiny.chd fixture was built from. */
+const TRACK = new Uint8Array(
+  Array.from({ length: 2352 * 16 }, (_, i) => (i * 7 + 3) % 256)
+)
+
+const extractor: Layer.Layer<DiscExtractor> = Layer.succeed(DiscExtractor)({
+  tracksOf: () => Effect.succeed([TRACK])
+})
 
 const read = (name: string) =>
   Effect.runPromise(
     Effect.gen(function*() {
       const reader = yield* ContainerReader
       return yield* reader.read(at(name))
-    }).pipe(Effect.provide(ContainerReader.layer))
+    }).pipe(
+      Effect.provide(
+        ContainerReader.layer.pipe(
+          Layer.provide(Layer.mergeAll(filesFrom(contents), extractor))
+        )
+      )
+    )
   )
 
 describe("ContainerReader", () => {

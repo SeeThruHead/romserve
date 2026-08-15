@@ -27,6 +27,7 @@
   "devDependencies": {
     "@effect/platform-node-shared": "catalog:",
     "@types/bun": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "@effect/sql-sqlite-bun": "catalog:"
   }
 }

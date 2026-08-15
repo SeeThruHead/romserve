@@ -1,7 +1,7 @@
 import { Effect, Layer } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"
 import { describe, expect, test } from "vitest"
-import * as TestDatabase from "../../testing/database.ts"
+import * as TestDatabase from "../../testDatabase.test-support.ts"
 import { migrations as catalogMigrations } from "./index.ts"
 
 const TestLayer = TestDatabase.migratorFor(catalogMigrations).pipe(

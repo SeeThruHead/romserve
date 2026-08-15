@@ -13,8 +13,7 @@ import {
   Seed,
   SmartCollectionEngine,
   SmartCollectionRepository,
-  SystemSlug,
-  TestDatabase
+  SystemSlug
 } from "@romserve/collections"
 import type {
   CollectionId,
@@ -37,6 +36,7 @@ import * as os from "node:os"
 import * as path from "node:path"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
 import * as NodeProjectionFs from "./NodeProjectionFs.ts"
+import * as TestDatabase from "./testDatabase.ts"
 
 const sha = (n: number): Sha1 => Sha1.make(String(n).padStart(40, "0"))
 

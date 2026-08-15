@@ -13,7 +13,7 @@ import type { MaterializedQuery } from "./schema/query.ts"
 import { applyFit, SmartCollectionEngine } from "./SmartCollectionEngine.ts"
 import type { CollectionCycle } from "./SmartCollectionEngine.ts"
 import { migrations as collectionsMigrations } from "./sql/migrations/index.ts"
-import * as TestDatabase from "./testing/database.ts"
+import * as TestDatabase from "./testDatabase.test-support.ts"
 import {
   AbsolutePath,
   ByteSize,

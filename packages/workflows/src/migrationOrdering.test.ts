@@ -1,8 +1,9 @@
-import { catalogMigrations, TestDatabase } from "@romserve/catalog"
+import { catalogMigrations } from "@romserve/catalog"
 import { collectionsMigrations } from "@romserve/collections"
 import { Effect, Layer } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"
 import { describe, expect, test } from "vitest"
+import * as TestDatabase from "./testDatabase.test-support.ts"
 
 /**
  * The shells run one ledger over every module's migrations, and a migration is

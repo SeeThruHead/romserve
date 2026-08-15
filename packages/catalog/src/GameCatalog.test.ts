@@ -13,7 +13,7 @@ import { RomTagRepository } from "./repository/RomTagRepository.ts"
 import type { ImportOutcome, Matched, Unmatched } from "./schema/import-outcome.ts"
 import type { Sha1, TagString } from "./schema/primitives.ts"
 import { migrations as catalogMigrations } from "./sql/migrations/index.ts"
-import * as TestDatabase from "./testing/database.ts"
+import * as TestDatabase from "./testDatabase.test-support.ts"
 import { AbsolutePath, ByteSize, SystemSlug } from "./values.ts"
 
 const RepoLayer = Layer.mergeAll(

@@ -4,30 +4,32 @@ import {
   ImportReviewRepository,
   RomRepository,
   RomTagRepository,
-  SystemSlug as CatalogSystem,
-  TestDatabase
+  SystemSlug as CatalogSystem
 } from "@romserve/catalog"
 import {
   collectionsMigrations,
   Library,
+  PathTemplate,
+  Seed,
   SmartCollectionEngine,
   SmartCollectionRepository,
   SystemSlug
 } from "@romserve/collections"
 import type { CollectionId, Layout, VirtualCollectionRow } from "@romserve/collections"
-import { CasWriter, ContainerReader, HasherLive } from "@romserve/store"
+import { AbsolutePath, CasWriter, ContainerReader, HasherLive } from "@romserve/store"
+import { CatalogLibrary, type Classifier, ImportFlow } from "@romserve/workflows"
 import { Effect, Layer } from "effect"
 import * as fs from "node:fs"
 import * as os from "node:os"
 import * as path from "node:path"
 import { fileURLToPath } from "node:url"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
-import * as CatalogLibrary from "./CatalogLibrary.ts"
-import { type Classifier, ImportFlow } from "./ImportFlow.ts"
-import { AbsolutePath, PathTemplate, Seed } from "./values.ts"
+import * as ChdmanExtractor from "./ChdmanExtractor.ts"
+import * as NodeFiles from "./NodeFiles.ts"
+import * as TestDatabase from "./testDatabase.ts"
 
 const FIXTURES = AbsolutePath.make(
-  path.resolve(fileURLToPath(import.meta.url), "../../test/fixtures/roms")
+  path.resolve(fileURLToPath(import.meta.url), "../../../test/fixtures/import-roms")
 )
 
 let tmp = ""
@@ -107,11 +109,23 @@ const importThenAsk = <A, E>(
         Layer.mergeAll(
           SmartCollectionEngine.Default,
           ImportFlow.layer({ classify }).pipe(
-            Layer.provide(HasherLive),
-            Layer.provide(ContainerReader.layer),
-            Layer.provide(ContainerReader.layer),
+            Layer.provide(HasherLive.pipe(Layer.provide(NodeFiles.layer))),
             Layer.provide(
-              CasWriter.layer({ storeRoot: AbsolutePath.make(path.join(tmp, "store")) })
+              ContainerReader.layer.pipe(
+                Layer.provide(Layer.mergeAll(NodeFiles.layer, ChdmanExtractor.layer))
+              )
+            ),
+            Layer.provide(
+              ContainerReader.layer.pipe(
+                Layer.provide(Layer.mergeAll(NodeFiles.layer, ChdmanExtractor.layer))
+              )
+            ),
+            Layer.provide(
+              CasWriter.layer({ storeRoot: AbsolutePath.make(path.join(tmp, "store")) }).pipe(
+                Layer.provide(
+                  Layer.mergeAll(NodeFiles.layer, HasherLive.pipe(Layer.provide(NodeFiles.layer)))
+                )
+              )
             )
           )
         ).pipe(Layer.provideMerge(stack))

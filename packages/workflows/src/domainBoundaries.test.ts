@@ -40,13 +40,17 @@ const SHARED = new Set<string>()
 const entryPoint = (name: string): string =>
   readFileSync(resolve(root, "packages", name, "src", "index.ts"), "utf8")
 
-/** Every source file a domain ships, tests excluded — those may fake anything. */
+/**
+ * Every source file a domain ships. Tests and their support are excluded: they
+ * are not shipped, and a test standing in for the shell has to build the thing
+ * the shell would have supplied.
+ */
 const sourcesOf = (name: string): ReadonlyArray<string> => {
   const walk = (dir: string): ReadonlyArray<string> =>
     readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
       entry.isDirectory()
         ? walk(resolve(dir, entry.name))
-        : entry.name.endsWith(".ts") && !entry.name.includes(".test.")
+        : entry.name.endsWith(".ts") && !entry.name.includes(".test")
         ? [resolve(dir, entry.name)]
         : []
     )
@@ -84,12 +88,20 @@ describe("a domain can be lifted out", () => {
     expect(violations.map((v) => v.why)).toEqual([])
   })
 
-  // A domain declares the capability it needs and the shell supplies it. One
-  // that reaches for node:fs has decided what a filesystem is, and can no
-  // longer run anywhere the shell has not already been ported to.
-  test.skip.each(DOMAINS)("%s constructs no IO of its own", (domain) => {
+  /**
+   * A domain declares the capability it needs and the shell supplies it. One
+   * that reaches for node:fs has decided what a filesystem is, and can no
+   * longer run anywhere the shell has not been ported to.
+   *
+   * The line is drawn at reaching, not at platform origin: node:crypto and
+   * node:zlib are pure functions of bytes — a hash, an inflate — and compute
+   * rather than touch anything. A rewrite in another language brings its own,
+   * and nothing about the domain's shape changes.
+   */
+  test.each(DOMAINS)("%s constructs no IO of its own", (domain) => {
     const offenders = sourcesOf(domain).filter((file) =>
-      /from "node:|@effect\/platform|sql-sqlite-bun/.test(readFileSync(file, "utf8"))
+      /from "node:(fs|child_process|os|net|http|https|dns|dgram)|@effect\/platform|sql-sqlite-bun/
+        .test(readFileSync(file, "utf8"))
     )
     expect(offenders.map((file) => file.replace(root, ""))).toEqual([])
   })

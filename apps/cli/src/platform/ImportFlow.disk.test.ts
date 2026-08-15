@@ -5,7 +5,15 @@ import {
   SystemSlug,
   TagString
 } from "@romserve/catalog"
-import { type CasWriteItem, CasWriter, ContainerReader, HasherLive } from "@romserve/store"
+import {
+  AbsolutePath,
+  type CasWriteItem,
+  CasWriter,
+  ContainerReader,
+  HasherLive,
+  Sha1
+} from "@romserve/store"
+import { type Classifier, ImportFlow } from "@romserve/workflows"
 import { Effect, Exit, Layer } from "effect"
 import { createHash, randomBytes } from "node:crypto"
 import * as fs from "node:fs/promises"
@@ -13,12 +21,12 @@ import * as os from "node:os"
 import * as path from "node:path"
 import { fileURLToPath } from "node:url"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
-import { type Classifier, ImportFlow } from "./ImportFlow.ts"
-import { AbsolutePath, Sha1 } from "./values.ts"
+import * as ChdmanExtractor from "./ChdmanExtractor.ts"
+import * as NodeFiles from "./NodeFiles.ts"
 
 const FIXTURES_DIR = path.resolve(
   fileURLToPath(import.meta.url),
-  "../../test/fixtures/roms"
+  "../../../test/fixtures/import-roms"
 )
 
 const sha1Of = async (p: string): Promise<string> => {
@@ -116,9 +124,19 @@ const buildClassifier = async (): Promise<{
 
 const makeLayer = (classify: Classifier, catalogLayer: Layer.Layer<GameCatalog>) =>
   ImportFlow.layer({ classify }).pipe(
-    Layer.provide(HasherLive),
-    Layer.provide(ContainerReader.layer),
-    Layer.provide(CasWriter.layer({ storeRoot: AbsolutePath.make(storeRoot) })),
+    Layer.provide(HasherLive.pipe(Layer.provide(NodeFiles.layer))),
+    Layer.provide(
+      ContainerReader.layer.pipe(
+        Layer.provide(Layer.mergeAll(NodeFiles.layer, ChdmanExtractor.layer))
+      )
+    ),
+    Layer.provide(
+      CasWriter.layer({ storeRoot: AbsolutePath.make(storeRoot) }).pipe(
+        Layer.provide(
+          Layer.mergeAll(NodeFiles.layer, HasherLive.pipe(Layer.provide(NodeFiles.layer)))
+        )
+      )
+    ),
     Layer.provide(catalogLayer)
   )
 
@@ -256,9 +274,12 @@ describe("two encodings of one game in a single import", () => {
       }).pipe(
         Effect.provide(
           ImportFlow.layer({ classify }).pipe(
-            Layer.provide(HasherLive),
-            Layer.provide(ContainerReader.layer),
-            Layer.provide(ContainerReader.layer),
+            Layer.provide(HasherLive.pipe(Layer.provide(NodeFiles.layer))),
+            Layer.provide(
+              ContainerReader.layer.pipe(
+                Layer.provide(Layer.mergeAll(NodeFiles.layer, ChdmanExtractor.layer))
+              )
+            ),
             Layer.provide(recordingCas),
             Layer.provide(recordingGameCatalog(calls))
           )

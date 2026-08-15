@@ -1,3 +1,5 @@
+export { DiscExtractError, DiscExtractor } from "./DiscExtractor.ts"
+export { FileError, Files } from "./Files.ts"
 export * from "./values.ts"
 /**
  * The store: keep these bytes, give them back by identity.

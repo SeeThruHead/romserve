@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest"
 import type { GameId } from "../schema/primitives.ts"
 import type { Game } from "../schema/rows.ts"
 import { migrations as catalogMigrations } from "../sql/migrations/index.ts"
-import * as TestDatabase from "../testing/database.ts"
+import * as TestDatabase from "../testDatabase.test-support.ts"
 import { Rating, SystemSlug, Year } from "../values.ts"
 import { GameRepository } from "./GameRepository.ts"
 

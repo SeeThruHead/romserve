@@ -1,10 +1,12 @@
-import { Cause, Effect, Exit } from "effect"
+import { Cause, Effect, Exit, Layer, Stream } from "effect"
 import { randomBytes } from "node:crypto"
 import * as fs from "node:fs/promises"
 import * as os from "node:os"
 import * as path from "node:path"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
-import { AbsolutePath } from "../values.ts"
+import { FileError, Files } from "../Files.ts"
+import { HasherLive } from "../hasher/hasher.ts"
+import { AbsolutePath, ByteSize } from "../values.ts"
 import type { Sha1 } from "../values.ts"
 import { CasIoError, CasVerifyError, CasWriter } from "./CasWriter.ts"
 
@@ -33,11 +35,57 @@ const writeSourceFile = async (name: string, bytes: string | Uint8Array): Promis
   return p
 }
 
+/**
+ * This test writes real files, so it plays the shell and supplies a real
+ * filesystem. The store itself still knows nothing about one.
+ */
+const NodeLikeFiles: Layer.Layer<Files> = Layer.succeed(Files)({
+  read: (p) =>
+    Stream.fromEffect(Effect.promise(() => fs.readFile(p).then((b) => new Uint8Array(b)))),
+  readAll: (p) =>
+    Effect.tryPromise({
+      try: async () => new Uint8Array(await fs.readFile(p)),
+      catch: (cause) => new FileError({ path: p, reason: "not-found", detail: String(cause) })
+    }),
+  write: (p, bytes) => Effect.promise(() => fs.writeFile(p, bytes)),
+  writeAtomic: (to, from) =>
+    Effect.tryPromise({
+      try: async () => {
+        await fs.mkdir(path.dirname(to), { recursive: true })
+        await fs.rename(from, to)
+      },
+      catch: (cause) => new FileError({ path: to, reason: "unwritable", detail: String(cause) })
+    }),
+  copy: (from, to) =>
+    Effect.tryPromise({
+      try: async () => {
+        await fs.mkdir(path.dirname(to), { recursive: true })
+        await fs.copyFile(from, to)
+      },
+      catch: (cause) => new FileError({ path: from, reason: "not-found", detail: String(cause) })
+    }),
+  exists: (p) => Effect.promise(() => fs.access(p).then(() => true, () => false)),
+  ensureDirectory: (p) => Effect.promise(() => fs.mkdir(p, { recursive: true }).then(() => {})),
+  remove: (p) => Effect.promise(() => fs.rm(p, { recursive: true, force: true })),
+  sizeOf: (p) => Effect.promise(async () => ByteSize.make((await fs.stat(p)).size)),
+  scratchDirectory: Effect.promise(() =>
+    fs.mkdtemp(path.join(os.tmpdir(), "cas-test-")) as Promise<AbsolutePath>
+  )
+})
+
 const runWriter = <A, E>(
   effect: Effect.Effect<A, E, CasWriter>
 ): Promise<Exit.Exit<A, E>> =>
   Effect.runPromiseExit(
-    effect.pipe(Effect.provide(CasWriter.layer({ storeRoot: AbsolutePath.make(storeRoot) })))
+    effect.pipe(
+      Effect.provide(
+        CasWriter.layer({ storeRoot: AbsolutePath.make(storeRoot) }).pipe(
+          Layer.provide(
+            Layer.mergeAll(NodeLikeFiles, HasherLive.pipe(Layer.provide(NodeLikeFiles)))
+          )
+        )
+      )
+    )
   )
 
 const firstFailure = <A, E>(exit: Exit.Exit<A, E>): E | undefined => {

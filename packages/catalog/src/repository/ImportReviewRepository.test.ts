@@ -4,7 +4,7 @@ import { Iso8601, Sha1 } from "../schema/primitives.ts"
 import type { TagString } from "../schema/primitives.ts"
 import type { ImportReview } from "../schema/rows.ts"
 import { migrations as catalogMigrations } from "../sql/migrations/index.ts"
-import * as TestDatabase from "../testing/database.ts"
+import * as TestDatabase from "../testDatabase.test-support.ts"
 import { AbsolutePath, SystemSlug } from "../values.ts"
 import { ImportReviewRepository } from "./ImportReviewRepository.ts"
 

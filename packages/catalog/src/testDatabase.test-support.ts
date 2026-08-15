@@ -1,3 +1,8 @@
+/**
+ * A database for this package's own tests. Not exported: a test double is not
+ * public API, and a domain that ships one has told its callers what it stores
+ * in.
+ */
 import { SqliteClient, SqliteMigrator } from "@effect/sql-sqlite-bun"
 import { Effect, Layer } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"

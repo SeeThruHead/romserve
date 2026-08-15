@@ -8,6 +8,7 @@ import * as os from "node:os"
 import * as path from "node:path"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
 import * as NodeDatSource from "../platform/NodeDatSource.ts"
+import * as NodeFiles from "../platform/NodeFiles.ts"
 import { dryRunImport, persistentImport } from "./import.ts"
 
 const FIXTURES = path.resolve(import.meta.dirname, "../../test/fixtures")
@@ -143,7 +144,7 @@ describe("dryRunImport", () => {
     await Effect.runPromise(
       dryRunImport(AbsolutePath.make(ROMS_DIR)).pipe(
         Effect.provide(DatCatalogLive.pipe(Layer.provide(NodeDatSource.layer(CATALOG_DIR)))),
-        Effect.provide(HasherLive)
+        Effect.provide(HasherLive.pipe(Layer.provide(NodeFiles.layer)))
       )
     )
     await expect(fs.access(storeRoot)).rejects.toThrow()

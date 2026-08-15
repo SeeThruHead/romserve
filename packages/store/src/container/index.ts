@@ -1,3 +1,6 @@
+// node:crypto and node:zlib are pure functions of bytes — a hash and an
+// inflate. They compute rather than reach, so they are not a capability the
+// shell needs to supply.
 import { createHash } from "node:crypto"
 import { inflateRawSync } from "node:zlib"
 import { ByteSize, Crc32, Md5, Sha1 } from "../values.ts"
@@ -121,7 +124,8 @@ const digestsOf = (data: Buffer): Digests & { readonly sizeBytes: ByteSize } => 
  * Read a file as a container. Anything that is not a zip we understand reads as
  * `Raw`, which is the honest answer: the bytes on disk are the game.
  */
-export const readContainer = (file: Buffer): ContainerReading => {
+export const readContainer = (bytes: Uint8Array): ContainerReading => {
+  const file = Buffer.from(bytes)
   const eocd = endOfCentralDirectory(file)
   if (eocd < 0) return RAW
 

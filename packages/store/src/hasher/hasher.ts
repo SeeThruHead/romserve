@@ -1,6 +1,7 @@
-import { Context, Data, Effect, Layer } from "effect"
+import { Context, Data, Effect, Layer, Stream } from "effect"
 import { createHash } from "node:crypto"
-import { createReadStream } from "node:fs"
+import { Files } from "../Files.ts"
+import type { FileError } from "../Files.ts"
 import { ByteSize, Crc32, Md5, Sha1 } from "../values.ts"
 import type { AbsolutePath } from "../values.ts"
 
@@ -8,6 +9,12 @@ export class HasherError extends Data.TaggedError("HasherError")<{
   readonly path: AbsolutePath
   readonly cause: unknown
 }> {}
+
+/**
+ * node:crypto and the CRC table below are pure functions of bytes, not IO. They
+ * compute; they do not reach anything. Where the bytes come from is the Files
+ * capability's business.
+ */
 
 export type FileHashes = {
   readonly sha1: Sha1
@@ -45,40 +52,46 @@ const crc32Update = (crc: number, chunk: Uint8Array): number =>
 // Live implementation — streams the file once, updates three hashers in parallel
 // ---------------------------------------------------------------------------
 
-const hashFile = (path: AbsolutePath): Effect.Effect<FileHashes, HasherError> =>
-  Effect.tryPromise({
-    try: () =>
-      new Promise<FileHashes>((resolve, reject) => {
-        const sha1 = createHash("sha1")
-        const md5 = createHash("md5")
-        let crc = 0
-        let size = 0
+const hashBytes = (
+  chunks: Stream.Stream<Uint8Array, FileError>
+): Effect.Effect<FileHashes, FileError> =>
+  Stream.runFold(
+    chunks,
+    () => ({
+      sha1: createHash("sha1"),
+      md5: createHash("md5"),
+      crc: 0,
+      size: 0
+    }),
+    (state, chunk) => {
+      state.sha1.update(chunk)
+      state.md5.update(chunk)
+      return {
+        ...state,
+        crc: crc32Update(state.crc, chunk),
+        size: state.size + chunk.length
+      }
+    }
+  ).pipe(
+    Effect.map((state) => ({
+      sha1: Sha1.make(state.sha1.digest("hex")),
+      md5: Md5.make(state.md5.digest("hex")),
+      crc32: Crc32.make(state.crc.toString(16).padStart(8, "0")),
+      sizeBytes: ByteSize.make(state.size)
+    }))
+  )
 
-        const stream = createReadStream(path)
-        stream.on("data", (chunk: Buffer | string) => {
-          const buf = typeof chunk === "string" ? Buffer.from(chunk) : chunk
-          sha1.update(buf)
-          md5.update(buf)
-          crc = crc32Update(crc, buf)
-          size += buf.length
-        })
-        stream.on("error", reject)
-        stream.on("end", () => {
-          resolve({
-            sha1: Sha1.make(sha1.digest("hex")),
-            md5: Md5.make(md5.digest("hex")),
-            crc32: Crc32.make(crc.toString(16).padStart(8, "0")),
-            sizeBytes: ByteSize.make(size)
-          })
-        })
-      }),
-    catch: (cause) => new HasherError({ path, cause })
+export const HasherLive: Layer.Layer<Hasher, never, Files> = Layer.effect(Hasher)(
+  Effect.gen(function*() {
+    const files = yield* Files
+
+    return {
+      hashFile: (path: AbsolutePath) =>
+        hashBytes(files.read(path)).pipe(
+          Effect.mapError((cause) => new HasherError({ path, cause })),
+          Effect.annotateSpans("hash.path", path),
+          Effect.withSpan("store/Hasher.hashFile")
+        )
+    }
   })
-
-export const HasherLive: Layer.Layer<Hasher> = Layer.succeed(Hasher, {
-  hashFile: (path: AbsolutePath) =>
-    hashFile(path).pipe(
-      Effect.annotateSpans("hash.path", path),
-      Effect.withSpan("core/Hasher.hashFile")
-    )
-})
+)

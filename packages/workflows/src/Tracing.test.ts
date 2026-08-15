@@ -9,14 +9,14 @@ import {
   collectionsMigrations,
   Library,
   SmartCollectionEngine,
-  SmartCollectionRepository,
-  TestDatabase
+  SmartCollectionRepository
 } from "@romserve/collections"
 import { MemoryProjectionFs, SymlinkProjection } from "@romserve/projection"
 import { Effect, Layer } from "effect"
 import * as Tracer from "effect/Tracer"
 import { describe, expect, test } from "vitest"
 import { projectCollection } from "./ProjectCollectionFlow.ts"
+import * as TestDatabase from "./testDatabase.test-support.ts"
 import {
   AbsolutePath,
   ByteSize,

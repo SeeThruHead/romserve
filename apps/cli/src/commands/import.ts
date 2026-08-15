@@ -22,9 +22,11 @@ import * as Command from "effect/unstable/cli/Command"
 import * as Flag from "effect/unstable/cli/Flag"
 import { mkdir, readdir } from "node:fs/promises"
 import { basename, dirname, join, relative } from "node:path"
+import * as ChdmanExtractor from "../platform/ChdmanExtractor.ts"
 import * as Database from "../platform/database.ts"
 import * as Migrator from "../platform/migrator.ts"
 import * as NodeDatSource from "../platform/NodeDatSource.ts"
+import * as NodeFiles from "../platform/NodeFiles.ts"
 import { defaultDb, defaultStoreRoot } from "./paths.ts"
 
 type PlanCommon = {
@@ -196,9 +198,19 @@ export const persistentImport = (
     const classify = buildClassifier(datCatalog, config.system)
 
     const persistentLayer = ImportFlow.layer({ classify }).pipe(
-      Layer.provide(HasherLive),
-      Layer.provide(ContainerReader.layer),
-      Layer.provide(CasWriter.layer({ storeRoot: config.storeRoot })),
+      Layer.provide(HasherLive.pipe(Layer.provide(NodeFiles.layer))),
+      Layer.provide(
+        ContainerReader.layer.pipe(
+          Layer.provide(Layer.mergeAll(NodeFiles.layer, ChdmanExtractor.layer))
+        )
+      ),
+      Layer.provide(
+        CasWriter.layer({ storeRoot: config.storeRoot }).pipe(
+          Layer.provide(
+            Layer.mergeAll(NodeFiles.layer, HasherLive.pipe(Layer.provide(NodeFiles.layer)))
+          )
+        )
+      ),
       Layer.provide(
         GameCatalog.Default.pipe(Layer.provide(Repositories))
       ),
@@ -305,7 +317,7 @@ export const importCommand = Command.make(
           Effect.provide(
             Layer.mergeAll(
               DatCatalogLive.pipe(Layer.provide(NodeDatSource.layer(catalogDir))),
-              HasherLive
+              HasherLive.pipe(Layer.provide(NodeFiles.layer))
             )
           )
         )

@@ -1,14 +1,11 @@
 import { catalogMigrations, GameRepository, SystemSlug } from "@romserve/catalog"
 import type { GameId } from "@romserve/catalog"
-import {
-  collectionsMigrations,
-  SmartCollectionRepository,
-  TestDatabase
-} from "@romserve/collections"
+import { collectionsMigrations, SmartCollectionRepository } from "@romserve/collections"
 import type { CollectionId, MaterializedCollectionRow } from "@romserve/collections"
 import { Effect, Layer } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"
 import { describe, expect, test } from "vitest"
+import * as TestDatabase from "./testDatabase.test-support.ts"
 import { AbsolutePath, PathTemplate, Seed, Year } from "./values.ts"
 
 const collectionRow: MaterializedCollectionRow = {
