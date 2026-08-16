@@ -77,7 +77,8 @@ tasks:
     # enough to exhaust a 16 GB machine and make it swap until the UI stops
     # responding. Measured on the biggest suite: 2 workers matches the unbounded
     # time exactly (2.36s vs 2.35s), so the fan-out was buying nothing.
-    command: "bun x --bun vitest run --maxWorkers=2"
+    command: bun
+    args: [run, ../../.moon/run-vitest.ts]
     inputs:
       - "group://sources"
       - "group://tests"

@@ -111,5 +111,6 @@ means rewriting that seam.
 Closed 2026-08-15. Acceptance criteria met: no domain declares an @romserve/* dependency, domains expose verbs (CatalogEntries, SmartCollections) instead of repositories, and all three checks in domainBoundaries.test.ts are on and green (verified on a forced run, b1451ff).
 
 Two follow-ups deliberately not blocking closure:
+
 - The FORBIDDEN regexes in domainBoundaries.test.ts have holes: a barrel re-export (collections' schema/index.ts) hides row schemas from the check, and \bRepository\b does not match SmartCollectionRepository.
 - packages/library is still a 52-line stub with no rom rows, favourites, status or review queue.

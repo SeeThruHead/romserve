@@ -1,6 +1,6 @@
 ---
 id: rom-9ckq
-status: open
+status: in_progress
 deps: [rom-c184, rom-hcmu]
 links: []
 created: 2026-08-15T22:13:38Z
@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-7ma0
 tags: [review, rpc, agent]
 ---
+
 # Review queue as an agent workflow: match what DATs never will
 
 Give the unmatched bucket a surface. Import already hashes unmatched files into the CAS and writes review entries with inferred tag proposals (ImportReviewRepository, closed in cli-1bs9) — but nothing can read that queue, so roughly a third of a real library is invisible after import.
@@ -24,8 +25,8 @@ listUnmatched returns everything an agent needs to decide without touching the d
 
 confirmMatch is the only thing that creates a rom row. Two distinct outcomes, and they must be separate verbs rather than one call with optional fields (VISION 12, make illegal states unrepresentable):
 
-  confirmMatch(sha1, gameId, tags)   this file is that known game
-  confirmStandalone(sha1, title, tags)  this file is its own thing, no DAT will ever carry it
+confirmMatch(sha1, gameId, tags) this file is that known game
+confirmStandalone(sha1, title, tags) this file is its own thing, no DAT will ever carry it
 
 The second is the romhack case and it is the common one. The blob is already in the CAS under its own SHA1 and stays there; confirming does not move or rehash it, it records identity and tags.
 
@@ -42,3 +43,8 @@ Nothing here should call out to the internet. The server exposes facts and accep
 - Both the proposal and the confirmed result are recorded
 - The server makes no outbound network call in any of these paths
 
+## Notes
+
+**2026-08-16T00:06:47Z**
+
+Catalog review workflow now lists context, records proposals/decisions, supports match/standalone/tag, preserves CAS identity, and has 164 catalog tests plus server routing tests green. Full production HTTP verification remains.

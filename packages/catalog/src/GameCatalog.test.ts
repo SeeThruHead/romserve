@@ -212,6 +212,74 @@ describe("GameCatalog.persistImport", () => {
   })
 })
 
+describe("GameCatalog review decisions", () => {
+  test("confirmMatch links the existing game and removes the queue item", async () => {
+    const result = await Effect.runPromise(
+      Effect.gen(function*() {
+        const catalog = yield* GameCatalog
+        const sql = yield* Client.SqlClient
+        const outcome = unmatched("d", "/roms/hacks/match.sfc")
+        yield* sql`INSERT INTO games (id, title, system) VALUES (42, 'Match', 'snes')`
+        yield* catalog.persistImport([outcome])
+        yield* catalog.confirmMatch(outcome.sha1, 42 as never, [tag("source:romhack")])
+        return {
+          game: yield* sql<{ gameId: number | null }>`SELECT game_id AS "gameId" FROM roms`,
+          reviews: yield* sql<{ n: number }>`SELECT COUNT(*) AS n FROM import_review`
+        }
+      }).pipe(Effect.provide(TestLayer))
+    )
+
+    expect(result.game[0]!.gameId).toBe(42)
+    expect(result.reviews[0]!.n).toBe(0)
+  })
+
+  test("tag records tags and removes the queue item", async () => {
+    const result = await Effect.runPromise(
+      Effect.gen(function*() {
+        const catalog = yield* GameCatalog
+        const sql = yield* Client.SqlClient
+        const outcome = unmatched("e", "/roms/homebrew/demo.sfc")
+        yield* catalog.persistImport([outcome])
+        yield* catalog.tag(outcome.sha1, [tag("source:homebrew")])
+        return {
+          tags: yield* sql<{ tag: string }>`SELECT tag FROM rom_tags`,
+          reviews: yield* sql<{ n: number }>`SELECT COUNT(*) AS n FROM import_review`
+        }
+      }).pipe(Effect.provide(TestLayer))
+    )
+
+    expect(result.tags).toEqual([{ tag: "source:homebrew" }])
+    expect(result.reviews[0]!.n).toBe(0)
+  })
+
+  test("confirmStandalone preserves blob identity, records the proposal, and does not reopen", async () => {
+    const result = await Effect.runPromise(
+      Effect.gen(function*() {
+        const catalog = yield* GameCatalog
+        const sql = yield* Client.SqlClient
+        const outcome = unmatched("c", "/roms/hacks/kaizo.sfc")
+        yield* catalog.persistImport([outcome])
+        yield* catalog.confirmStandalone(outcome.sha1, "Kaizo", [tag("source:romhack")])
+        yield* catalog.persistImport([outcome])
+        return {
+          rom: yield* sql<{ sha1: string; canonicalSha1: string; gameId: number | null }>`
+            SELECT sha1, canonical_sha1 AS "canonicalSha1", game_id AS "gameId" FROM roms`,
+          reviews: yield* sql<{ n: number }>`SELECT COUNT(*) AS n FROM import_review`,
+          decisions: yield* sql<{ proposedTags: string; title: string; tags: string }>`
+            SELECT proposed_tags AS "proposedTags", title, confirmed_tags AS tags FROM review_decisions`
+        }
+      }).pipe(Effect.provide(TestLayer))
+    )
+
+    expect(result.rom[0]).toMatchObject({ sha1: sha("c"), canonicalSha1: sha("c") })
+    expect(result.rom[0]!.gameId).not.toBeNull()
+    expect(result.reviews[0]!.n).toBe(0)
+    expect(JSON.parse(result.decisions[0]!.proposedTags)).toEqual(["source:romhack"])
+    expect(result.decisions[0]!.title).toBe("Kaizo")
+    expect(JSON.parse(result.decisions[0]!.tags)).toEqual(["source:romhack"])
+  })
+})
+
 const sha1Arb = fc.stringMatching(/^[a-f0-9]{40}$/)
 const systemSlugArb = fc.constantFrom("nes", "snes", "gb", "gbc", "gba", "genesis")
   .map(SystemSlug.make)

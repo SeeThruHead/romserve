@@ -12,6 +12,12 @@
       "path": "apps/remote"
     },
     {
+      "path": "apps/romctl"
+    },
+    {
+      "path": "apps/server"
+    },
+    {
       "path": "apps/web"
     },
     {
@@ -24,10 +30,16 @@
       "path": "packages/library"
     },
     {
-      "path": "packages/store"
+      "path": "packages/projection"
     },
     {
-      "path": "packages/projection"
+      "path": "packages/rpc"
+    },
+    {
+      "path": "packages/shell"
+    },
+    {
+      "path": "packages/store"
     },
     {
       "path": "packages/ui"

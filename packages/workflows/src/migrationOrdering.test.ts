@@ -1,5 +1,6 @@
 import { catalogMigrations } from "@romserve/catalog"
 import { collectionsMigrations } from "@romserve/collections"
+import { libraryMigrations } from "@romserve/library"
 import { Effect, Layer } from "effect"
 import * as Client from "effect/unstable/sql/SqlClient"
 import { describe, expect, test } from "vitest"
@@ -20,7 +21,7 @@ const shipped = {
   "2001_smart_collections": collectionsMigrations["2001_smart_collections"]
 }
 
-const all = { ...catalogMigrations, ...collectionsMigrations }
+const all = { ...catalogMigrations, ...collectionsMigrations, ...libraryMigrations }
 
 const idOf = (key: string): number => Number(key.split("_")[0])
 

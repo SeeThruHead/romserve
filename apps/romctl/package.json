@@ -1,0 +1,13 @@
+{
+  "name": "@romserve/app-romctl",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": { "romctl": "./src/main.ts" },
+  "dependencies": {
+    "@effect/platform-bun": "catalog:",
+    "@romserve/rpc": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": { "@types/bun": "catalog:", "vitest": "catalog:" }
+}

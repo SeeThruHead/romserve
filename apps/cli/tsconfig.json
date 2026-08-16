@@ -11,7 +11,6 @@
     "src"
   ],
   "references": [
-    { "path": "../../packages/store" },
     {
       "path": "../../packages/catalog"
     },
@@ -20,6 +19,12 @@
     },
     {
       "path": "../../packages/projection"
+    },
+    {
+      "path": "../../packages/shell"
+    },
+    {
+      "path": "../../packages/store"
     },
     {
       "path": "../../packages/workflows"

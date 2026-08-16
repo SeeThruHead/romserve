@@ -1,5 +1,6 @@
 import initial from "./001_initial.ts"
 import blobIdentity from "./003_blob_identity.ts"
+import reviewDecisions from "./20260816000107_review_decisions.ts"
 
 /**
  * Ids are global, not per module. The shells run one ledger across every
@@ -13,5 +14,6 @@ import blobIdentity from "./003_blob_identity.ts"
  */
 export const migrations = {
   "1001_initial": initial,
-  "3001_blob_identity": blobIdentity
+  "3001_blob_identity": blobIdentity,
+  "20260816000107_review_decisions": reviewDecisions
 } as const

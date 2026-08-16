@@ -1,0 +1,36 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": [
+      "bun"
+    ],
+    "rootDir": "../..",
+    "outDir": "../../.moon/cache/types/apps/server"
+  },
+  "include": [
+    "src",
+    "../../apps/cli/src/platform/database.ts",
+    "../../apps/cli/src/platform/migrator.ts",
+    "../../apps/cli/src/platform/NodeFiles.ts",
+    "../../apps/cli/src/platform/NodeDatSource.ts",
+    "../../apps/cli/src/platform/ChdmanExtractor.ts"
+  ],
+  "references": [
+    {
+      "path": "../../packages/catalog"
+    },
+    {
+      "path": "../../packages/rpc"
+    },
+    {
+      "path": "../../packages/shell"
+    },
+    {
+      "path": "../../packages/store"
+    },
+    {
+      "path": "../../packages/workflows"
+    }
+  ]
+}

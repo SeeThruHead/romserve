@@ -8,3 +8,4 @@ export {
 } from "./ImportFlow.ts"
 export * from "./planProjection.ts"
 export * from "./ProjectCollectionFlow.ts"
+export * from "./WatchFolder.ts"

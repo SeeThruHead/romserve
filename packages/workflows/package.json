@@ -9,6 +9,7 @@
   "dependencies": {
     "@romserve/catalog": "workspace:*",
     "@romserve/collections": "workspace:*",
+    "@romserve/library": "workspace:*",
     "effect": "catalog:",
     "@romserve/store": "workspace:*",
     "@romserve/projection": "workspace:*"

@@ -1,6 +1,6 @@
 ---
 id: rom-c184
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-08-15T22:12:38Z
@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-7ma0
 tags: [server, rpc]
 ---
+
 # RPC contract over the domain services
 
 Define the Effect RPC surface. This is the foundation every other ticket in the epic sits on, and it is a new shell over existing services — no domain changes.
@@ -20,11 +21,11 @@ The domains already expose verbs after rom-6qsa: GameCatalog, CatalogEntries, Sm
 
 One RpcGroup per domain area rather than one flat surface, so a group can move to its own process later without renaming anything:
 
-  Import    importDirectory, importStatus
-  Catalog   identify, entries, systems
-  Review    listUnmatched, proposeMatch, confirmMatch, tag
-  Collections  list, get, create, update, resolve
-  Projection   preview, project, reconcile
+Import importDirectory, importStatus
+Catalog identify, entries, systems
+Review listUnmatched, proposeMatch, confirmMatch, tag
+Collections list, get, create, update, resolve
+Projection preview, project, reconcile
 
 Requests and responses are Effect Schema (VISION 12), reusing the branded types the domains already declare — Sha1, SystemSlug, CollectionId, TagString. Do not introduce wire-only duplicates of these; the brand is the point.
 
@@ -40,3 +41,12 @@ Long operations (importDirectory over a large folder) must be streaming or job-s
 - A long import reports progress rather than blocking to completion
 - The group definitions live in a package both server and client depend on, and neither imports the other
 
+## Notes
+
+**2026-08-15T22:37:06Z**
+
+Started implementation in dependency order. Auditing existing Effect domain services and RPC package availability.
+
+**2026-08-15T23:17:06Z**
+
+Implemented packages/rpc with grouped Effect RPC definitions, Schema wire types, branded values, tagged errors, and job/progress import status. Verified RPC tests (3 passed), root typecheck, lint, and format checks.

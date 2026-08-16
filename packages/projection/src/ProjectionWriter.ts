@@ -1,19 +1,24 @@
-import { Context, Data } from "effect"
+import { Context, Schema } from "effect"
 import type { Effect } from "effect"
 import type { FailedSpec, LinkSpec, ProjectionReport } from "./schema/projection.ts"
 import type { AbsolutePath } from "./values.ts"
 
 export const CHUNK_SIZE = 5000
 
-export class ProjectionFailure extends Data.TaggedError("ProjectionFailure")<{
-  readonly path: AbsolutePath
-  readonly reason: "unwritable" | "disk-full" | "not-a-directory" | "not-a-projection"
-  readonly detail: string
-}> {
+export class ProjectionWriteError extends Schema.TaggedError<ProjectionWriteError>()(
+  "ProjectionWriteError",
+  {
+    path: Schema.String,
+    reason: Schema.Literals(["unwritable", "disk-full", "not-a-directory", "not-a-projection"]),
+    detail: Schema.String
+  }
+) {
   override get message(): string {
     return `projection failed at ${this.path}: ${this.reason} (${this.detail})`
   }
 }
+
+export { ProjectionWriteError as ProjectionFailure }
 
 export type Collisions = {
   readonly unique: ReadonlyArray<LinkSpec>
@@ -67,9 +72,9 @@ export class ProjectionWriter extends Context.Service<ProjectionWriter, {
   readonly project: (
     path: AbsolutePath,
     specs: ReadonlyArray<LinkSpec>
-  ) => Effect.Effect<ProjectionReport, ProjectionFailure>
+  ) => Effect.Effect<ProjectionReport, ProjectionWriteError>
   readonly reconcile: (
     path: AbsolutePath,
     desired: ReadonlyArray<LinkSpec>
-  ) => Effect.Effect<ProjectionReport, ProjectionFailure>
+  ) => Effect.Effect<ProjectionReport, ProjectionWriteError>
 }>()("targets/ProjectionWriter") {}

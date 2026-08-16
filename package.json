@@ -9,6 +9,7 @@
     "typecheck": "pnpm exec tsc --build",
     "format": "pnpm exec dprint fmt",
     "format:check": "pnpm exec dprint check",
+    "migration:new": "bun scripts/migration-new.ts",
     "env:typegen": "pnpm exec varlock typegen",
     "check": "pnpm run typecheck && pnpm run lint && pnpm run format:check"
   },

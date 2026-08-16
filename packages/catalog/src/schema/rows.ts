@@ -98,7 +98,16 @@ export const ImportReview = Schema.Struct({
   sha1: Sha1,
   sourcePath: AbsolutePath,
   proposedSystem: Schema.NullOr(SystemSlug),
+  proposedGameId: Schema.NullOr(GameId),
   proposedTags: Schema.Array(TagString),
   discoveredAt: Iso8601
 })
 export type ImportReview = typeof ImportReview.Type
+
+export const ImportReviewItem = Schema.Struct({
+  ...ImportReview.fields,
+  filename: Schema.String,
+  parentFolder: Schema.String,
+  sizeBytes: Schema.Number.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0))
+})
+export type ImportReviewItem = typeof ImportReviewItem.Type

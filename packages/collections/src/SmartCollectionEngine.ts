@@ -1,10 +1,10 @@
-import { Context, Data, Effect, Layer, Option } from "effect"
+import { Context, Data, Effect, Layer, Option, Schema } from "effect"
 import type * as Client from "effect/unstable/sql/SqlClient"
 import { Library } from "./Library.ts"
 import { SmartCollectionRepository } from "./repository/SmartCollectionRepository.ts"
 import type { SmartCollectionRow } from "./schema/collection.ts"
 import type { LibraryEntry } from "./schema/library-entry.ts"
-import type { CollectionId } from "./schema/primitives.ts"
+import { CollectionId } from "./schema/primitives.ts"
 import type { Filter, Operator, QueryNode, RatingSource } from "./schema/query.ts"
 import { ByteSize } from "./values.ts"
 
@@ -16,9 +16,11 @@ export class CollectionCycle extends Data.TaggedError("CollectionCycle")<{
   }
 }
 
-export class CollectionNotFound extends Data.TaggedError("CollectionNotFound")<{
-  readonly id: CollectionId
-}> {
+export class CollectionNotFound
+  extends Schema.TaggedError<CollectionNotFound>()("CollectionNotFound", {
+    id: CollectionId
+  })
+{
   override get message(): string {
     return `collection ${this.id} not found`
   }

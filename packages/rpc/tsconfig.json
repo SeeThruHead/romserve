@@ -1,0 +1,23 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../../.moon/cache/types/packages/rpc"
+  },
+  "include": [
+    "src/**/*.ts"
+  ],
+  "references": [
+    {
+      "path": "../catalog"
+    },
+    {
+      "path": "../collections"
+    },
+    {
+      "path": "../projection"
+    },
+    {
+      "path": "../store"
+    }
+  ]
+}

@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-7ma0
 tags: [telemetry, server]
 ---
+
 # OpenTelemetry end to end, exported to Maple
 
 A service that imports on its own is only debuggable through traces. Full OTel coverage — traces, metrics, logs — from the server, the watch folder and the RPC surface, exported to Maple (maple.dev).
@@ -22,11 +23,11 @@ Keep @effect/opentelemetry/NodeSdk — it is already the integration in use and 
 
 Verified Maple setup (2026-08-15, org 'sth org'):
 
-  endpoint  https://ingest.maple.dev
-  paths     /v1/traces, /v1/logs, /v1/metrics
-  auth      Authorization: Bearer <ingest key>
-  keys      MAPLE_INGEST_KEY (maple_pk_...) publishes; MAPLE_API_KEY (maple_ak_...) is the management API
-            both are in .env, which is gitignored. Never commit either.
+endpoint https://ingest.maple.dev
+paths /v1/traces, /v1/logs, /v1/metrics
+auth Authorization: Bearer <ingest key>
+keys MAPLE_INGEST_KEY (maple_pk_...) publishes; MAPLE_API_KEY (maple_ak_...) is the management API
+both are in .env, which is gitignored. Never commit either.
 
 A hand-rolled OTLP POST with that header returned 200, so the transport is confirmed. Maple's own /v2/services query returned a server-side error at the time of writing, so verify ingestion through the Maple UI rather than that endpoint.
 
@@ -47,3 +48,8 @@ Metrics worth having from the start, because they are what you actually watch on
 - Telemetry setup is shared by both deployables and lives in a shell, not a domain
 - Service name distinguishes romserve-server from romserve-cli in Maple
 
+## Notes
+
+**2026-08-15T23:17:06Z**
+
+Shared shell telemetry configuration and best-effort OTLP traces added and tested (4 passed). Maple external verification and full metrics/log export remain incomplete.

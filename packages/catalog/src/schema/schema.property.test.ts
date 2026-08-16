@@ -75,6 +75,9 @@ const importReviewArb = fc.record({
   sha1: sha1Arb,
   sourcePath: fc.stringMatching(/^\/[a-z0-9._\-/]{1,40}$/).map(AbsolutePath.make),
   proposedSystem: fc.option(systemSlugArb, { nil: null }),
+  proposedGameId: fc.option(gameIdArb, { nil: null }).map((id) =>
+    id === null ? null : GameId.make(id)
+  ),
   proposedTags: fc.array(tagArb, { maxLength: 10 }),
   discoveredAt: fc.date({
     min: new Date("2000-01-01"),

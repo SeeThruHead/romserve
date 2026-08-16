@@ -10,7 +10,7 @@ import {
 import type { ReadableSpan, SpanExporter } from "@opentelemetry/sdk-trace-base"
 import type { Layer } from "effect"
 
-const DEFAULT_ENDPOINT = "http://127.0.0.1:27686"
+const DEFAULT_MAPLE_ENDPOINT = "https://ingest.maple.dev"
 
 export type TelemetryConfig =
   | { readonly _tag: "Disabled" }
@@ -19,25 +19,34 @@ export type TelemetryConfig =
     readonly serviceName: string
     readonly serviceVersion: string
     readonly endpoint: string
+    readonly ingestKey?: string
     readonly console: boolean
   }
 
-export type EnabledTelemetry = Extract<TelemetryConfig, { _tag: "Enabled" }>
+const trimTrailingSlash = (value: string) => value.replace(/\/+$/, "")
 
-export const fromEnv = (): TelemetryConfig =>
+export const fromEnv = (defaultServiceName: string): TelemetryConfig =>
   process.env["OTEL_SDK_DISABLED"] === "true" ? { _tag: "Disabled" } : {
     _tag: "Enabled",
-    serviceName: process.env["OTEL_SERVICE_NAME"] ?? "romserve-cli",
-    serviceVersion: "0.0.0",
-    endpoint: process.env["OTEL_EXPORTER_OTLP_ENDPOINT"] ?? DEFAULT_ENDPOINT,
+    serviceName: process.env["OTEL_SERVICE_NAME"] ?? defaultServiceName,
+    serviceVersion: process.env["APP_VERSION"] ?? "0.0.0",
+    endpoint: trimTrailingSlash(
+      process.env["MAPLE_ENDPOINT"] ?? process.env["OTEL_EXPORTER_OTLP_ENDPOINT"] ??
+        DEFAULT_MAPLE_ENDPOINT
+    ),
+    ingestKey: process.env["MAPLE_INGEST_KEY"],
     console: process.env["ROMSERVE_TRACE_CONSOLE"] === "1"
   }
 
-class BestEffortExporter implements SpanExporter {
+export class BestEffortExporter implements SpanExporter {
   constructor(private readonly inner: SpanExporter) {}
 
   export(spans: Array<ReadableSpan>, done: (result: ExportResult) => void): void {
-    this.inner.export(spans, () => done({ code: ExportResultCode.SUCCESS }))
+    try {
+      this.inner.export(spans, () => done({ code: ExportResultCode.SUCCESS }))
+    } catch {
+      done({ code: ExportResultCode.SUCCESS })
+    }
   }
 
   shutdown(): Promise<void> {
@@ -49,18 +58,20 @@ class BestEffortExporter implements SpanExporter {
   }
 }
 
-const processors = (config: EnabledTelemetry) => [
-  new BatchSpanProcessor(
-    new BestEffortExporter(new OTLPTraceExporter({ url: `${config.endpoint}/v1/traces` }))
-  ),
-  ...(config.console ? [new SimpleSpanProcessor(new ConsoleSpanExporter())] : [])
-]
+export type EnabledTelemetry = Extract<TelemetryConfig, { _tag: "Enabled" }>
 
 export const layer = (config: EnabledTelemetry): Layer.Layer<never> =>
   NodeSdk.layer(() => ({
-    resource: {
-      serviceName: config.serviceName,
-      serviceVersion: config.serviceVersion
-    },
-    spanProcessor: processors(config)
+    resource: { serviceName: config.serviceName, serviceVersion: config.serviceVersion },
+    spanProcessor: [
+      new BatchSpanProcessor(
+        new BestEffortExporter(
+          new OTLPTraceExporter({
+            url: `${config.endpoint}/v1/traces`,
+            headers: config.ingestKey ? { Authorization: `Bearer ${config.ingestKey}` } : undefined
+          })
+        )
+      ),
+      ...(config.console ? [new SimpleSpanProcessor(new ConsoleSpanExporter())] : [])
+    ]
   })) as unknown as Layer.Layer<never>

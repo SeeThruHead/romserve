@@ -77,7 +77,7 @@ const importFixtures = () =>
     }) as Effect.Effect<void>
   )
 
-// The same path `romserve collection create` takes: read the JSON file, decode
+// The same path `romserve-local collection create` takes: read the JSON file, decode
 // it, upsert it. The command itself is a Command.make wrapper over these lines.
 const createCollection = (
   materialization: "virtual" | "materialized" = "virtual"

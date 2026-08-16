@@ -63,12 +63,22 @@ const recordingGameCatalog = (
         ? Effect.die(new Error("persist failed"))
         : Effect.sync(() => {
           calls.push(outcomes)
-        })
+        }),
+    listUnmatched: () => Effect.succeed([]),
+    proposeMatch: () => Effect.die("unused"),
+    confirmMatch: () => Effect.die("unused"),
+    confirmStandalone: () => Effect.die("unused"),
+    tag: () => Effect.die("unused")
   })
 
 const failingGameCatalog = (): Layer.Layer<GameCatalog> =>
   Layer.succeed(GameCatalog, {
-    persistImport: () => Effect.die(new Error("persist failed"))
+    persistImport: () => Effect.die("persist failed"),
+    listUnmatched: () => Effect.succeed([]),
+    proposeMatch: () => Effect.die("unused"),
+    confirmMatch: () => Effect.die("unused"),
+    confirmStandalone: () => Effect.die("unused"),
+    tag: () => Effect.die("unused")
   })
 
 const buildClassifier = async (): Promise<{

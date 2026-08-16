@@ -1,6 +1,6 @@
 ---
 id: rom-hl2q
-status: open
+status: in_progress
 deps: [rom-i8jg]
 links: []
 created: 2026-08-15T22:13:05Z
@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-7ma0
 tags: [server, import]
 ---
+
 # Watch folder: drop roms in, they import themselves
 
 The reason the server exists. A watched directory on the NAS: anything that lands there is hashed into the CAS, matched against DATs, deduped, and any smart collection whose result changed is refreshed — with no human action.
@@ -37,3 +38,12 @@ Unmatched files behave exactly as they do today: hashed into the CAS under their
 - The watcher survives the directory being deleted and recreated, and a server restart mid-batch
 - Every batch is one trace, with a span per file
 
+## Notes
+
+**2026-08-15T23:17:06Z**
+
+WatchFolder service and tests implemented; Bun workflow tests pass (50). Root typecheck/lint/format pass. Platform watcher integration, affected collection refresh, and server wiring remain incomplete.
+
+**2026-08-16T00:06:47Z**
+
+Server polling watcher is wired with stable-file debounce, atomic persisted fingerprints, restart scan, and 50 workflow tests plus server platform tests green. Affected collection refresh and DAT classifier integration remain to verify.

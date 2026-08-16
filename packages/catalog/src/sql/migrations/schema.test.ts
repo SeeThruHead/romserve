@@ -30,7 +30,8 @@ const expectedTables: Record<string, ReadonlyArray<string>> = {
     "source_path",
     "proposed_system",
     "proposed_tags",
-    "discovered_at"
+    "discovered_at",
+    "proposed_game_id"
   ],
   dats: ["id", "source", "system", "name", "version", "file_sha1", "imported_at"]
 }
@@ -96,6 +97,7 @@ describe("catalog schema", () => {
       "idx_game_tags_tag",
       "idx_games_system",
       "idx_import_review_sha1",
+      "idx_review_decisions_sha1",
       "idx_rom_tags_tag",
       "idx_roms_canonical_sha1",
       "idx_roms_game_id",

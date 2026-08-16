@@ -13,6 +13,9 @@
     },
     {
       "path": "../projection"
+    },
+    {
+      "path": "../library"
     }
   ],
   "compilerOptions": {

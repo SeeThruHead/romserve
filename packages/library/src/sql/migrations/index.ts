@@ -1,5 +1,5 @@
-import userLibrary from "./001_user_library.ts"
+import userLibrary from "./20260816000108_user_library.ts"
 
 export const migrations = {
-  "3001_user_library": userLibrary
+  "20260816000108_user_library": userLibrary
 } as const

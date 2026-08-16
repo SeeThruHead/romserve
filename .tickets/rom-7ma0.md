@@ -9,6 +9,7 @@ priority: 0
 assignee: Shane Keulen
 tags: [architecture, server]
 ---
+
 # RomServe runs as a service, not a command
 
 Today RomServe is a CLI that executes domain services in-process and exits. The library it manages lives on a NAS that is always on; the work it does — importing, deduping, resolving collections, reconciling projections — is continuous, not a thing you invoke.
@@ -21,9 +22,9 @@ The point of the RPC surface is that an agent can drive RomServe. The concrete c
 
 Three deployables over one set of domain services:
 
-  romserve         existing in-process CLI, unchanged
-  romserve-server  RPC server + watch folder, containerised
-  romserve-remote  thin RPC client, agent-shaped output
+romserve existing in-process CLI, unchanged
+romserve-server RPC server + watch folder, containerised
+romserve-remote thin RPC client, agent-shaped output
 
 VISION 5 already says any module may move to another process at any time, and that each deployable gets one client. The domains are already lift-clean as of rom-6qsa — they expose verbs, declare no internal dependencies, and construct no IO — so the RPC layer is a new shell over them, not a refactor of them.
 
@@ -39,9 +40,20 @@ Telemetry is not an afterthought here. A background service that imports on its 
 - Every operation the server performs emits traces to Maple
 - The existing in-process CLI still works and its tests still pass
 
-
 ## Notes
 
 **2026-08-15T22:20:53Z**
 
 CORRECTION 2026-08-15: the CLI is a full-surface RPC client, not an agent-specific tool. Frontend and CLI are peers over one RPC API. No MCP.
+
+**2026-08-15T23:29:54Z**
+
+Repository guidance now requires Green-phase work to pass full TypeScript typecheck, lint, and format gates via pnpm run check; test-only passes are insufficient.
+
+**2026-08-16T00:03:37Z**
+
+Fixed global migration allocation and Moon graph defects found during audit: timestamped new migrations with migration:new generator, library migrations included in ordering coverage, RPC Moon test override removed, and full Moon test/typecheck/lint/format graph is green.
+
+**2026-08-16T00:06:01Z**
+
+Review fixes verified: global timestamp migration IDs, migration:new generator, library included in migrationOrdering coverage, RPC Moon config inherits shared bounded Vitest wrapper, and full Moon test/typecheck/lint/format gates pass.

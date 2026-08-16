@@ -1,6 +1,6 @@
 ---
 id: rom-9cmx
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-08-15T22:24:03Z
@@ -10,6 +10,7 @@ assignee: Shane Keulen
 parent: rom-7ma0
 tags: [cli]
 ---
+
 # Rename the in-process CLI to romserve-local
 
 Free the name `romserve` for the product and the server, and make the in-process CLI say what it is at every call site.
@@ -29,3 +30,12 @@ Behaviour does not change. This is naming only, and the existing tests are the p
 - All existing apps/cli tests pass with only the name updated
 - No remaining bin or command named plain `romserve`
 
+## Notes
+
+**2026-08-15T22:54:04Z**
+
+Started naming cleanup while RPC server work proceeds.
+
+**2026-08-15T23:17:06Z**
+
+Verified romserve-local help, binary rename, existing Bun CLI tests (56 passed, 1 skipped), root typecheck, lint, and format checks. No plain romserve bin or Command.make remains.

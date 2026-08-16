@@ -6,4 +6,5 @@ dependsOn:
   - "catalog"
   - "collections"
   - "projection"
+  - "library"
   - "store"

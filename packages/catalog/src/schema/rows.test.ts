@@ -121,6 +121,7 @@ describe("ImportReview", () => {
       sha1,
       sourcePath: AbsolutePath.make("/roms/hacks/kaizo.sfc"),
       proposedSystem: SystemSlug.make("snes"),
+      proposedGameId: null,
       proposedTags: ["source:romhack" as const, "quality:bad-dump" as const],
       discoveredAt: Iso8601.make("2026-04-18T12:00:00Z")
     }
@@ -133,6 +134,7 @@ describe("ImportReview", () => {
       sha1,
       sourcePath: AbsolutePath.make("/roms/mystery.bin"),
       proposedSystem: null,
+      proposedGameId: null,
       proposedTags: [],
       discoveredAt: Iso8601.make("2026-04-18T12:00:00Z")
     }
@@ -146,6 +148,7 @@ describe("ImportReview", () => {
         sha1: null,
         sourcePath: AbsolutePath.make("/x"),
         proposedSystem: null,
+        proposedGameId: null,
         proposedTags: [],
         discoveredAt: Iso8601.make("2026-04-18T12:00:00Z")
       })

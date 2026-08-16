@@ -1,4 +1,4 @@
-import { Context, Data, Effect, Layer, Option } from "effect"
+import { Context, Effect, Layer, Option, Schema } from "effect"
 import { DatIndex } from "./dat/index.ts"
 import type { DatMatch } from "./dat/index.ts"
 import { parseAnyDat } from "./dat/parse.ts"
@@ -7,10 +7,10 @@ import { DatSource } from "./DatSource.ts"
 import type { Digests } from "./schema/primitives.ts"
 import type { Crc32, Md5, Sha1 } from "./values.ts"
 
-export class DatCatalogError extends Data.TaggedError("DatCatalogError")<{
-  readonly reason: string
-  readonly cause?: unknown
-}> {}
+export class DatCatalogError extends Schema.TaggedError<DatCatalogError>()("DatCatalogError", {
+  reason: Schema.String,
+  cause: Schema.optionalKey(Schema.Unknown)
+}) {}
 
 export class DatCatalog extends Context.Service<DatCatalog, {
   readonly identify: (hashes: Digests) => Option.Option<DatMatch>

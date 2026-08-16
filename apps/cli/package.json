@@ -4,19 +4,12 @@
   "private": true,
   "type": "module",
   "bin": {
-    "romserve": "./src/main.ts"
+    "romserve-local": "./src/main.ts"
   },
   "dependencies": {
-    "@effect/opentelemetry": "catalog:",
+    "@romserve/shell": "workspace:*",
     "@effect/platform-bun": "catalog:",
     "@effect/sql-sqlite-bun": "catalog:",
-    "@opentelemetry/api": "catalog:",
-    "@opentelemetry/core": "catalog:",
-    "@opentelemetry/exporter-trace-otlp-http": "catalog:",
-    "@opentelemetry/resources": "catalog:",
-    "@opentelemetry/sdk-trace-base": "catalog:",
-    "@opentelemetry/sdk-trace-node": "catalog:",
-    "@opentelemetry/semantic-conventions": "catalog:",
     "@romserve/catalog": "workspace:*",
     "@romserve/collections": "workspace:*",
     "@romserve/workflows": "workspace:*",

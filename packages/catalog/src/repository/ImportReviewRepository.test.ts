@@ -1,4 +1,5 @@
 import { Effect, Layer, Option } from "effect"
+import * as Client from "effect/unstable/sql/SqlClient"
 import { describe, expect, test } from "vitest"
 import { Iso8601, Sha1 } from "../schema/primitives.ts"
 import type { TagString } from "../schema/primitives.ts"
@@ -20,6 +21,7 @@ const insertA: Omit<ImportReview, "id"> = {
   sha1: sha1A,
   sourcePath: AbsolutePath.make("/roms/hacks/kaizo.sfc"),
   proposedSystem: SystemSlug.make("snes"),
+  proposedGameId: null,
   proposedTags: ["source:romhack" as TagString, "quality:bad-dump" as TagString],
   discoveredAt: Iso8601.make("2026-04-18T12:00:00Z")
 }
@@ -28,11 +30,50 @@ const insertEmptyTags: Omit<ImportReview, "id"> = {
   sha1: sha1B,
   sourcePath: AbsolutePath.make("/roms/mystery.bin"),
   proposedSystem: null,
+  proposedGameId: null,
   proposedTags: [],
   discoveredAt: Iso8601.make("2026-04-18T12:05:00Z")
 }
 
 describe("ImportReviewRepository", () => {
+  test("listUnmatched returns file context from the stored rom", async () => {
+    const result = await Effect.runPromise(
+      Effect.gen(function*() {
+        const repo = yield* ImportReviewRepository
+        const sql = yield* Client.SqlClient
+        yield* sql`INSERT INTO roms (sha1, canonical_sha1, encoding, system, source_path, size_bytes)
+          VALUES (${sha1A}, ${sha1A}, 'raw', 'snes', ${insertA.sourcePath}, 1234)`
+        yield* repo.insert(insertA)
+        return yield* repo.listUnmatched()
+      }).pipe(Effect.provide(TestLayer))
+    )
+
+    expect(result).toEqual([{
+      ...insertA,
+      id: expect.any(Number),
+      filename: "kaizo.sfc",
+      parentFolder: "/roms/hacks",
+      sizeBytes: 1234
+    }])
+  })
+
+  test("proposeMatch records the agent proposal and leaves the item queued", async () => {
+    const result = await Effect.runPromise(
+      Effect.gen(function*() {
+        const repo = yield* ImportReviewRepository
+        const sql = yield* Client.SqlClient
+        yield* sql`INSERT INTO games (id, title, system) VALUES (42, 'Proposed', 'snes')`
+        yield* sql`INSERT INTO roms (sha1, canonical_sha1, encoding, system, source_path, size_bytes)
+          VALUES (${sha1A}, ${sha1A}, 'raw', 'snes', ${insertA.sourcePath}, 1234)`
+        yield* repo.insert(insertA)
+        const proposed = yield* repo.proposeMatch(sha1A, 42 as never)
+        return { proposed, queued: yield* repo.findBySha1(sha1A) }
+      }).pipe(Effect.provide(TestLayer))
+    )
+
+    expect(result.proposed).toMatchObject({ sha1: sha1A, proposedGameId: 42 })
+    expect(Option.isSome(result.queued)).toBe(true)
+  })
   test("insert returns the row with a positive integer id and the submitted fields", async () => {
     const row = await Effect.runPromise(
       Effect.gen(function*() {

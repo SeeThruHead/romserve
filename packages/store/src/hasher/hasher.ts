@@ -1,14 +1,14 @@
-import { Context, Data, Effect, Layer, Stream } from "effect"
+import { Context, Effect, Layer, Schema, Stream } from "effect"
 import { createHash } from "node:crypto"
 import { Files } from "../Files.ts"
 import type { FileError } from "../Files.ts"
 import { ByteSize, Crc32, Md5, Sha1 } from "../values.ts"
 import type { AbsolutePath } from "../values.ts"
 
-export class HasherError extends Data.TaggedError("HasherError")<{
-  readonly path: AbsolutePath
-  readonly cause: unknown
-}> {}
+export class HasherError extends Schema.TaggedError<HasherError>()("HasherError", {
+  path: Schema.String,
+  cause: Schema.Unknown
+}) {}
 
 /**
  * node:crypto and the CRC table below are pure functions of bytes, not IO. They

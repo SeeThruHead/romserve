@@ -21,6 +21,7 @@
     "**/dist",
     "**/build",
     "docs/**",
+    ".agents/**",
     "**/coverage",
     "**/node_modules",
     "pnpm-lock.yaml"
